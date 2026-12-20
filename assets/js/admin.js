@@ -16,7 +16,8 @@
     search: "",
     statusFilter: "all",
     vFilter: "all",
-    sbAuthed: false
+    sbAuthed: false,
+    sbAuthErr: ""
   };
 
   function parseReqMeta(v) {
@@ -47,7 +48,8 @@
     if (state.sbAuthed) {
       el.innerHTML = '<span style="color:#15803d;">&#128274; Supabase Admin Auth Active &mdash; Encrypted KYC Docs Unlocked</span>';
     } else {
-      el.innerHTML = '<span style="color:#b45309;">&#9888; Local Fallback Session &mdash; Create Admin User in Supabase Auth to unlock Private Bucket photos</span>';
+      var errTxt = state.sbAuthErr ? (" (" + esc(state.sbAuthErr) + ")") : "";
+      el.innerHTML = '<span style="color:#b45309;">&#9888; Local Fallback Session' + errTxt + ' &mdash; Supabase Auth User password match karein to unlock Private Docs</span>';
     }
   }
 
@@ -184,10 +186,9 @@
     var liveList = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
     var reqList = state.vehicles.filter(function (v) { return parseReqMeta(v).isReq; });
     set("stat-drivers", liveList.filter(function (v) { return v.available !== false; }).length + "/" + liveList.length);
-    var vTab = document.querySelector('[data-adm-tab="vehicles"]');
-    if (vTab) {
+    document.querySelectorAll('[data-adm-tab="vehicles"]').forEach(function (vTab) {
       vTab.textContent = reqList.length ? ("Drivers & Fleet (" + reqList.length + " Req)") : "Drivers & Fleet";
-    }
+    });
     var reqBtn = document.querySelector('[data-v-filter="requests"]');
     if (reqBtn) reqBtn.textContent = "Requests (" + reqList.length + ")";
   }
@@ -195,9 +196,10 @@
   function renderTab() {
     ["bookings", "vehicles", "places", "packages", "reviews"].forEach(function (t) {
       var pane = document.getElementById("pane-" + t);
-      var tabBtn = document.querySelector('[data-adm-tab="' + t + '"]');
       if (pane) pane.style.display = state.tab === t ? "block" : "none";
-      if (tabBtn) tabBtn.classList.toggle("active", state.tab === t);
+      document.querySelectorAll('[data-adm-tab="' + t + '"]').forEach(function (tabBtn) {
+        tabBtn.classList.toggle("active", state.tab === t);
+      });
     });
     if (state.tab === "bookings") renderBookings();
     else if (state.tab === "vehicles") renderVehicles();
@@ -503,14 +505,19 @@
         var client = sb();
         var authedOk = false;
 
+        state.sbAuthErr = "";
         if (client && client.auth && client.auth.signInWithPassword) {
           try {
             var aRes = await client.auth.signInWithPassword({ email: em, password: pw });
             if (aRes && !aRes.error && aRes.data && aRes.data.session) {
               state.sbAuthed = true;
               authedOk = true;
+            } else if (aRes && aRes.error) {
+              state.sbAuthErr = aRes.error.message || "Auth error";
             }
-          } catch (err) {}
+          } catch (err) {
+            state.sbAuthErr = (err && err.message) || "Auth exception";
+          }
         }
 
         if (!authedOk) {

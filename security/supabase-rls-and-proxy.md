@@ -36,10 +36,10 @@ ON public.bookings FOR INSERT
 TO anon
 WITH CHECK (status = 'pending');
 
--- Allow anon drivers to submit partner application ONLY into Pending Approval queue (available=false, badge=false)
+DROP POLICY IF EXISTS "Public can submit pending driver application" ON public.vehicles;
 CREATE POLICY "Public can submit pending driver application"
 ON public.vehicles FOR INSERT
-TO anon
+TO anon, authenticated
 WITH CHECK (available = false AND badge = false AND langs LIKE 'REQ:%');
 
 -- ============================================================================
@@ -51,17 +51,20 @@ VALUES ('driver-docs', 'driver-docs', false, 5242880, ARRAY['image/jpeg', 'image
 ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 5242880;
 
 -- 2. Public (`anon`) can ONLY upload into `requests/` folder (NO public SELECT/read!)
+DROP POLICY IF EXISTS "Public can upload pending KYC docs" ON storage.objects;
 CREATE POLICY "Public can upload pending KYC docs"
 ON storage.objects FOR INSERT
-TO anon
+TO anon, authenticated
 WITH CHECK (bucket_id = 'driver-docs' AND name LIKE 'requests/%');
 
 -- 3. ONLY authenticated Admin user can view (`SELECT` / createSignedUrl) or delete KYC docs
+DROP POLICY IF EXISTS "Admin can view KYC docs" ON storage.objects;
 CREATE POLICY "Admin can view KYC docs"
 ON storage.objects FOR SELECT
 TO authenticated
 USING (bucket_id = 'driver-docs');
 
+DROP POLICY IF EXISTS "Admin can delete KYC docs" ON storage.objects;
 CREATE POLICY "Admin can delete KYC docs"
 ON storage.objects FOR DELETE
 TO authenticated
