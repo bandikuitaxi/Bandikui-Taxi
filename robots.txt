@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+Disallow: /p/admin.html
+Disallow: /scripts/
+Disallow: /attachments/
+Disallow: /routes-list.json
+Disallow: /404.html
+
+Sitemap: https://bandikuitaxi.github.io/Bandikui-Taxi/sitemap.xml

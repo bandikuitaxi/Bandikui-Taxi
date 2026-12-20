@@ -1,0 +1,569 @@
+[
+  {
+    "name": "Baswa",
+    "slug": "baswa",
+    "km": 12,
+    "time": "20 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Baswa taxi, Baswa cab booking, Bandikui Baswa auto cab"
+  },
+  {
+    "name": "Gudha Katla",
+    "slug": "gudha-katla",
+    "km": 10,
+    "time": "18 mins",
+    "cat": "Nearby Village",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Gudha Katla taxi, Gudha Katla cab"
+  },
+  {
+    "name": "Kolwa",
+    "slug": "kolwa",
+    "km": 14,
+    "time": "22 mins",
+    "cat": "Nearby Village",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Kolwa taxi, Kolwa cab service"
+  },
+  {
+    "name": "Sikandra",
+    "slug": "sikandra",
+    "km": 18,
+    "time": "25 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Sikandra taxi, Sikandra NH21 cab"
+  },
+  {
+    "name": "Geejgarh",
+    "slug": "geejgarh",
+    "km": 22,
+    "time": "32 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Geejgarh taxi, Geejgarh cab booking"
+  },
+  {
+    "name": "Kundal",
+    "slug": "kundal",
+    "km": 24,
+    "time": "35 mins",
+    "cat": "Nearby Village",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Kundal taxi, Kundal cab"
+  },
+  {
+    "name": "Sainthal",
+    "slug": "sainthal",
+    "km": 25,
+    "time": "35 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Sainthal taxi, Sainthal cab service"
+  },
+  {
+    "name": "Rajgarh",
+    "slug": "rajgarh",
+    "km": 28,
+    "time": "40 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Rajgarh Alwar taxi, Rajgarh cab"
+  },
+  {
+    "name": "Mahwa",
+    "slug": "mahwa",
+    "km": 32,
+    "time": "42 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Mahwa taxi, Mahwa NH21 cab"
+  },
+  {
+    "name": "Mandawar",
+    "slug": "mandawar",
+    "km": 35,
+    "time": "48 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Mandawar taxi, Mandawar railway station cab"
+  },
+  {
+    "name": "Dausa",
+    "slug": "dausa",
+    "km": 38,
+    "time": "45 mins",
+    "cat": "District HQ",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Dausa taxi, Dausa cab booking"
+  },
+  {
+    "name": "Lalsot",
+    "slug": "lalsot",
+    "km": 58,
+    "time": "1 hr 15 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Lalsot taxi, Lalsot cab"
+  },
+  {
+    "name": "Mehndipur Balaji Temple",
+    "slug": "mehndipur-balaji",
+    "km": 35,
+    "time": "45 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Mehndipur Balaji taxi, Balaji darshan cab, Bandikui station to Balaji"
+  },
+  {
+    "name": "Narayani Mata Temple",
+    "slug": "narayani-mata",
+    "km": 30,
+    "time": "45 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Narayani Mata taxi, Narayani Mata Alwar cab"
+  },
+  {
+    "name": "Paplaj Mata Temple",
+    "slug": "paplaj-mata",
+    "km": 42,
+    "time": "1 hr",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Paplaj Mata taxi, Paplaj Mata Lalsot cab"
+  },
+  {
+    "name": "Abhaneri Chand Baori",
+    "slug": "abhaneri-chand-baori",
+    "km": 7,
+    "time": "12 mins",
+    "cat": "Tourist Heritage",
+    "img": "dest-abhaneri.jpg",
+    "keywords": "Bandikui to Abhaneri Chand Baori taxi, Harshat Mata cab"
+  },
+  {
+    "name": "Bhangarh Fort",
+    "slug": "bhangarh-fort",
+    "km": 34,
+    "time": "50 mins",
+    "cat": "Tourist Heritage",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Bhangarh Fort taxi, Bhangarh haunted fort cab"
+  },
+  {
+    "name": "Sariska Tiger Reserve",
+    "slug": "sariska-tiger-reserve",
+    "km": 62,
+    "time": "1 hr 20 mins",
+    "cat": "Wildlife Safari",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Sariska taxi, Sariska Pandupol cab"
+  },
+  {
+    "name": "Jaipur City & Airport JAI",
+    "slug": "jaipur",
+    "km": 90,
+    "time": "1 hr 30 mins",
+    "cat": "City & Airport",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Jaipur taxi, Bandikui to Jaipur airport cab"
+  },
+  {
+    "name": "Ranthambore National Park",
+    "slug": "ranthambore",
+    "km": 142,
+    "time": "2 hr 45 mins",
+    "cat": "Wildlife Safari",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Ranthambore taxi, Sawai Madhopur safari cab"
+  },
+  {
+    "name": "Khatu Shyam Ji Temple",
+    "slug": "khatu-shyam-ji",
+    "km": 145,
+    "time": "2 hr 50 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-khatu.jpg",
+    "keywords": "Bandikui to Khatu Shyam Ji taxi, Khatu Shyam darshan cab"
+  },
+  {
+    "name": "Agra Taj Mahal",
+    "slug": "agra",
+    "km": 155,
+    "time": "2 hr 50 mins",
+    "cat": "Outstation Tour",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Agra taxi, Fatehpur Sikri Taj Mahal cab"
+  },
+  {
+    "name": "Bandikui Marriage Gardens & Hotels",
+    "slug": "bandikui-marriage-homes-hotels",
+    "km": 5,
+    "time": "10 mins",
+    "cat": "Hotels & Marriage Homes",
+    "img": "hero-cab.jpg",
+    "keywords": "Bandikui marriage home taxi, Bandikui hotel pickup cab, wedding guest cab Bandikui"
+  },
+  {
+    "name": "Salasar Balaji Temple",
+    "slug": "salasar-balaji",
+    "km": 234,
+    "time": "4 hr 15 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-salasar.jpg",
+    "keywords": "Bandikui to Salasar Balaji taxi, Salasar Khatu Shyam cab"
+  },
+  {
+    "name": "Pandupol Hanuman Ji Temple",
+    "slug": "pandupol-hanuman-ji",
+    "km": 58,
+    "time": "1 hr 25 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Pandupol taxi, Pandupol Sariska Hanuman mandir cab"
+  },
+  {
+    "name": "Harshat Mata Temple Abhaneri",
+    "slug": "harshat-mata-abhaneri",
+    "km": 7,
+    "time": "12 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-abhaneri.jpg",
+    "keywords": "Bandikui to Harshat Mata taxi, Abhaneri mandir cab"
+  },
+  {
+    "name": "Bharathari Baba Temple",
+    "slug": "bharathari-baba",
+    "km": 54,
+    "time": "1 hr 15 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Bharathari Baba taxi, Bharathari Alwar mandir cab"
+  },
+  {
+    "name": "Kaila Devi Temple Karauli",
+    "slug": "kaila-devi-karauli",
+    "km": 115,
+    "time": "2 hr 25 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Kaila Devi taxi, Karauli Kaila Devi darshan cab"
+  },
+  {
+    "name": "Shri Mahavir Ji Temple",
+    "slug": "shri-mahavir-ji",
+    "km": 88,
+    "time": "1 hr 50 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Shri Mahavir Ji taxi, Mahavir Ji Jain mandir cab"
+  },
+  {
+    "name": "Jeen Mata Temple",
+    "slug": "jeen-mata",
+    "km": 165,
+    "time": "3 hr 15 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Jeen Mata taxi, Sikar Jeen Mata darshan cab"
+  },
+  {
+    "name": "Galta Ji Temple Jaipur",
+    "slug": "galta-ji-jaipur",
+    "km": 86,
+    "time": "1 hr 25 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Galta Ji taxi, Jaipur monkey temple cab"
+  },
+  {
+    "name": "Govind Dev Ji Temple Jaipur",
+    "slug": "govind-dev-ji-jaipur",
+    "km": 92,
+    "time": "1 hr 35 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Govind Dev Ji taxi, Jaipur mandir darshan cab"
+  },
+  {
+    "name": "Ajmer Sharif & Pushkar Temple",
+    "slug": "ajmer-pushkar",
+    "km": 225,
+    "time": "4 hr",
+    "cat": "Temple & Dargah",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Ajmer Pushkar taxi, Brahma temple cab"
+  },
+  {
+    "name": "SMS Hospital Jaipur",
+    "slug": "sms-hospital-jaipur",
+    "km": 90,
+    "time": "1 hr 30 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to SMS Hospital Jaipur taxi, SMS Hospital cab, Bandikui medical cab"
+  },
+  {
+    "name": "Fortis Hospital Jaipur",
+    "slug": "fortis-hospital-jaipur",
+    "km": 93,
+    "time": "1 hr 35 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Fortis Hospital Jaipur taxi, Fortis JLN Marg cab"
+  },
+  {
+    "name": "Narayana Hospital Jaipur",
+    "slug": "narayana-hospital-jaipur",
+    "km": 96,
+    "time": "1 hr 40 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Narayana Hospital Jaipur taxi, Narayana Sitapura cab"
+  },
+  {
+    "name": "Mahatma Gandhi Hospital Jaipur",
+    "slug": "mahatma-gandhi-hospital-jaipur",
+    "km": 95,
+    "time": "1 hr 40 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Mahatma Gandhi Hospital Jaipur taxi, MGH Sitapura cab"
+  },
+  {
+    "name": "Eternal Hospital EHCC Jaipur",
+    "slug": "eternal-hospital-jaipur",
+    "km": 91,
+    "time": "1 hr 30 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Eternal Hospital Jaipur taxi, EHCC Jawahar Circle cab"
+  },
+  {
+    "name": "CK Birla Hospital Jaipur",
+    "slug": "ck-birla-hospital-jaipur",
+    "km": 92,
+    "time": "1 hr 35 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to CK Birla Hospital Jaipur taxi, RBH Jaipur cab"
+  },
+  {
+    "name": "Manipal Hospital Jaipur",
+    "slug": "manipal-hospital-jaipur",
+    "km": 94,
+    "time": "1 hr 35 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Manipal Hospital Jaipur taxi, Manipal Sikar Road cab"
+  },
+  {
+    "name": "Dausa District Hospital",
+    "slug": "dausa-district-hospital",
+    "km": 38,
+    "time": "45 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Dausa Hospital taxi, Dausa medical cab"
+  },
+  {
+    "name": "Alwar General Hospital",
+    "slug": "alwar-general-hospital",
+    "km": 65,
+    "time": "1 hr 25 mins",
+    "cat": "Hospital Transfer",
+    "img": "dest-hospital.jpg",
+    "keywords": "Bandikui to Alwar Hospital taxi, Rajiv Gandhi Hospital Alwar cab"
+  },
+  {
+    "name": "Todabhim",
+    "slug": "todabhim",
+    "km": 46,
+    "time": "1 hr 5 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Todabhim taxi, Todabhim cab"
+  },
+  {
+    "name": "Hindaun City",
+    "slug": "hindaun-city",
+    "km": 68,
+    "time": "1 hr 30 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Hindaun City taxi, Hindaun cab"
+  },
+  {
+    "name": "Karauli",
+    "slug": "karauli",
+    "km": 95,
+    "time": "2 hr",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Karauli taxi, Karauli cab"
+  },
+  {
+    "name": "Gangapur City",
+    "slug": "gangapur-city",
+    "km": 92,
+    "time": "2 hr",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Gangapur City taxi, Gangapur cab"
+  },
+  {
+    "name": "Thanagazi",
+    "slug": "thanagazi",
+    "km": 56,
+    "time": "1 hr 15 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Thanagazi taxi, Thanagazi Alwar cab"
+  },
+  {
+    "name": "Reni",
+    "slug": "reni",
+    "km": 22,
+    "time": "32 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Reni taxi, Reni Alwar cab"
+  },
+  {
+    "name": "Laxmangarh Alwar",
+    "slug": "laxmangarh-alwar",
+    "km": 58,
+    "time": "1 hr 20 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Laxmangarh Alwar taxi, Laxmangarh cab"
+  },
+  {
+    "name": "Kathoomar",
+    "slug": "kathoomar",
+    "km": 52,
+    "time": "1 hr 15 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Kathoomar taxi, Kathoomar cab"
+  },
+  {
+    "name": "Nadbai",
+    "slug": "nadbai",
+    "km": 68,
+    "time": "1 hr 30 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Nadbai taxi, Nadbai Bharatpur cab"
+  },
+  {
+    "name": "Bharatpur",
+    "slug": "bharatpur",
+    "km": 98,
+    "time": "1 hr 50 mins",
+    "cat": "City & Junction",
+    "img": "fleet-sedan.jpg",
+    "keywords": "Bandikui to Bharatpur taxi, Keoladeo Bharatpur cab"
+  },
+  {
+    "name": "Nangal Rajawatan",
+    "slug": "nangal-rajawatan",
+    "km": 48,
+    "time": "1 hr 5 mins",
+    "cat": "Nearby Town",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Nangal Rajawatan taxi, Nangal cab"
+  },
+  {
+    "name": "Gola Ka Bas",
+    "slug": "gola-ka-bas",
+    "km": 36,
+    "time": "50 mins",
+    "cat": "Nearby Village",
+    "img": "dest-village.jpg",
+    "keywords": "Bandikui to Gola Ka Bas taxi, Gola Ka Bas cab"
+  },
+  {
+    "name": "Alwar City",
+    "slug": "alwar-city",
+    "km": 65,
+    "time": "1 hr 25 mins",
+    "cat": "City & Junction",
+    "img": "fleet-sedan.jpg",
+    "keywords": "Bandikui to Alwar taxi, Alwar Junction cab"
+  },
+  {
+    "name": "Madan Mohan Ji Karauli",
+    "slug": "madan-mohan-ji-karauli",
+    "km": 96,
+    "time": "2 hr",
+    "cat": "Temple Darshan",
+    "img": "dest-balaji.jpg",
+    "keywords": "Bandikui to Madan Mohan Ji Karauli taxi"
+  },
+  {
+    "name": "Talvriksh Alwar",
+    "slug": "talvriksh-alwar",
+    "km": 68,
+    "time": "1 hr 30 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Talvriksh taxi, Talvriksh mandir cab"
+  },
+  {
+    "name": "Siliserh Lake & Karni Mata",
+    "slug": "siliserh-lake-alwar",
+    "km": 74,
+    "time": "1 hr 40 mins",
+    "cat": "Tourist Heritage",
+    "img": "dest-safari.jpg",
+    "keywords": "Bandikui to Siliserh Lake taxi, Alwar lake cab"
+  },
+  {
+    "name": "Moti Dungri & Birla Mandir",
+    "slug": "moti-dungri-birla-mandir",
+    "km": 91,
+    "time": "1 hr 35 mins",
+    "cat": "Temple Darshan",
+    "img": "dest-jaipur.jpg",
+    "keywords": "Bandikui to Moti Dungri Ganesh Ji taxi, Birla Mandir Jaipur cab"
+  },
+  {
+    "name": "Sitapura Industrial & JECRC Jaipur",
+    "slug": "sitapura-jaipur",
+    "km": 95,
+    "time": "1 hr 40 mins",
+    "cat": "City & Exam Hub",
+    "img": "fleet-sedan.jpg",
+    "keywords": "Bandikui to Sitapura Jaipur taxi, JECRC exam center cab"
+  },
+  {
+    "name": "Mansarovar & Gopalpura Jaipur",
+    "slug": "mansarovar-jaipur",
+    "km": 94,
+    "time": "1 hr 40 mins",
+    "cat": "City & Exam Hub",
+    "img": "fleet-sedan.jpg",
+    "keywords": "Bandikui to Mansarovar Jaipur taxi, Gopalpura coaching cab"
+  },
+  {
+    "name": "Bhiwadi & Neemrana",
+    "slug": "bhiwadi-neemrana",
+    "km": 135,
+    "time": "2 hr 30 mins",
+    "cat": "City & Industrial",
+    "img": "fleet-suv.jpg",
+    "keywords": "Bandikui to Neemrana taxi, Bhiwadi industrial cab"
+  },
+  {
+    "name": "Delhi IGI Airport T3",
+    "slug": "delhi-igi-airport",
+    "km": 225,
+    "time": "3 hr 50 mins",
+    "cat": "City & Airport",
+    "img": "dest-airport.jpg",
+    "keywords": "Bandikui to Delhi Airport taxi, Bandikui to IGI T3 cab"
+  }
+]

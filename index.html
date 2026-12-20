@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light" />
+  <title>Bandikui Taxi | Smart Cab Booking in Bandikui</title>
+  <meta name="description" content="Book verified cabs in Bandikui like Ola/Uber—10-min station pickups, transparent fares, live booking tracking & WhatsApp dispatch (+91 80940 06019)." />
+  <link rel="canonical" href="https://bandikuitaxi.github.io/Bandikui-Taxi/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bandikuitaxi.github.io/Bandikui-Taxi/" />
+  <meta property="og:title" content="Bandikui Taxi | Smart Cab Booking in Bandikui" />
+  <meta property="og:description" content="Book verified cabs in Bandikui like Ola/Uber—10-min station pickups, transparent fares, live booking tracking & WhatsApp dispatch (+91 80940 06019)." />
+  <meta property=\"og:image\" content=\"https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://unpkg.com" />
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+  <link rel="dns-prefetch" href="https://nzoylzpbmrskhmrkgwxp.supabase.co" />
+  <link rel="preload" as="image" href="assets/img/hero-cab.jpg" fetchpriority="high" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/global.css?v=15.1" />
+  <script defer src="https://unpkg.com/lucide@latest"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TaxiService",
+    "name": "Bandikui Taxi",
+    "image": "https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg",
+    "url": "https://bandikuitaxi.github.io/Bandikui-Taxi/",
+    "telephone": "+918094006019",
+    "email": "nkspandit063@gmail.com",
+    "areaServed": ["Bandikui", "Mehndipur Balaji", "Abhaneri", "Dausa", "Jaipur", "Delhi"],
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Near Railway Station & Taxi Stand",
+      "addressLocality": "Bandikui",
+      "addressRegion": "Rajasthan",
+      "postalCode": "303313",
+      "addressCountry": "IN"
+    }
+  }
+  </script>
+</head>
+<body class="bc-has-bottom-nav bc-home-page">
+<header class="bc-nav">
+  <div class="bc-nav-inner">
+    <a class="bc-brand" href="index.html">
+      <img src="assets/img/logo.svg" alt="Bandikui Taxi Logo" />
+      <div class="bc-brand-name">Bandikui<span>Taxi</span></div>
+    </a>
+    <nav class="bc-nav-links" aria-label="Main navigation">
+      <a class="bc-nav-link active" href="index.html">Home</a>
+      <a class="bc-nav-link" href="p/book-cab.html">Book Cab</a>
+      <a class="bc-nav-link" href="p/track.html">Track Ride</a>
+      <a class="bc-nav-link" href="p/destinations.html">Destinations</a>
+      <a class="bc-nav-link" href="p/blog.html">Travel Guides</a>
+    </nav>
+    <div class="bc-nav-actions">
+      <a class="bc-nav-wa" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer" data-rotate-text="WhatsApp +91 80940 06019|10-Min Station Pickup|0% Surge • Instant Book">
+        <i data-lucide="message-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+        <span class="bc-btn-text">WhatsApp +91 80940 06019</span>
+      </a>
+      <button class="bc-menu-btn" type="button" aria-label="Open menu">
+        <i data-lucide="menu"></i>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="bc-mobile-drawer" id="bc-mobile-drawer">
+  <a class="active" href="index.html">Home</a>
+  <a href="p/book-cab.html">Book Cab</a>
+  <a href="p/track.html">Track Ride</a>
+  <a href="p/destinations.html">Destinations</a>
+  <a href="p/better-alternative-to-ola-uber-in.html">Why Us</a>
+  <a href="p/blog.html">Travel Guides</a>
+  <a href="p/about.html">About &amp; Vision</a>
+  <a href="p/join-driver.html">Join as Driver</a>
+  <a href="p/support.html">Support &amp; Help</a>
+  <a class="bc-mobile-cta" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer">WhatsApp Message / WA Call</a>
+</div>
+
+<main>
+<!-- Full-Bleed Architectural Rajasthan Cab Hero + Floating Ride Dock -->
+<section class="bc-mobility-hero">
+  <div class="bc-container bc-hero-grid">
+    <!-- Left: Crisp White Headlines over Scenic Cab Fleet -->
+    <div class="bc-hero-visual">
+      <div class="bc-hero-badge-top">
+        <span class="bc-dot-live"></span>
+        <span>Bandikui Taxi &bull; 10-Min Station Arrival</span>
+      </div>
+      <h1>Bandikui's Smart Ride.<br /><span class="hl bc-anim-color">Go Anywhere in Minutes.</span></h1>
+      <p class="lead">
+        Metro-grade cab booking at Bandikui Junction—verified drivers, temple darshan packages, airport transfers &amp; zero surge pricing.
+      </p>
+      <div class="bc-hero-trust-pills">
+        <div class="bc-glass-pill">&#9733; 5.0 Rated</div>
+        <div class="bc-glass-pill">&#9889; Zero Commission</div>
+        <div class="bc-glass-pill">&#128172; 24/7 Support</div>
+      </div>
+      <div class="bc-hero-cta-row">
+        <a class="bc-btn bc-btn-volt bc-btn-shine bc-hero-book-btn" href="p/book-cab.html">
+          <span>Book Ride Now</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="bc-btn bc-btn-ink bc-hero-track-btn" href="p/track.html">
+          <span>Track Booking</span>
+        </a>
+        <span class="bc-hero-cta-note">30-sec booking form &bull; Zero advance</span>
+      </div>
+    </div>
+
+    <!-- Right: Crisp Cab App Quick Book Card -->
+    <div class="bc-ride-box">
+      <div class="bc-ride-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="bc-dot-live"></span>
+          <strong>Quick Book</strong>
+        </div>
+        <span class="bc-ride-pill">10-Min Pickup &bull; 0% Surge</span>
+      </div>
+
+      <form id="bc-hero-quick-form" data-book-url="p/book-cab.html">
+        <div class="bc-route-inputs">
+          <div class="bc-route-line"></div>
+          <div class="bc-dot-pickup"></div>
+          <div class="bc-sq-drop"></div>
+          <div class="bc-form-group bc-dest-wrap" style="margin-bottom:10px;">
+            <input class="bc-input" id="qc-pickup" type="text" value="Bandikui Railway Station (Exit Gate, Platform 1)" placeholder="Type pickup (e.g. Exit Gate PF 1, Taxi Stand)..." maxlength="120" autocomplete="off" required />
+            <div class="bc-suggestions" id="qc-pickup-sugg"></div>
+          </div>
+          <div class="bc-form-group bc-dest-wrap" style="margin-bottom:0;">
+            <input class="bc-input" id="qc-dest" type="text" value="Mehndipur Balaji Temple" placeholder="Type drop location (e.g. Balaji, Jaipur, Abhaneri)..." maxlength="120" autocomplete="off" required />
+            <div class="bc-suggestions" id="qc-dest-sugg"></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div class="bc-quick-tags" style="margin-top:0;margin-bottom:6px;">
+            <button type="button" class="bc-preset-pill active" data-qc-pickup="Bandikui Railway Station (Exit Gate, Platform 1)">Exit Gate PF 1</button>
+            <button type="button" class="bc-preset-pill" data-qc-pickup="Bandikui Taxi Stand">Taxi Stand</button>
+            <button type="button" class="bc-preset-pill" data-qc-pickup="Agra Phatak, Bandikui">Agra Phatak</button>
+            <button type="button" class="bc-preset-pill" data-qc-pickup="Bandikui Bus Stand">Bus Stand</button>
+          </div>
+          <div class="bc-quick-tags" style="margin-top:0;margin-bottom:4px;">
+            <button type="button" class="bc-loc-tag active" data-qc-dest="Mehndipur Balaji">Mehndipur Balaji</button>
+            <button type="button" class="bc-loc-tag" data-qc-dest="Abhaneri">Abhaneri</button>
+            <button type="button" class="bc-loc-tag" data-qc-dest="Jaipur">Jaipur</button>
+            <button type="button" class="bc-loc-tag" data-qc-dest="Bhangarh">Bhangarh</button>
+            <button type="button" class="bc-loc-tag" data-qc-dest="Sariska">Sariska</button>
+            <button type="button" class="bc-loc-tag" data-qc-dest="Khatu Shyam">Khatu Shyam Ji</button>
+          </div>
+        </div>
+
+        <div class="bc-grid-2">
+          <div class="bc-form-group">
+            <label for="qc-cab">Select Ride</label>
+            <select class="bc-select" id="qc-cab">
+              <option value="other" selected>Maruti Eeco / Van (7–8 Seat)</option>
+              <option value="hatchback">Hatchback (4 Seat)</option>
+              <option value="sedan">Sedan (4 Seat)</option>
+              <option value="suv">Ertiga / Innova (7 Seat)</option>
+              <option value="tempo">Tempo Traveller (12+ Seat)</option>
+            </select>
+          </div>
+          <div class="bc-form-group">
+            <label for="qc-trip">Trip &amp; AC</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <select class="bc-select" id="qc-trip" style="padding:11px 6px;">
+                <option value="round" selected>Return</option>
+                <option value="oneway">1-Way</option>
+              </select>
+              <select class="bc-select" id="qc-ac" style="padding:11px 6px;">
+                <option value="ac" selected>AC</option>
+                <option value="nonac">Non-AC</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="bc-form-group" id="qc-train-wrap" style="margin-bottom:10px;">
+          <input class="bc-input" id="qc-train" type="text" placeholder="Train No. / Arrival Time (optional, e.g. 12985 @ 05:30 AM)" maxlength="60" autocomplete="off" style="padding:10px 12px;font-size:13px;" />
+        </div>
+
+        <div class="bc-fare-pill-bar">
+          <div>
+            <small>Live Estimated Fare</small>
+            <span id="qc-fare-meta" style="font-size:12px;color:#475569;">Calculating...</span>
+          </div>
+          <strong id="qc-fare-val">Rs.--</strong>
+        </div>
+
+        <div class="bc-grid-2">
+          <button class="bc-btn bc-btn-wa bc-btn-shine" type="button" id="qc-wa-btn" style="width:100%;padding:13px;">
+            <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
+            WhatsApp Book
+          </button>
+          <button class="bc-btn bc-btn-ink bc-btn-shine bc-btn-swap" type="submit" style="width:100%;padding:13px;">
+            <span class="bc-btn-swap-default">See Drivers &rarr;</span>
+            <span class="bc-btn-swap-hover">Instant Pickup &rarr;</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Unified 2-Window Interactive Fleet Garage & Verified Drivers Hub -->
+<section class="bc-section bc-section-canvas" id="bc-garage-section">
+  <div class="bc-container">
+    <div class="bc-section-head" style="margin-bottom:24px;">
+      <span class="bc-eyebrow">Interactive Garage &amp; Live Fleet</span>
+      <h2>Choose Your Ride or Preferred Driver</h2>
+      <p>Switch cleanly between vehicle classes and live verified drivers right inside the garage. Driver? <a href="p/join-driver.html" style="color:#15803d;font-weight:700;text-decoration:underline;">Attach your cab &rarr;</a></p>
+    </div>
+
+    <div class="bc-garage-hub">
+      <div class="bc-garage-topbar">
+        <div class="bc-garage-live-meta">
+          <span class="bc-dot-live"></span>
+          <strong>Verified Fleet</strong>
+          <span class="bc-online-pill" id="bc-live-count-badge">Syncing Fleet...</span>
+        </div>
+        <div class="bc-garage-mode-tabs" role="tablist" aria-label="Garage browse mode">
+          <button type="button" class="bc-garage-mode-btn active" id="bc-g-tab-vehicle" data-garage-mode="vehicle" role="tab" aria-selected="true">
+            <i data-lucide="car-front" style="width:15px;height:15px;"></i>
+            <span>By Vehicle</span>
+          </button>
+          <button type="button" class="bc-garage-mode-btn" id="bc-g-tab-driver" data-garage-mode="driver" role="tab" aria-selected="false">
+            <i data-lucide="user-check" style="width:15px;height:15px;"></i>
+            <span>By Driver</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Window 1: Vehicle-Wise Vertical Scrollable Fleet List -->
+      <div class="bc-garage-pane active" id="bc-garage-view-vehicle">
+        <div class="bc-garage-list-wrap">
+          <div class="bc-gv-grid" id="bc-garage-vehicles-grid"></div>
+        </div>
+      </div>
+
+      <!-- Window 2: Driver-Wise Vertical Live List -->
+      <div class="bc-garage-pane" id="bc-garage-view-driver">
+        <div class="bc-garage-filters-bar">
+          <div class="bc-garage-tabs-wrap">
+            <div class="bc-garage-tabs" role="tablist" aria-label="Filter drivers by vehicle">
+              <button type="button" class="bc-garage-tab active" id="bc-garage-all-tab" data-garage-cab="all">All Drivers</button>
+              <button type="button" class="bc-garage-tab" data-garage-cab="other">Maruti Eeco / Van</button>
+              <button type="button" class="bc-garage-tab" data-garage-cab="hatchback">Hatchback</button>
+              <button type="button" class="bc-garage-tab" data-garage-cab="sedan">Comfort Sedan</button>
+              <button type="button" class="bc-garage-tab" data-garage-cab="suv">Family SUV (7 Seat)</button>
+              <button type="button" class="bc-garage-tab" data-garage-cab="tempo">Tempo Traveller</button>
+            </div>
+          </div>
+        </div>
+        <div class="bc-garage-drivers-shelf">
+          <div class="bc-gd-grid" id="bc-live-drivers-grid">
+            <a class="bc-gd-card" href="p/book-cab.html?cab=other">
+              <div class="bc-gd-top">
+                <div class="bc-gd-avatar" style="background:#fef08a;color:#0f172a;border:1px solid #eab308;">BC</div>
+                <div style="flex:1;min-width:0;">
+                  <div class="bc-gd-name">Bandikui Station Dispatch <svg style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></div>
+                  <div class="bc-gd-model">Eeco / Sedan / SUV &bull; Station Gate PF 1</div>
+                </div>
+                <span class="bc-online-pill">10-Min Ready</span>
+              </div>
+              <div class="bc-gd-foot">
+                <span class="bc-gd-rate">Verified Local Fleet</span>
+                <span class="bc-gd-cta">Book Driver &rarr;</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Visual Destinations + Interactive Route Radar + Supabase Packages (Warm Section) -->
+<section class="bc-section bc-section-warm">
+  <div class="bc-container">
+    <div class="bc-section-head">
+      <span class="bc-eyebrow">Tap Any Route to Auto-Fill</span>
+      <h2 class="bc-shiny-text">Explore Bandikui's Top Destinations</h2>
+      <p>Click any destination postcard, map pin, or darshan circuit—we auto-fill distance &amp; tariff directly into your ride.</p>
+      <div class="bc-explore-tabs">
+        <button type="button" class="bc-explore-tab active" data-explore="routes">Popular Destinations</button>
+        <button type="button" class="bc-explore-tab" data-explore="radar">Interactive Route Map</button>
+        <button type="button" class="bc-explore-tab" data-explore="packages">Darshan Packages</button>
+      </div>
+    </div>
+
+    <!-- Visual Photo Postcards -->
+    <div id="bc-pane-routes">
+      <div class="bc-photo-grid">
+        <a class="bc-photo-card" href="posts/mehndipur-balaji-cab-guide.html">
+          <img src="assets/img/dest-balaji.jpg" alt="Mehndipur Balaji Temple Darshan" loading="lazy" decoding="async" />
+          <div class="bc-photo-top">
+            <span class="bc-photo-pill">35 km &bull; ~45 min</span>
+            <span class="bc-photo-tag">Top Yatra</span>
+          </div>
+          <div class="bc-photo-bottom">
+            <h3>Mehndipur Balaji Temple</h3>
+            <div class="bc-photo-meta"><span>Same-Day Darshan Waiting</span><span class="bc-photo-price">From Rs.1,500 &rarr;</span></div>
+          </div>
+        </a>
+
+        <a class="bc-photo-card" href="posts/abhaneri-bhangarh-day-tour.html">
+          <img src="assets/img/dest-abhaneri.jpg" alt="Abhaneri Chand Baori Stepwell" loading="lazy" decoding="async" />
+          <div class="bc-photo-top">
+            <span class="bc-photo-pill">7 km &bull; ~15 min</span>
+            <span class="bc-photo-tag">Heritage</span>
+          </div>
+          <div class="bc-photo-bottom">
+            <h3>Abhaneri Chand Baori</h3>
+            <div class="bc-photo-meta"><span>Harshat Mata Combo</span><span class="bc-photo-price">From Rs.400 &rarr;</span></div>
+          </div>
+        </a>
+
+        <a class="bc-photo-card" href="posts/jaipur-pink-city-day-tour.html">
+          <img src="assets/img/dest-jaipur.jpg" alt="Jaipur Pink City & Airport JAI" loading="lazy" decoding="async" />
+          <div class="bc-photo-top">
+            <span class="bc-photo-pill">90 km &bull; 1h 20m</span>
+            <span class="bc-photo-tag">Airport / City</span>
+          </div>
+          <div class="bc-photo-bottom">
+            <h3>Jaipur City &amp; Airport (JAI)</h3>
+            <div class="bc-photo-meta"><span>24/7 One-Way Drops</span><span class="bc-photo-price">From Rs.3,600 &rarr;</span></div>
+          </div>
+        </a>
+
+        <a class="bc-photo-card" href="posts/abhaneri-bhangarh-day-tour.html">
+          <img src="assets/img/dest-safari.jpg" alt="Bhangarh Fort & Sariska Hills" loading="lazy" decoding="async" />
+          <div class="bc-photo-top">
+            <span class="bc-photo-pill">34 km &bull; ~50 min</span>
+            <span class="bc-photo-tag">Aravalli Fort</span>
+          </div>
+          <div class="bc-photo-bottom">
+            <h3>Bhangarh Fort &amp; Aravalli Hills</h3>
+            <div class="bc-photo-meta"><span>Fort + Waiting Transfers</span><span class="bc-photo-price">From Rs.1,460 &rarr;</span></div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Interactive Corridor Radar -->
+    <div id="bc-pane-radar" style="display:none;">
+      <div class="bc-radar-card">
+        <div class="bc-radar-map">
+          <div class="bc-radar-ring" style="width:140px;height:140px;"></div>
+          <div class="bc-radar-ring" style="width:240px;height:240px;"></div>
+          <div class="bc-radar-ring" style="width:340px;height:340px;"></div>
+          <div class="bc-radar-hub">Bandikui Hub</div>
+          <button type="button" class="bc-radar-node active" style="left:75%;top:55%;" data-rname="Mehndipur Balaji Temple" data-rkm="35" data-rtime="~45 mins" data-rtrip="sameday">Balaji (35 km)</button>
+          <button type="button" class="bc-radar-node" style="left:60%;top:28%;" data-rname="Abhaneri Chand Baori" data-rkm="7" data-rtime="~15 mins" data-rtrip="sameday">Abhaneri (7 km)</button>
+          <button type="button" class="bc-radar-node" style="left:22%;top:42%;" data-rname="Dausa City" data-rkm="35" data-rtime="~40 mins" data-rtrip="oneway">Dausa (35 km)</button>
+          <button type="button" class="bc-radar-node" style="left:36%;top:20%;" data-rname="Bhangarh Fort" data-rkm="34" data-rtime="~50 mins" data-rtrip="sameday">Bhangarh (34 km)</button>
+          <button type="button" class="bc-radar-node" style="left:19%;top:74%;" data-rname="Jaipur City & Airport" data-rkm="90" data-rtime="~1h 20m" data-rtrip="oneway">Jaipur / JAI (90 km)</button>
+          <button type="button" class="bc-radar-node" style="left:78%;top:22%;" data-rname="Sariska Tiger Reserve" data-rkm="62" data-rtime="~1h 25m" data-rtrip="sameday">Sariska (62 km)</button>
+        </div>
+        <div>
+          <span class="bc-eyebrow" style="margin-bottom:8px;">Tap Any Destination Pin</span>
+          <h3 id="bc-r-title" style="color:#0f172a;font-size:24px;margin-bottom:6px;">Bandikui &rarr; Mehndipur Balaji</h3>
+          <p id="bc-r-meta" style="color:#475569;font-size:14px;margin-bottom:18px;">35 km each way &bull; ~45 mins &bull; Same-Day Return</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
+              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">Round Trip Fare</small>
+              <strong id="bc-r-hatch" style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#b45309;">Rs.1,500</strong>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
+              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">One-Way Drop</small>
+              <strong id="bc-r-sedan" style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#16a34a;">Rs.1,400</strong>
+            </div>
+          </div>
+          <a class="bc-btn bc-btn-volt bc-btn-shine bc-btn-swap" id="bc-r-book" href="p/book-cab.html?dest=Mehndipur%20Balaji%20Temple&km=35" style="width:100%;">
+            <span class="bc-btn-swap-default">Auto-Fill &amp; Book Route &rarr;</span>
+            <span class="bc-btn-swap-hover">Unlock Live Drivers &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Curated Packages Synced Live -->
+    <div id="bc-pane-packages" style="display:none;">
+      <div class="bc-cards-2" id="bc-packages-grid"></div>
+    </div>
+
+    <!-- Animated SVG Corridor Route Track -->
+    <div class="bc-svg-route-wrap" aria-label="Animated Bandikui Highway Cab Route">
+      <div class="bc-svg-route-head">
+        <span>Live Corridor Network &bull; NH-21 Highway Express</span>
+        <small>Bandikui Station &rarr; Abhaneri &rarr; Mehndipur Balaji &rarr; Jaipur (JAI)</small>
+      </div>
+      <svg class="bc-svg-route-track" viewBox="0 0 880 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bcRouteGrad" x1="0" y1="0" x2="880" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#16a34a" />
+            <stop offset="50%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#111827" />
+          </linearGradient>
+        </defs>
+        <path d="M55 62 Q 250 18, 435 58 T 825 48" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
+        <path class="bc-svg-path-draw" d="M55 62 Q 250 18, 435 58 T 825 48" stroke="url(#bcRouteGrad)" stroke-width="5" stroke-linecap="round" />
+        <path class="bc-svg-path-flow" d="M55 62 Q 250 18, 435 58 T 825 48" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+        <circle class="bc-svg-ping" cx="55" cy="62" r="9" fill="#16a34a" />
+        <circle cx="55" cy="62" r="6" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
+        <circle cx="290" cy="40" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
+        <circle cx="545" cy="66" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
+        <circle class="bc-svg-ping" cx="825" cy="48" r="9" fill="#facc15" />
+        <circle cx="825" cy="48" r="6" fill="#111827" stroke="#facc15" stroke-width="2" />
+        <text x="55" y="92" text-anchor="middle" fill="#111827" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Bandikui Hub (0 km)</text>
+        <text x="290" y="92" text-anchor="middle" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Abhaneri (7 km)</text>
+        <text x="545" y="92" text-anchor="middle" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Balaji Temple (35 km)</text>
+        <text x="815" y="92" text-anchor="middle" fill="#111827" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Jaipur / JAI (90 km)</text>
+      </svg>
+    </div>
+
+    <div style="text-align:center;margin-top:28px;">
+      <a class="bc-btn bc-btn-ink bc-btn-shine" href="p/destinations.html">Explore All 13+ Destinations &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<!-- Founder's Story + Compact 3-Pill Trust Bar (White Backdrop) -->
+<section class="bc-section">
+  <div class="bc-container">
+    <div class="bc-section-head">
+      <span class="bc-eyebrow">Built for Bandikui</span>
+      <h2>Metro-Grade Speed. Local Accountability.</h2>
+    </div>
+
+    <div class="bc-bento-trust-wrap">
+      <div class="bc-bento-card bc-bento-story">
+        <div>
+          <span class="bc-eyebrow" style="background:#fefce8;color:#92400e;border-color:#fde047;">Founder's Story</span>
+          <h3 style="font-size:24px;margin-bottom:10px;">Why We Started Bandikui Taxi</h3>
+          <p style="font-size:15px;color:#334155;font-style:italic;border-left:3px solid #facc15;padding-left:14px;margin-bottom:16px;">
+            "I noticed a huge gap in Bandikui—there were no Ola, Uber, or Rapido services here. Locals and devotees struggled at odd hours outside the station. Bandikui Taxi solves that with 100% verified drivers and honest fares."
+          </p>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #e2e8f0;padding-top:14px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:#facc15;color:#0f172a;font-weight:800;display:flex;align-items:center;justify-content:center;">NS</div>
+            <div><strong style="display:block;font-size:15px;color:#0f172a;">Mr. Nirmal Sharma</strong><span style="font-size:12px;color:#64748b;">Founder &amp; CEO, Bandikui Taxi</span></div>
+          </div>
+          <a href="p/about.html" style="font-size:13px;font-weight:700;color:#b45309;">Full Story &rarr;</a>
+        </div>
+      </div>
+
+      <div class="bc-trust-bar" aria-label="Service guarantees">
+        <div class="bc-trust-pill volt">
+          <span class="bc-trust-ico" aria-hidden="true">&#9889;</span>
+          <div>
+            <strong>10-Min Pickup</strong>
+            <span>Junction &amp; Taxi Stand</span>
+          </div>
+        </div>
+        <div class="bc-trust-pill cobalt">
+          <span class="bc-trust-ico" aria-hidden="true">&#128179;</span>
+          <div>
+            <strong>0% Advance</strong>
+            <span>Zero Surge &bull; UPI / Cash</span>
+          </div>
+        </div>
+        <a class="bc-trust-pill wa" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Cab%20chahiye." target="_blank" rel="noopener noreferrer">
+          <span class="bc-trust-ico" aria-hidden="true">&#128172;</span>
+          <div>
+            <strong>24/7 WhatsApp</strong>
+            <span>+91 80940 06019</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Reviews & FAQ (Canvas Backdrop) -->
+<section class="bc-section bc-section-canvas">
+  <div class="bc-container">
+    <div class="bc-section-head">
+      <span class="bc-eyebrow">Rider Stories</span>
+      <h2>Trusted Across Bandikui, Dausa &amp; Visiting Devotees</h2>
+    </div>
+    <!-- Unified Reviews Hub (Read Verified Reviews + Write Verified Review in One Native Widget) -->
+    <div class="bc-reviews-hub bc-slider-wrap" id="bc-review-slider">
+      <div class="bc-rev-hub-header">
+        <div class="bc-rev-score-group">
+          <div class="bc-rev-score-pill" aria-label="Average rating 5.0 out of 5">
+            <strong id="bc-rev-avg-score">5.0</strong>
+            <span>&#9733;</span>
+          </div>
+          <div class="bc-rev-score-meta">
+            <div class="bc-rev-score-title">
+              <span class="bc-rev-stars-inline" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+              <span class="bc-rev-verified-chip">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>
+                Verified Trips
+              </span>
+            </div>
+            <p id="bc-rev-count-label">5 Verified Rider Reviews &bull; 100% Real Bookings</p>
+          </div>
+        </div>
+
+        <div class="bc-rev-mode-tabs" role="tablist" aria-label="Reviews view switch">
+          <button type="button" class="bc-rev-mode-btn active" id="bc-rev-tab-read" role="tab" aria-selected="true">
+            <i data-lucide="messages-square" style="width:15px;height:15px;"></i>
+            <span>Reviews</span>
+          </button>
+          <button type="button" class="bc-rev-mode-btn" id="bc-rev-open-btn" role="tab" aria-selected="false">
+            <i data-lucide="pen-line" style="width:15px;height:15px;"></i>
+            <span>Write Review</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Read Pane: Horizontal Snap Carousel -->
+      <div class="bc-rev-read-pane active" id="bc-rev-read-pane">
+        <div class="bc-slider-viewport">
+          <div class="bc-slider-track">
+            <div class="bc-card bc-slide bc-rev-card">
+              <div class="bc-rev-card-body">
+                <div class="bc-rev-card-top">
+                  <div class="bc-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                  <span class="bc-rev-trip-tag">Verified Ride</span>
+                </div>
+                <p class="bc-review-quote">"Our train reached Bandikui Junction at 4:40 AM. The driver was waiting outside Exit Gate PF 1 with a spotless cab for Mehndipur Balaji darshan."</p>
+              </div>
+              <div class="bc-reviewer"><div class="bc-avatar">AK</div><div><strong style="display:inline-flex;align-items:center;gap:5px;">Amit Khandelwal <svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></strong><small style="color:#64748b;display:block;">Devotee from Agra</small></div></div>
+            </div>
+
+            <div class="bc-card bc-slide bc-rev-card">
+              <div class="bc-rev-card-body">
+                <div class="bc-rev-card-top">
+                  <div class="bc-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                  <span class="bc-rev-trip-tag">Verified Ride</span>
+                </div>
+                <p class="bc-review-quote">"Booked the Heritage Circuit package for Abhaneri Chand Baori and Bhangarh Fort. Clear upfront fare, courteous driver, and zero hidden charges."</p>
+              </div>
+              <div class="bc-reviewer"><div class="bc-avatar">SG</div><div><strong style="display:inline-flex;align-items:center;gap:5px;">Sneha Gupta <svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></strong><small style="color:#64748b;display:block;">Jaipur Family Trip</small></div></div>
+            </div>
+
+            <div class="bc-card bc-slide bc-rev-card">
+              <div class="bc-rev-card-body">
+                <div class="bc-rev-card-top">
+                  <div class="bc-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                  <span class="bc-rev-trip-tag">Verified Ride</span>
+                </div>
+                <p class="bc-review-quote">"Just messaged 8094006019 on WhatsApp at the station and got a cab at Exit Gate Platform 1 in 8 minutes. Super convenient!"</p>
+              </div>
+              <div class="bc-reviewer"><div class="bc-avatar">RV</div><div><strong style="display:inline-flex;align-items:center;gap:5px;">Rajesh Verma <svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></strong><small style="color:#64748b;display:block;">Bandikui Resident</small></div></div>
+            </div>
+
+            <div class="bc-card bc-slide bc-rev-card">
+              <div class="bc-rev-card-body">
+                <div class="bc-rev-card-top">
+                  <div class="bc-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                  <span class="bc-rev-trip-tag">Verified Ride</span>
+                </div>
+                <p class="bc-review-quote">"Booked an 8-seater Maruti Eeco for our entire family Balaji yatra. Driver Kalluram was punctual, super polite, and gave us a clean fixed return fare."</p>
+              </div>
+              <div class="bc-reviewer"><div class="bc-avatar">MS</div><div><strong style="display:inline-flex;align-items:center;gap:5px;">Mahendra Sharma <svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></strong><small style="color:#64748b;display:block;">Dausa Group Yatra</small></div></div>
+            </div>
+
+            <div class="bc-card bc-slide bc-rev-card">
+              <div class="bc-rev-card-body">
+                <div class="bc-rev-card-top">
+                  <div class="bc-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                  <span class="bc-rev-trip-tag">Verified Ride</span>
+                </div>
+                <p class="bc-review-quote">"Direct Jaipur Airport JAI drop at 2:30 AM from Bandikui—live booking tracking gave complete peace of mind and zero surge pricing."</p>
+              </div>
+              <div class="bc-reviewer"><div class="bc-avatar">PJ</div><div><strong style="display:inline-flex;align-items:center;gap:5px;">Priya Joshi <svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></strong><small style="color:#64748b;display:block;">Frequent Flyer</small></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="bc-slider-controls">
+          <div class="bc-slider-dots" aria-label="Review slide pagination"></div>
+          <div class="bc-slider-arrows">
+            <button type="button" class="bc-slider-arrow bc-slider-prev" aria-label="Previous review">&larr;</button>
+            <button type="button" class="bc-slider-arrow bc-slider-next" aria-label="Next review">&rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Write Pane: Verified Booking Gate & Composer inside Same Widget -->
+      <div class="bc-rev-write-pane" id="bc-rev-verify-wrap">
+        <div class="bc-rev-steps-bar">
+          <span class="bc-rev-step-pill active" id="bc-rev-step-1">1. Verify Booked Number</span>
+          <span class="bc-rev-step-sep" aria-hidden="true">&rarr;</span>
+          <span class="bc-rev-step-pill" id="bc-rev-step-2">2. Rate &amp; Post Review</span>
+        </div>
+
+        <p class="bc-rev-write-sub">Enter the 10-digit mobile number used during your Bandikui Taxi booking to unlock posting.</p>
+
+        <div class="bc-rev-gate">
+          <div class="bc-rev-phone-field">
+            <span class="bc-rev-cc">+91</span>
+            <input class="bc-soft-input" id="bc-rev-phone" type="tel" inputmode="numeric" maxlength="13" placeholder="10-digit booked mobile number" aria-label="Booked mobile number for review verification" />
+          </div>
+          <button type="button" class="bc-btn bc-btn-ink bc-rev-verify-cta" id="bc-rev-verify-btn">Verify Trip</button>
+        </div>
+
+        <div class="bc-rev-status" id="bc-rev-status" role="status"></div>
+
+        <form class="bc-rev-form" id="bc-rev-form">
+          <div class="bc-rev-rating-row">
+            <span class="bc-soft-label" style="margin-bottom:0;">Your Rating</span>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;">
+              <div class="bc-rev-stars" id="bc-rev-stars" role="radiogroup" aria-label="Rating out of 5 stars" style="margin-bottom:0;">
+                <button type="button" class="bc-rev-star lit" data-star="1" aria-label="1 star">&#9733;</button>
+                <button type="button" class="bc-rev-star lit" data-star="2" aria-label="2 stars">&#9733;</button>
+                <button type="button" class="bc-rev-star lit" data-star="3" aria-label="3 stars">&#9733;</button>
+                <button type="button" class="bc-rev-star lit" data-star="4" aria-label="4 stars">&#9733;</button>
+                <button type="button" class="bc-rev-star lit" data-star="5" aria-label="5 stars">&#9733;</button>
+              </div>
+              <span class="bc-rev-rating-text" id="bc-rev-rating-text">5/5 &bull; Excellent Ride</span>
+            </div>
+          </div>
+
+          <div class="bc-grid-2" style="gap:10px;margin-bottom:10px;">
+            <div>
+              <label class="bc-soft-label" for="bc-rev-name">Your Name *</label>
+              <input class="bc-soft-input" id="bc-rev-name" type="text" maxlength="50" placeholder="Your full name" required />
+            </div>
+            <div>
+              <label class="bc-soft-label" for="bc-rev-route">Route / Trip</label>
+              <input class="bc-soft-input" id="bc-rev-route" type="text" maxlength="60" placeholder="e.g. Bandikui to Balaji" />
+            </div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <label class="bc-soft-label" for="bc-rev-text">Your Ride Experience *</label>
+            <textarea class="bc-soft-input" id="bc-rev-text" rows="3" maxlength="320" placeholder="Tell others about pickup at Exit Gate PF 1, cab cleanliness &amp; driver..." required></textarea>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <button type="submit" class="bc-btn bc-btn-wa bc-btn-shine" id="bc-rev-submit-btn" style="border-radius:14px;padding:12px 22px;flex:1;">Post Verified Review</button>
+            <button type="button" class="bc-btn bc-rev-cancel-btn" id="bc-rev-cancel-btn">Back to Reviews</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="bc-footer">
+  <div class="bc-container">
+    <div class="bc-footer-grid">
+      <div>
+        <div class="bc-brand" style="margin-bottom:10px;">
+          <img src="assets/img/logo.svg" alt="Bandikui Taxi Logo" />
+          <div class="bc-brand-name">Bandikui<span>Taxi</span></div>
+        </div>
+        <p style="font-size:13.5px;line-height:1.55;max-width:300px;">
+          10-min station pickups, verified local drivers &amp; instant WhatsApp cab booking in Bandikui.
+        </p>
+        <div class="bc-footer-founder">Founder &amp; CEO: <strong>Mr. Nirmal Sharma</strong></div>
+      </div>
+      <div>
+        <h4>Services</h4>
+        <ul>
+          <li><a href="p/book-cab.html">Book a Cab</a></li>
+          <li><a href="p/track.html">Track My Booking</a></li>
+          <li><a href="p/destinations.html">Destinations &amp; Packages</a></li>
+          <li><a href="p/support.html">24/7 Support &amp; Help</a></li>
+          <li><a href="routes/bandikui-to-mehndipur-balaji-taxi.html">Mehndipur Balaji Cab</a></li>
+          <li><a href="p/join-driver.html">Attach Your Cab (Join)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="p/about.html">About &amp; Vision</a></li>
+          <li><a href="p/better-alternative-to-ola-uber-in.html">Why Bandikui Taxi</a></li>
+          <li><a href="p/blog.html">14 Travel Guides</a></li>
+          <li><a href="p/privacy.html">Privacy Policy</a></li>
+          <li><a href="p/terms.html">Terms of Service</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>24/7 WhatsApp Dispatch</h4>
+        <div class="bc-footer-dispatch-btns">
+          <a class="bc-fd-btn wa" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer">&#128172; WhatsApp Cab</a>
+          <a class="bc-fd-btn call" href="tel:+918094006019">&#128222; +91 80940 06019</a>
+        </div>
+        <ul>
+          <li><a href="mailto:nkspandit063@gmail.com">Email: nkspandit063@gmail.com</a></li>
+          <li><a href="https://maps.app.goo.gl/t37sC3Nw535McnMA7" target="_blank" rel="noopener noreferrer">Railway Station &amp; Taxi Stand, Bandikui 303313</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bc-footer-bottom">
+      <div>&copy; <span id="bc-year"></span> Bandikui Taxi. All rights reserved.</div>
+      <div>Direct Mobility Platform &bull; Zero Surge Pricing</div>
+    </div>
+  </div>
+</footer>
+<!-- Quick WhatsApp Dispatch Pre-Form Modal (Collects brief trip info before opening WhatsApp) -->
+<div class="bc-overlay" id="qc-wa-overlay" aria-hidden="true">
+  <div class="bc-modal" role="dialog" aria-modal="true" aria-labelledby="qc-m-title">
+    <div class="bc-modal-head">
+      <h3 id="qc-m-title">Quick Details for Driver</h3>
+      <p id="qc-m-route">Pickup &rarr; Destination</p>
+      <button type="button" class="bc-modal-close" id="qc-wa-close" aria-label="Close popup">&#10005;</button>
+    </div>
+    <form class="bc-modal-body" id="qc-wa-modal-form">
+      <div class="bc-fare-pill-bar" style="margin-bottom:14px;">
+        <div>
+          <small id="qc-m-cab">Maruti Eeco / Van (AC)</small>
+          <span style="font-size:12px;color:#475569;" id="qc-m-meta">Fill quick trip details so driver can confirm right away</span>
+        </div>
+        <strong id="qc-m-fare">Rs.--</strong>
+      </div>
+      <div class="bc-grid-2" style="gap:10px;margin-bottom:10px;">
+        <div class="bc-form-group" style="margin:0;">
+          <label class="bc-soft-label" for="qc-m-name">Your Name *</label>
+          <input class="bc-soft-input" id="qc-m-name" type="text" placeholder="Full Name" maxlength="60" required />
+        </div>
+        <div class="bc-form-group" style="margin:0;">
+          <label class="bc-soft-label" for="qc-m-phone">WhatsApp / Mobile *</label>
+          <input class="bc-soft-input" id="qc-m-phone" type="tel" inputmode="numeric" placeholder="10-digit number" maxlength="13" required />
+        </div>
+      </div>
+      <div class="bc-form-group" style="margin-bottom:10px;">
+        <label class="bc-soft-label">Passengers (Male / Female / Children) *</label>
+        <div class="bc-pax-grid">
+          <div class="bc-pax-box">
+            <label for="qc-m-male">Male</label>
+            <div class="bc-pax-ctrl">
+              <button type="button" class="bc-pax-step" data-qc-pax="-1" data-qc-target="qc-m-male" aria-label="Decrease male">-</button>
+              <input class="bc-pax-input" id="qc-m-male" type="number" inputmode="numeric" min="0" max="50" value="1" />
+              <button type="button" class="bc-pax-step" data-qc-pax="1" data-qc-target="qc-m-male" aria-label="Increase male">+</button>
+            </div>
+          </div>
+          <div class="bc-pax-box">
+            <label for="qc-m-female">Female</label>
+            <div class="bc-pax-ctrl">
+              <button type="button" class="bc-pax-step" data-qc-pax="-1" data-qc-target="qc-m-female" aria-label="Decrease female">-</button>
+              <input class="bc-pax-input" id="qc-m-female" type="number" inputmode="numeric" min="0" max="50" value="1" />
+              <button type="button" class="bc-pax-step" data-qc-pax="1" data-qc-target="qc-m-female" aria-label="Increase female">+</button>
+            </div>
+          </div>
+          <div class="bc-pax-box">
+            <label for="qc-m-child">Children</label>
+            <div class="bc-pax-ctrl">
+              <button type="button" class="bc-pax-step" data-qc-pax="-1" data-qc-target="qc-m-child" aria-label="Decrease child">-</button>
+              <input class="bc-pax-input" id="qc-m-child" type="number" inputmode="numeric" min="0" max="50" value="0" />
+              <button type="button" class="bc-pax-step" data-qc-pax="1" data-qc-target="qc-m-child" aria-label="Increase child">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bc-form-group" style="margin-bottom:14px;">
+        <label class="bc-soft-label" for="qc-m-note">Pickup Timing / Train No. (Optional)</label>
+        <input class="bc-soft-input" id="qc-m-note" type="text" placeholder="e.g. Right now / 6:30 AM / Train 12915" maxlength="100" />
+      </div>
+      <button type="submit" class="bc-btn bc-btn-wa bc-btn-shine" id="qc-m-send" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
+        Send Ride Details on WhatsApp &rarr;
+      </button>
+    </form>
+  </div>
+</div>
+<nav class="bc-mobile-bottom-nav" aria-label="Mobile bottom navigation">
+  <a class="bc-bottom-item active" href="index.html">
+    <i data-lucide="home"></i>
+    <span>Home</span>
+  </a>
+  <a class="bc-bottom-item" href="p/book-cab.html">
+    <i data-lucide="car"></i>
+    <span>Book</span>
+  </a>
+  <a class="bc-bottom-item" href="p/track.html">
+    <i data-lucide="map-pin"></i>
+    <span>Track</span>
+  </a>
+  <a class="bc-bottom-item" href="p/destinations.html">
+    <i data-lucide="compass"></i>
+    <span>Routes</span>
+  </a>
+  <a class="bc-bottom-item bc-bottom-support" href="p/support.html">
+    <i data-lucide="life-buoy"></i>
+    <span>Support</span>
+  </a>
+</nav>
+<script defer src="assets/js/data.js?v=10.0"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script defer src="assets/js/supabase-client.js?v=12.3"></script>
+<script defer src="assets/js/global.js?v=15.1"></script>
+</body>
+</html>

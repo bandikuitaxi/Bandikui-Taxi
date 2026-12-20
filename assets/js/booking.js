@@ -1,0 +1,1153 @@
+(function () {
+  var DATA = window.BC_DATA;
+  var sb = window.BC_SB;
+  var esc = (window.BC_UTIL && window.BC_UTIL.escapeHtml) || function (s) { return String(s || ""); };
+  if (!DATA) return;
+
+  var STORAGE_KEY = "bandikuicabs_bookings_v5";
+  var DRAFT_KEY = "bandikuicabs_draft_v5";
+  var AVATAR_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#e11d48", "#0891b2"];
+
+  var state = {
+    curStep: 1,
+    rideMode: "instant",
+    tripType: "sameday",
+    cabFilter: "all",
+    availFilter: "all",
+    preferredDriverId: 0,
+    ac: true,
+    destKm: 0,
+    pkgKm: 0,
+    places: DATA.destinations.slice(),
+    vehicles: [],
+    pendingPayload: null
+  };
+
+  var elTabNew = document.getElementById("tab-btn-new");
+  var elTabTrack = document.getElementById("tab-btn-track");
+  var elPanelNew = document.getElementById("panel-new");
+  var elPanelTrack = document.getElementById("panel-track");
+  var elProgressBar = document.getElementById("bk-progress-bar");
+
+  var elName = document.getElementById("bk-name");
+  var elPhone = document.getElementById("bk-phone");
+  var elPickup = document.getElementById("bk-pickup");
+  var elPickupSugg = document.getElementById("bk-pickup-suggestions");
+  var elTrainWrap = document.getElementById("bk-train-wrap");
+  var elTrain = document.getElementById("bk-train");
+  var elDest = document.getElementById("bk-dest");
+  var elDestSugg = document.getElementById("bk-dest-suggestions");
+  var elPaxMale = document.getElementById("bk-pax-male");
+  var elPaxFemale = document.getElementById("bk-pax-female");
+  var elPaxChild = document.getElementById("bk-pax-child");
+  var elPaxSummary = document.getElementById("bk-pax-summary");
+  var elTripSel = document.getElementById("bk-trip-sel");
+  var elDateRow = document.getElementById("bk-schedule-fields");
+  var elDate = document.getElementById("bk-date");
+  var elHour = document.getElementById("bk-hour");
+  var elMin = document.getElementById("bk-min");
+  var elAmpm = document.getElementById("bk-ampm");
+  var elReturnWrap = document.getElementById("bk-return-wrap");
+  var elReturnDate = document.getElementById("bk-return-date");
+  var elNotes = document.getElementById("bk-notes");
+
+  var elSumRoute = document.getElementById("bk-sum-route");
+  var elEstFare = document.getElementById("bk-est-fare");
+  var elEstNote = document.getElementById("bk-est-note");
+  var elPaxHint = document.getElementById("bk-pax-hint");
+  var elVTypeGrid = document.getElementById("bk-vtype-grid");
+  var elDriverGrid = document.getElementById("bk-driver-grid");
+  var elSortSel = document.getElementById("bk-sort-sel");
+  var elStep3Summary = document.getElementById("bk-step3-summary");
+
+  var elOverlay = document.getElementById("bk-overlay");
+  var elModalDef = document.getElementById("bk-modal-default");
+  var elModalOk = document.getElementById("bk-modal-success");
+  var elConfirmBtn = document.getElementById("bk-m-confirm-btn");
+
+  var elTrackPhone = document.getElementById("bk-track-phone");
+  var elTrackBtn = document.getElementById("bk-track-btn");
+  var elTrackResults = document.getElementById("bk-track-results");
+
+  function norm(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  function refreshIcons() {
+    if (typeof lucide !== "undefined") lucide.createIcons();
+  }
+
+  function showToast(msg) {
+    alert(msg);
+  }
+
+  function switchTab(tab) {
+    var isTrack = tab === "track";
+    elTabNew.classList.toggle("active", !isTrack);
+    elTabTrack.classList.toggle("active", isTrack);
+    elPanelNew.style.display = isTrack ? "none" : "block";
+    elPanelTrack.style.display = isTrack ? "block" : "none";
+    if (isTrack) renderTrackedBookings();
+  }
+
+  elTabNew.addEventListener("click", function () { switchTab("new"); });
+  elTabTrack.addEventListener("click", function () { switchTab("track"); });
+
+  function goToStep(stepNum) {
+    state.curStep = stepNum;
+    [1, 2, 3].forEach(function (i) {
+      var node = document.getElementById("bk-pstep-" + i);
+      var pane = document.getElementById("bk-step" + i);
+      if (node) {
+        node.classList.remove("active", "done", "clickable");
+        var dot = node.querySelector(".bc-step-dot");
+        if (i < stepNum) {
+          node.classList.add("done", "clickable");
+          if (dot) dot.innerHTML = "&#10003;";
+        } else if (i === stepNum) {
+          node.classList.add("active");
+          if (dot) dot.textContent = String(i);
+        } else {
+          if (dot) dot.textContent = String(i);
+        }
+      }
+      if (pane) {
+        pane.style.display = i === stepNum ? "block" : "none";
+      }
+    });
+    if (stepNum === 2) renderVehicleGrid();
+    if (stepNum === 3) renderDriverList();
+    if (elProgressBar) {
+      elProgressBar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    refreshIcons();
+  }
+
+  [1, 2, 3].forEach(function (i) {
+    var node = document.getElementById("bk-pstep-" + i);
+    if (node) {
+      node.addEventListener("click", function () {
+        if (i < state.curStep) goToStep(i);
+      });
+    }
+  });
+
+  // Dates setup
+  var today = new Date().toISOString().split("T")[0];
+  if (elDate) { elDate.min = today; elDate.value = today; }
+  if (elReturnDate) { elReturnDate.min = today; elReturnDate.value = today; }
+
+  // Match place across DATA.destinations, DATA.packages & Supabase places
+  function findPlaceMatch(query) {
+    var qNorm = norm(query);
+    if (!qNorm) return null;
+
+    var exact = state.places.find(function (p) {
+      return norm(p.id) === qNorm || norm(p.name) === qNorm;
+    });
+    if (exact) return exact;
+
+    var pkgMatch = (DATA.packages || []).find(function (p) {
+      return norm(p.name) === qNorm || norm(p.name).indexOf(qNorm) !== -1;
+    });
+    if (pkgMatch) return { name: pkgMatch.name, km: pkgMatch.km, isPkg: true };
+
+    var partial = state.places.find(function (p) {
+      var pn = norm(p.name);
+      return pn.indexOf(qNorm) !== -1 || (pn.length >= 4 && qNorm.indexOf(pn) !== -1);
+    });
+    if (partial) return partial;
+
+    // Keyword token overlap fallback (e.g. "jaipur-airport" -> "Jaipur" or "Mehndipur Balaji")
+    var words = qNorm.split(" ").filter(function (w) { return w.length >= 4; });
+    if (words.length) {
+      return state.places.find(function (p) {
+        var pn = norm(p.name);
+        return words.some(function (w) { return pn.indexOf(w) !== -1; });
+      }) || null;
+    }
+    return null;
+  }
+
+  function resolveDestinationKm(val) {
+    if (state.pkgKm > 0) return state.pkgKm;
+    var match = findPlaceMatch(val);
+    return match ? (match.km || 0) : 0;
+  }
+
+  function syncActiveLocationTags() {
+    var util = window.BC_UTIL || {};
+    document.querySelectorAll("#bk-pickup-tags [data-pickup-preset]").forEach(function (btn) {
+      var preset = btn.getAttribute("data-pickup-preset");
+      var hit = util.matchPickupPreset ? util.matchPickupPreset(elPickup.value, preset) : (norm(preset) === norm(elPickup.value));
+      btn.classList.toggle("active", !!hit);
+    });
+
+    document.querySelectorAll("#bk-dest-tags [data-dest-preset]").forEach(function (btn) {
+      var preset = btn.getAttribute("data-dest-preset");
+      var hit = util.matchDestPreset ? util.matchDestPreset(elDest.value, preset) : (norm(preset) === norm(elDest.value));
+      btn.classList.toggle("active", !!hit);
+    });
+  }
+
+  function toggleTrainField() {
+    var p = (elPickup.value || "").toLowerCase();
+    var isStation = p.indexOf("station") !== -1 || p.indexOf("junction") !== -1 || p.indexOf("platform") !== -1 || p.indexOf("exit gate") !== -1;
+    if (elTrainWrap) elTrainWrap.style.display = isStation ? "block" : "none";
+  }
+
+  if (window.BC_UTIL && window.BC_UTIL.bindPickupSuggest && elPickupSugg) {
+    window.BC_UTIL.bindPickupSuggest(elPickup, elPickupSugg, function () {
+      toggleTrainField();
+      syncActiveLocationTags();
+      updateStep1Fare();
+      saveDraft();
+    });
+  }
+
+  // Clickable Pickup Tags -> instant auto-fill
+  document.querySelectorAll("#bk-pickup-tags [data-pickup-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      elPickup.value = btn.getAttribute("data-pickup-preset");
+      if (elPickupSugg) elPickupSugg.classList.remove("show");
+      toggleTrainField();
+      syncActiveLocationTags();
+      updateStep1Fare();
+      saveDraft();
+    });
+  });
+
+  // Select destination from tag or suggestion -> instant auto-fill
+  function selectDestination(name, km, isPkg) {
+    var matched = findPlaceMatch(name);
+    elDest.value = matched ? matched.name : name;
+    state.pkgKm = isPkg ? (km || (matched && matched.km) || 0) : 0;
+    state.destKm = km || (matched && matched.km) || 0;
+    elDestSugg.classList.remove("show");
+    syncActiveLocationTags();
+    updateStep1Fare();
+    saveDraft();
+  }
+
+  // Clickable Destination Tags -> instant auto-fill
+  document.querySelectorAll("#bk-dest-tags [data-dest-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var val = btn.getAttribute("data-dest-preset");
+      var matched = findPlaceMatch(val);
+      selectDestination(matched ? matched.name : val, matched ? matched.km : 0, false);
+    });
+  });
+
+  // Interactive Destination Suggestions Dropdown (Bandikui Taxi App Style)
+  function renderDestSuggestions() {
+    var q = (elDest.value || "").trim().toLowerCase();
+    var matches = state.places.filter(function (p) {
+      return !q || p.name.toLowerCase().indexOf(q) !== -1;
+    });
+
+    var html = matches.slice(0, 12).map(function (p) {
+      return (
+        '<button type="button" class="bc-sugg-item" data-sugg-name="' + esc(p.name) + '" data-sugg-km="' + esc(p.km || 0) + '">' +
+          '<span>' + esc(p.name) + '</span>' +
+          '<span class="bc-sugg-km">' + esc(p.km || 0) + ' km</span>' +
+        '</button>'
+      );
+    }).join("");
+
+    if (!html) {
+      html = '<div style="padding:13px 16px;font-size:13.5px;color:#64748b;">Custom destination &bull; Continue for instant WhatsApp fare quote</div>';
+    }
+    elDestSugg.innerHTML = html;
+    elDestSugg.querySelectorAll("[data-sugg-name]").forEach(function (item) {
+      item.addEventListener("click", function () {
+        selectDestination(item.getAttribute("data-sugg-name"), Number(item.getAttribute("data-sugg-km")) || 0, false);
+      });
+    });
+  }
+
+  elDest.addEventListener("focus", function () {
+    renderDestSuggestions();
+    elDestSugg.classList.add("show");
+  });
+  elDest.addEventListener("click", function () {
+    renderDestSuggestions();
+    elDestSugg.classList.add("show");
+  });
+  elDest.addEventListener("input", function () {
+    state.pkgKm = 0;
+    state.destKm = resolveDestinationKm(elDest.value);
+    renderDestSuggestions();
+    elDestSugg.classList.add("show");
+    syncActiveLocationTags();
+    updateStep1Fare();
+    saveDraft();
+  });
+  document.addEventListener("click", function (e) {
+    var wrap = elDest ? elDest.closest(".bc-dest-wrap") : null;
+    if (wrap && !wrap.contains(e.target)) {
+      elDestSugg.classList.remove("show");
+    }
+  });
+
+  function mapVehicleToClass(v) {
+    var text = ((v.type || "") + " " + (v.model || "")).toLowerCase();
+    if (text.indexOf("van") !== -1 || text.indexOf("eeco") !== -1 || text.indexOf("omni") !== -1 || text.indexOf("other") !== -1) return "other";
+    if (text.indexOf("tempo") !== -1 || text.indexOf("traveller") !== -1 || (v.seats || 0) >= 10) return "tempo";
+    if (text.indexOf("suv") !== -1 || text.indexOf("ertiga") !== -1 || text.indexOf("innova") !== -1 || (v.seats || 0) >= 6) return "suv";
+    if (text.indexOf("hatch") !== -1 || text.indexOf("swift") !== -1 || text.indexOf("wagon") !== -1 || text.indexOf("alto") !== -1) return "hatchback";
+    return "sedan";
+  }
+
+  function clampPaxVal(el) {
+    if (!el) return 0;
+    var n = parseInt(el.value, 10);
+    if (isNaN(n) || n < 0) n = 0;
+    if (n > 50) n = 50;
+    return n;
+  }
+
+  function getPaxInfo() {
+    var m = clampPaxVal(elPaxMale);
+    var f = clampPaxVal(elPaxFemale);
+    var c = clampPaxVal(elPaxChild);
+    var total = m + f + c;
+    return {
+      male: m,
+      female: f,
+      child: c,
+      total: total,
+      label: total + " Guest" + (total === 1 ? "" : "s") + " (" + m + "M, " + f + "F" + (c > 0 ? ", " + c + "C" : "") + ")",
+      fullText: m + " Male, " + f + " Female, " + c + " Children (Total: " + total + ")"
+    };
+  }
+
+  function updatePaxUI() {
+    var info = getPaxInfo();
+    if (elPaxSummary) {
+      elPaxSummary.innerHTML =
+        "<span>Total: " + info.total + " Passenger" + (info.total === 1 ? "" : "s") + "</span>" +
+        "<span>" + info.male + " Male &bull; " + info.female + " Female &bull; " + info.child + " Child</span>";
+    }
+  }
+
+  function recommendedCabForPax(paxCount) {
+    if (paxCount >= 9) return "tempo";
+    if (paxCount >= 5) return state.cabFilter === "suv" ? "suv" : "other";
+    return "other";
+  }
+
+  function activeFleetObj() {
+    var fid = state.cabFilter === "all" ? recommendedCabForPax(Math.max(1, getPaxInfo().total)) : state.cabFilter;
+    return DATA.fleet.find(function (f) { return f.id === fid; }) || DATA.fleet[0];
+  }
+
+  function computeTripFare(oneWayKm, tripType, pkgKm) {
+    if (window.BC_UTIL && window.BC_UTIL.calcFare) {
+      return window.BC_UTIL.calcFare(oneWayKm, tripType, pkgKm);
+    }
+    if ((Number(pkgKm) || 0) > 0) return Math.max(400, Math.round(pkgKm * 20)) + 100;
+    if ((Number(oneWayKm) || 0) <= 0) return 0;
+    var rt = Math.max(400, Math.round(oneWayKm * 40)) + 100;
+    return tripType === "oneway" ? Math.max(400, rt - 100) : rt;
+  }
+
+  function updateStep1Fare() {
+    var pickup = (elPickup.value || "Bandikui").trim();
+    var dest = (elDest.value || "Destination").trim();
+    elSumRoute.textContent = pickup + " → " + (dest || "Destination");
+
+    var km = resolveDestinationKm(elDest.value);
+    state.destKm = km;
+    var cab = activeFleetObj();
+    var tripLabel = state.tripType === "oneway" ? "One-Way Drop" : (state.tripType === "multiday" ? "Multi-Day Tour" : "Return Trip");
+
+    if (km > 0 || state.pkgKm > 0) {
+      var total = computeTripFare(km, state.tripType, state.pkgKm);
+      elEstFare.textContent = "Rs." + total.toLocaleString("en-IN");
+      elEstNote.textContent = (state.pkgKm > 0 ? state.pkgKm : km) + " km • " + tripLabel + " • " + cab.shortName + " (" + (state.ac ? "AC" : "Non-AC") + ")";
+    } else {
+      elEstFare.textContent = "Ask Quote";
+      elEstNote.textContent = "Custom destination (" + tripLabel + ") • Instant quote on WhatsApp";
+    }
+  }
+
+  // Ride mode, Trip Plan, AC & Input listeners
+  document.querySelectorAll("[data-ride-mode]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.rideMode = btn.getAttribute("data-ride-mode");
+      document.querySelectorAll("[data-ride-mode]").forEach(function (b) { b.classList.toggle("selected", b === btn); });
+      elDateRow.style.display = state.rideMode === "scheduled" ? "grid" : "none";
+      saveDraft();
+    });
+  });
+
+  document.querySelectorAll("[data-ac-pref]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.ac = btn.getAttribute("data-ac-pref") === "ac";
+      document.querySelectorAll("[data-ac-pref]").forEach(function (b) {
+        b.classList.toggle("selected", (b.getAttribute("data-ac-pref") === "ac") === state.ac);
+      });
+      updateStep1Fare();
+      saveDraft();
+    });
+  });
+
+  if (elTripSel) {
+    elTripSel.addEventListener("change", function () {
+      state.tripType = elTripSel.value;
+      elReturnWrap.style.display = state.tripType === "multiday" ? "block" : "none";
+      updateStep1Fare();
+      saveDraft();
+    });
+  }
+
+  elPickup.addEventListener("input", function () {
+    toggleTrainField();
+    syncActiveLocationTags();
+    updateStep1Fare();
+    saveDraft();
+  });
+
+  [elPaxMale, elPaxFemale, elPaxChild].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener("input", function () { updatePaxUI(); updateStep1Fare(); saveDraft(); });
+    el.addEventListener("change", function () { el.value = String(clampPaxVal(el)); updatePaxUI(); updateStep1Fare(); saveDraft(); });
+    el.addEventListener("blur", function () { el.value = String(clampPaxVal(el)); updatePaxUI(); updateStep1Fare(); saveDraft(); });
+  });
+
+  document.querySelectorAll("[data-pax-step]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = document.getElementById(btn.getAttribute("data-pax-target"));
+      if (!target) return;
+      var delta = parseInt(btn.getAttribute("data-pax-step"), 10) || 0;
+      var next = Math.max(0, Math.min(50, clampPaxVal(target) + delta));
+      target.value = String(next);
+      updatePaxUI();
+      updateStep1Fare();
+      saveDraft();
+    });
+  });
+
+  [elName, elPhone, elTrain, elDate, elHour, elMin, elAmpm, elReturnDate, elNotes].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener("input", function () { updateStep1Fare(); saveDraft(); });
+    el.addEventListener("change", function () { updateStep1Fare(); saveDraft(); });
+  });
+
+  // Draft Auto-Save / Restore
+  function saveDraft() {
+    try {
+      var paxInfo = getPaxInfo();
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        name: elName.value,
+        phone: elPhone.value,
+        pickup: elPickup.value,
+        train: elTrain ? elTrain.value : "",
+        dest: elDest.value,
+        paxMale: paxInfo.male,
+        paxFemale: paxInfo.female,
+        paxChild: paxInfo.child,
+        tripType: state.tripType,
+        rideMode: state.rideMode,
+        ac: state.ac,
+        date: elDate ? elDate.value : "",
+        hour: elHour ? elHour.value : "08",
+        min: elMin ? elMin.value : "00",
+        ampm: elAmpm ? elAmpm.value : "AM",
+        notes: elNotes ? elNotes.value : ""
+      }));
+    } catch (e) {}
+  }
+
+  function loadDraft(skipRouteFields) {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (d.name && !elName.value) elName.value = d.name;
+      if (d.phone && !elPhone.value) elPhone.value = d.phone;
+      if (!skipRouteFields) {
+        if (d.pickup) {
+          elPickup.value = d.pickup === "Bandikui Railway Station" ? "Bandikui Railway Station (Exit Gate, Platform 1)" : d.pickup;
+        }
+        if (d.dest) elDest.value = d.dest;
+      }
+      if (d.train && elTrain) elTrain.value = d.train;
+      if (typeof d.paxMale === "number" && elPaxMale) elPaxMale.value = String(d.paxMale);
+      if (typeof d.paxFemale === "number" && elPaxFemale) elPaxFemale.value = String(d.paxFemale);
+      if (typeof d.paxChild === "number" && elPaxChild) elPaxChild.value = String(d.paxChild);
+      updatePaxUI();
+      if (d.notes && elNotes) elNotes.value = d.notes;
+      if (d.date && elDate && d.date >= today) elDate.value = d.date;
+      if (d.hour && elHour) elHour.value = d.hour;
+      if (d.min && elMin) elMin.value = d.min;
+      if (d.ampm && elAmpm) elAmpm.value = d.ampm;
+      if (d.tripType && elTripSel) {
+        state.tripType = d.tripType;
+        elTripSel.value = d.tripType;
+        elReturnWrap.style.display = d.tripType === "multiday" ? "block" : "none";
+      }
+      if (d.rideMode) {
+        state.rideMode = d.rideMode;
+        document.querySelectorAll("[data-ride-mode]").forEach(function (b) {
+          b.classList.toggle("selected", b.getAttribute("data-ride-mode") === state.rideMode);
+        });
+        elDateRow.style.display = state.rideMode === "scheduled" ? "grid" : "none";
+      }
+      if (typeof d.ac === "boolean") {
+        state.ac = d.ac;
+        document.querySelectorAll("[data-ac-pref]").forEach(function (b) {
+          b.classList.toggle("selected", (b.getAttribute("data-ac-pref") === "ac") === state.ac);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Step 1 Validation -> Step 2
+  document.getElementById("bk-to-step2").addEventListener("click", function () {
+    var name = elName.value.trim();
+    var phone = elPhone.value.replace(/\D/g, "").slice(-10);
+    var pickup = elPickup.value.trim();
+    var dest = elDest.value.trim();
+
+    if (!name) { showToast("Please enter your name."); elName.focus(); return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { showToast("Please enter a valid 10-digit WhatsApp / mobile number."); elPhone.focus(); return; }
+    if (!pickup) { showToast("Please enter or tap a pickup location."); elPickup.focus(); return; }
+    if (!dest) { showToast("Please type or tap a destination."); elDest.focus(); return; }
+
+    if (state.rideMode === "scheduled" && (!elDate.value || elDate.value < today)) {
+      showToast("Please choose today or a future pickup date.");
+      elDate.focus();
+      return;
+    }
+
+    var paxInfo = getPaxInfo();
+    if (paxInfo.total < 1) {
+      showToast("Please add at least 1 passenger (Male, Female, or Children).");
+      if (elPaxMale) elPaxMale.focus();
+      return;
+    }
+    var pax = paxInfo.total;
+    if (pax >= 9 && state.cabFilter === "all") state.cabFilter = "tempo";
+    else if (pax >= 5 && pax <= 8 && (state.cabFilter === "hatchback" || state.cabFilter === "sedan")) state.cabFilter = "other";
+
+    saveDraft();
+    var pref = state.preferredDriverId ? state.vehicles.find(function (v) { return String(v.id) === String(state.preferredDriverId); }) : null;
+    goToStep(pref ? 3 : 2);
+  });
+
+  document.getElementById("bk-back-1").addEventListener("click", function () { goToStep(1); });
+  document.getElementById("bk-back-2").addEventListener("click", function () { goToStep(2); });
+
+  // STEP 2: Render Vehicle Selection Grid (Maruti Eeco 1st)
+  function renderVehicleGrid() {
+    var paxInfo = getPaxInfo();
+    var pax = paxInfo.total;
+    var recId = recommendedCabForPax(pax);
+    if (elPaxHint) {
+      if (pax >= 9) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Tempo Traveller";
+      else if (pax >= 5) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Maruti Eeco / Van or Family SUV";
+      else elPaxHint.textContent = "Maruti Eeco #1 popular pick • Showing all inspected cabs for " + paxInfo.label;
+    }
+
+    var totalOnline = state.vehicles.filter(function (v) { return v.available; }).length;
+    var html = DATA.fleet.map(function (f, idx) {
+      var sel = state.cabFilter === f.id ? "sel" : "";
+      var matching = state.vehicles.filter(function (v) { return mapVehicleToClass(v) === f.id; });
+      var onlineCount = matching.filter(function (v) { return v.available; }).length;
+      var badge = idx === 0
+        ? (onlineCount > 0 ? "#1 Popular • " + onlineCount + " Online" : "#1 Popular Pick")
+        : (f.id === recId && pax >= 5 ? "Best Fit" : (matching.length ? onlineCount + " Online" : "Ready Now"));
+      return (
+        '<button type="button" class="bc-vcard ' + sel + '" data-vclass="' + esc(f.id) + '">' +
+          '<div class="bc-vcard-img"><img src="../' + esc(f.img) + '" alt="' + esc(f.shortName) + '" /></div>' +
+          '<div>' +
+            '<div class="bc-vname">' + esc(f.shortName) + '</div>' +
+            '<div class="bc-vsub">' + esc(f.seats) + ' &bull; ' + esc(f.luggage) + '</div>' +
+          '</div>' +
+          '<div class="bc-vlive" style="background:' + (onlineCount > 0 || idx === 0 ? "#f0fdf4;color:#16a34a" : "#eff6ff;color:#2563eb") + ';">' + esc(badge) + '</div>' +
+        '</button>'
+      );
+    }).join("");
+
+    html +=
+      '<button type="button" class="bc-vcard ' + (state.cabFilter === "all" ? "sel" : "") + '" data-vclass="all">' +
+        '<div class="bc-vicon"><i data-lucide="car-front" style="width:24px;height:24px;"></i></div>' +
+        '<div><div class="bc-vname">All Vehicles</div><div class="bc-vsub">Compare every option</div></div>' +
+        '<div class="bc-vlive" style="background:#f8fafc;color:#111827;">' + (state.vehicles.length ? totalOnline + " Online" : "Live Fleet") + '</div>' +
+      '</button>';
+
+    elVTypeGrid.innerHTML = html;
+    elVTypeGrid.querySelectorAll("[data-vclass]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        state.cabFilter = card.getAttribute("data-vclass");
+        renderVehicleGrid();
+      });
+    });
+    refreshIcons();
+  }
+
+  document.getElementById("bk-to-step3").addEventListener("click", function () {
+    goToStep(3);
+  });
+
+  // Step 3 Filters & Sorting
+  document.querySelectorAll("[data-avail]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      state.availFilter = btn.getAttribute("data-avail");
+      document.querySelectorAll("[data-avail]").forEach(function (b) { b.classList.toggle("act", b === btn); });
+      renderDriverList();
+    });
+  });
+
+  if (elSortSel) {
+    elSortSel.addEventListener("change", renderDriverList);
+  }
+
+  function renderDriverList() {
+    var km = resolveDestinationKm(elDest.value);
+    var mult = state.pkgKm > 0 ? 1 : (state.tripType === "oneway" ? 1 : 2);
+    var totalKm = km > 0 ? km * mult : 0;
+
+    if (elStep3Summary) {
+      elStep3Summary.textContent =
+        (elPickup.value || "Bandikui") + " → " + (elDest.value || "Destination") +
+        (totalKm ? " (" + totalKm + " km)" : "") +
+        " • " + (state.ac ? "AC" : "Non-AC") +
+        " • " + getPaxInfo().label;
+    }
+
+    var sort = elSortSel ? elSortSel.value : "rating";
+    var list = state.vehicles.filter(function (v) {
+      if (state.cabFilter !== "all" && mapVehicleToClass(v) !== state.cabFilter) return false;
+      if (state.availFilter === "now" && !v.available) return false;
+      if (state.availFilter === "verified" && !v.badge) return false;
+      return true;
+    });
+
+    list.sort(function (a, b) {
+      if (state.preferredDriverId) {
+        var aPref = String(a.id) === String(state.preferredDriverId);
+        var bPref = String(b.id) === String(state.preferredDriverId);
+        if (aPref !== bPref) return aPref ? -1 : 1;
+      }
+      if (a.available !== b.available && sort === "rating") return a.available ? -1 : 1;
+      var rateA = (state.ac && a.has_ac && a.ac_km > 0) ? a.ac_km : a.base_km;
+      var rateB = (state.ac && b.has_ac && b.ac_km > 0) ? b.ac_km : b.base_km;
+      if (sort === "price-asc") return rateA - rateB;
+      if (sort === "price-desc") return rateB - rateA;
+      if (sort === "trips") return (b.trips || 0) - (a.trips || 0);
+      return (b.rating || 0) - (a.rating || 0);
+    });
+
+    var cardsHtml = list.map(function (v) {
+      var usingAc = state.ac && v.has_ac && v.ac_km > 0;
+      var estFare = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+      var initial = (v.driver || "D").charAt(0).toUpperCase();
+      var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
+      var tickSvg = (window.BC_UTIL && window.BC_UTIL.VERIFIED_TICK_SVG) || '<svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 16 16" fill="none"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
+      var verifiedTick = v.badge ? tickSvg : "";
+
+      var isPreferred = state.preferredDriverId && String(v.id) === String(state.preferredDriverId);
+      return (
+        '<div class="bc-dcard"' + (isPreferred ? ' style="border-color:#16a34a;box-shadow:0 10px 26px -10px rgba(22,163,74,0.28);"' : '') + '>' +
+          (isPreferred ? '<div style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;width:max-content;margin-bottom:8px;">&#9733; Selected Preferred Driver</div>' : '') +
+          '<div class="bc-dtop">' +
+            '<div class="bc-davatar" style="background:' + bg + ';">' + esc(initial) + '</div>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div class="bc-dname">' + esc(v.driver) + ' ' + verifiedTick + '</div>' +
+              '<div class="bc-dmodel">' + esc(v.model) + (v.year ? ' (' + esc(v.year) + ')' : '') + '</div>' +
+            '</div>' +
+            '<span class="bc-dtag ' + (v.available ? "on" : "off") + '">' + (v.available ? "● Online" : "● Schedule") + '</span>' +
+          '</div>' +
+          '<div class="bc-dtags">' +
+            '<span class="bc-dtag ' + (usingAc ? "ac" : "nonac") + '">' + (usingAc ? "AC Equipped" : "Non-AC") + '</span>' +
+            '<span class="bc-dtag seats">' + esc(v.seats || 4) + ' Seats</span>' +
+            '<span class="bc-dtag seats">&#9733; ' + esc(v.rating || 4.8) + ' (' + esc(v.trips || 50) + '+ trips)</span>' +
+          '</div>' +
+          '<div class="bc-drate">' +
+            '<div>' +
+              '<div class="bc-drate-amt" style="font-size:15px;">' + (usingAc ? "AC Included" : "Standard Non-AC") + '</div>' +
+              '<div class="bc-drate-lbl">Zero Advance &bull; Pay UPI/Cash</div>' +
+            '</div>' +
+            '<div style="text-align:right;">' +
+              '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;color:#16a34a;">' + (estFare ? "Rs." + estFare.toLocaleString("en-IN") : "Ask Quote") + '</div>' +
+              '<div class="bc-drate-lbl">' + (km > 0 ? (state.tripType === "oneway" ? "One-Way Drop" : "Round Trip") : "Custom Route") + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="bc-dactions">' +
+            '<button type="button" class="bc-btn bc-btn-wa" data-pick-driver="' + esc(v.id) + '" style="padding:12px;border-radius:9999px;">Confirm ' + esc(v.driver.split(" ")[0]) + '</button>' +
+            '<button type="button" class="bc-btn bc-btn-outline" data-pick-driver="' + esc(v.id) + '" style="padding:12px;border-radius:9999px;">Details</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    // Always include an Instant Dispatch Card so user can book even if filtered class is busy
+    var fallbackCab = activeFleetObj();
+    var fEst = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+    var dispatchCard =
+      '<div class="bc-dcard" style="border-style:dashed;background:#fffdf5;">' +
+        '<div class="bc-dtop">' +
+          '<div class="bc-davatar" style="background:#fef08a;color:#0f172a;border:1px solid #eab308;">BC</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div class="bc-dname">Instant Bandikui Taxi Dispatch <span class="bc-rec-pill">Fastest</span></div>' +
+            '<div class="bc-dmodel">' + esc(fallbackCab.name) + ' &bull; Nearest Station / Stand Driver</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bc-drate">' +
+          '<div><div class="bc-drate-amt" style="font-size:15px;">' + (state.ac ? "AC Equipped" : "Non-AC") + '</div><div class="bc-drate-lbl">10&ndash;15 Min Arrival</div></div>' +
+          '<div style="text-align:right;"><div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;color:#16a34a;">' + (fEst ? "Rs." + fEst.toLocaleString("en-IN") : "Ask Quote") + '</div><div class="bc-drate-lbl">WhatsApp +91 80940 06019</div></div>' +
+        '</div>' +
+        '<div style="padding:14px 18px 18px;">' +
+          '<button type="button" class="bc-btn bc-btn-ink" data-pick-driver="dispatch" style="width:100%;padding:13px;border-radius:9999px;">Assign Nearest Available Driver &rarr;</button>' +
+        '</div>' +
+      '</div>';
+
+    elDriverGrid.innerHTML = (cardsHtml || '<div style="padding:18px;text-align:center;color:#475569;background:#f8fafc;border-radius:14px;">No exact filter match—use Instant Dispatch below or click Back to pick All Vehicles.</div>') + dispatchCard;
+
+    elDriverGrid.querySelectorAll("[data-pick-driver]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var raw = btn.getAttribute("data-pick-driver");
+        openConfirmModal(raw === "dispatch" ? null : Number(raw));
+      });
+    });
+    refreshIcons();
+  }
+
+  // Modal Confirm Flow
+  function openConfirmModal(vehicleId) {
+    var v = vehicleId !== null ? state.vehicles.find(function (x) { return x.id === vehicleId; }) : null;
+    var cab = activeFleetObj();
+    var usingAc = v ? (state.ac && v.has_ac && v.ac_km > 0) : state.ac;
+
+    var pickup = elPickup.value.trim();
+    var dest = elDest.value.trim();
+    var km = resolveDestinationKm(dest);
+    var estFare = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+
+    var timeLabel = (elHour.value || "08") + ":" + (elMin.value || "00") + " " + (elAmpm.value || "AM");
+    var scheduleStr = state.rideMode === "scheduled" ? ((elDate.value || today) + " at " + timeLabel) : "Instant (~10–15 Min)";
+    var tripLabel = state.tripType === "oneway" ? "One-Way Drop" : (state.tripType === "multiday" ? "Multi-Day Outstation" : "Same-Day Return");
+
+    document.getElementById("bk-m-driver").textContent = v ? v.driver : "Bandikui Taxi Instant Dispatch";
+    document.getElementById("bk-m-vehicle").textContent = (v ? v.model : cab.shortName) + " • " + (usingAc ? "With AC" : "Non-AC");
+    document.getElementById("bk-m-from").textContent = pickup;
+    document.getElementById("bk-m-to").textContent = dest;
+
+    var paxInfo = getPaxInfo();
+    var chips = [
+      paxInfo.label,
+      usingAc ? "AC" : "Non-AC",
+      scheduleStr,
+      tripLabel
+    ];
+    document.getElementById("bk-m-chips").innerHTML = chips.map(function (c) {
+      return '<span class="bc-preset-pill" style="cursor:default;">' + esc(c) + '</span>';
+    }).join("");
+
+    document.getElementById("bk-m-price").innerHTML = estFare
+      ? '<div class="bc-price-box">' +
+          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare (' + esc(tripLabel) + ')</div>' +
+          '<div class="bc-price-amt">Rs.' + estFare.toLocaleString("en-IN") + '</div>' +
+          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">ZERO ADVANCE &bull; PAY DRIVER DIRECTLY</div>' +
+        '</div>'
+      : '<div class="bc-price-box">' +
+          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Fare Dispatch</div>' +
+          '<div class="bc-price-amt">Ask Quote</div>' +
+          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">EXACT QUOTE ON WHATSAPP (+91 80940 06019)</div>' +
+        '</div>';
+
+    var phone = elPhone.value.replace(/\D/g, "").slice(-10);
+    state.pendingPayload = {
+      customer_name: elName.value.trim().slice(0, 60),
+      customer_phone: phone,
+      pickup: pickup.slice(0, 120),
+      destination: dest.slice(0, 120),
+      vehicle_id: v ? v.id : 1,
+      driver_name: v ? v.driver : "Bandikui Taxi Dispatch",
+      driver_phone: DATA.phoneRaw,
+      vehicle_model: v ? v.model : cab.shortName,
+      passengers: Math.max(1, paxInfo.total),
+      trip_type: state.rideMode === "instant" ? "instant" : "schedule",
+      ac_preference: usingAc,
+      travel_datetime: scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : ""),
+      estimated_fare: estFare,
+      status: "pending",
+      _notes: (elNotes ? elNotes.value.trim() : ""),
+      _paxText: paxInfo.fullText
+    };
+
+    document.getElementById("bk-m-direct-wa").href =
+      "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(buildWhatsAppMsg(state.pendingPayload, "NEW"));
+
+    elModalDef.style.display = "block";
+    elModalOk.style.display = "none";
+    elOverlay.classList.add("show");
+    elOverlay.setAttribute("aria-hidden", "false");
+    refreshIcons();
+  }
+
+  function closeConfirmModal() {
+    elOverlay.classList.remove("show");
+    elOverlay.setAttribute("aria-hidden", "true");
+  }
+
+  document.getElementById("bk-m-close").addEventListener("click", closeConfirmModal);
+  elOverlay.addEventListener("click", function (e) {
+    if (e.target === elOverlay) closeConfirmModal();
+  });
+
+  function buildWhatsAppMsg(p, refCode) {
+    var lines = [
+      "*BANDIKUI TAXI BOOKING (" + refCode + ")*",
+      "",
+      "Name: " + p.customer_name,
+      "WhatsApp / Phone: " + p.customer_phone,
+      "Pickup: " + p.pickup,
+      "Destination: " + p.destination,
+      "Schedule: " + p.travel_datetime,
+      "Driver / Vehicle: " + p.driver_name + " (" + p.vehicle_model + " • " + (p.ac_preference ? "AC" : "Non-AC") + ")",
+      "Passengers: " + (p._paxText || p.passengers),
+      "Estimated Fare: " + (p.estimated_fare ? "Rs." + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")
+    ];
+    if (p._notes) lines.push("Notes: " + p._notes);
+    lines.push("", "Please confirm cab availability & driver details on WhatsApp.");
+    return lines.join("\n");
+  }
+
+  function loadLocalBookings() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+
+  elConfirmBtn.addEventListener("click", async function () {
+    if (!state.pendingPayload) return;
+    var p = state.pendingPayload;
+    var orig = elConfirmBtn.innerHTML;
+    elConfirmBtn.disabled = true;
+    elConfirmBtn.textContent = "Saving Booking...";
+
+    var refId = "BC-" + Math.floor(1000 + Math.random() * 9000);
+    var activeCount = 0;
+
+    if (sb) {
+      try {
+        var cnt = await sb.from("bookings").select("id", { count: "exact", head: true })
+          .eq("customer_phone", p.customer_phone)
+          .neq("status", "cancelled");
+
+        if (!cnt.error && typeof cnt.count === "number") {
+          activeCount = cnt.count;
+          if (cnt.count >= 5) {
+            elConfirmBtn.disabled = false;
+            elConfirmBtn.innerHTML = orig;
+            showToast("You already have 5 active bookings on this number. Check Track Status.");
+            return;
+          }
+        }
+
+        var dbPayload = Object.assign({}, p);
+        delete dbPayload._notes;
+        delete dbPayload._paxText;
+        var ins = await sb.from("bookings").insert([dbPayload]).select();
+        if (!ins.error && ins.data && ins.data[0] && ins.data[0].id) {
+          refId = "#" + ins.data[0].id;
+        }
+      } catch (err) {
+        console.warn("Supabase booking fallback:", err);
+      }
+    }
+
+    var localList = loadLocalBookings();
+    localList.unshift({
+      id: refId,
+      name: p.customer_name,
+      phone: p.customer_phone,
+      pickup: p.pickup,
+      destination: p.destination,
+      cabName: p.vehicle_model,
+      driverName: p.driver_name,
+      ac: p.ac_preference,
+      schedule: p.travel_datetime,
+      fareText: p.estimated_fare ? ("Rs." + p.estimated_fare.toLocaleString("en-IN")) : "Quote"
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(localList.slice(0, 20)));
+      localStorage.setItem("bc_last_name", p.customer_name);
+      localStorage.setItem("bc_last_phone", p.customer_phone);
+      localStorage.setItem("bc_last_pickup", p.pickup);
+      var profs = JSON.parse(localStorage.getItem("bc_rider_profiles_v1") || "{}");
+      profs[p.customer_phone] = { name: p.customer_name, pickup: p.pickup };
+      localStorage.setItem("bc_rider_profiles_v1", JSON.stringify(profs));
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (e) {}
+
+    if (elTrackPhone) elTrackPhone.value = p.customer_phone;
+    elConfirmBtn.disabled = false;
+    elConfirmBtn.innerHTML = orig;
+
+    var waText = buildWhatsAppMsg(p, refId);
+    var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waText);
+    window._bcLastRideSlip = waText + "\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-cab.html#track";
+    document.getElementById("bk-ref-code").textContent = refId;
+    document.getElementById("bk-success-note").textContent = "Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track status anytime.";
+    document.getElementById("bk-wa-send-btn").href = waUrl;
+    elModalDef.style.display = "none";
+    elModalOk.style.display = "block";
+    refreshIcons();
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  });
+
+  var shareSlipBtn = document.getElementById("bk-share-slip-btn");
+  if (shareSlipBtn) {
+    shareSlipBtn.addEventListener("click", async function () {
+      var slip = window._bcLastRideSlip || "";
+      if (!slip) return;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Bandikui Taxi Ride Slip", text: slip });
+          return;
+        } catch (e) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(slip);
+          var origTxt = shareSlipBtn.textContent;
+          shareSlipBtn.textContent = "Ride Slip Copied!";
+          setTimeout(function () { shareSlipBtn.textContent = origTxt; }, 2200);
+        } catch (e2) {}
+      }
+    });
+  }
+
+  if (elPhone) {
+    elPhone.addEventListener("input", async function () {
+      var digits = (elPhone.value || "").replace(/\D/g, "");
+      if (digits.length !== 10) return;
+      try {
+        var profs = JSON.parse(localStorage.getItem("bc_rider_profiles_v1") || "{}");
+        if (profs[digits]) {
+          if (elName && !elName.value.trim()) elName.value = profs[digits].name || "";
+          if (elPickup && profs[digits].pickup) elPickup.value = profs[digits].pickup;
+          return;
+        }
+      } catch (e) {}
+      var sb = window.BC_SB;
+      if (sb) {
+        try {
+          var r = await sb.from("bookings").select("customer_name,pickup").eq("customer_phone", digits).order("created_at", { ascending: false }).limit(1);
+          if (r && r.data && r.data[0]) {
+            if (elName && !elName.value.trim()) elName.value = r.data[0].customer_name || "";
+            if (elPickup && r.data[0].pickup) elPickup.value = r.data[0].pickup;
+          }
+        } catch (e2) {}
+      }
+    });
+  }
+
+  document.getElementById("bk-go-track-btn").addEventListener("click", function () {
+    closeConfirmModal();
+    switchTab("track");
+  });
+
+  // Track Booking Status & Final Fare Lock
+  window.bcSaveFinalFare = async function (bookingId) {
+    if (!sb) return;
+    var input = document.getElementById("bk-fare-input-" + bookingId);
+    var val = input ? parseInt(input.value.trim(), 10) : 0;
+    if (!val || val <= 0) {
+      showToast("Please enter a valid fare amount.");
+      return;
+    }
+    var res = await sb.from("bookings").update({ final_fare: val }).eq("id", bookingId);
+    if (res.error) {
+      showToast("Could not save fare online: " + res.error.message);
+      return;
+    }
+    renderTrackedBookings();
+  };
+
+  async function renderTrackedBookings() {
+    var filterPhone = (elTrackPhone.value || "").replace(/\D/g, "").slice(-10);
+    elTrackResults.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;">Loading bookings...</div>';
+
+    if (sb && filterPhone.length === 10) {
+      try {
+        var res = await sb.from("bookings").select("*").eq("customer_phone", filterPhone).order("created_at", { ascending: false });
+        if (!res.error && res.data && res.data.length) {
+          elTrackResults.innerHTML = res.data.map(function (x) {
+            var statusColor = x.status === "confirmed" ? "#16a34a" : (x.status === "cancelled" ? "#e11d48" : "#2563eb");
+            var waMsg = "Namaste Bandikui Taxi, checking status for Booking #" + x.id + " (" + x.pickup + " to " + x.destination + ").";
+            var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waMsg);
+            var fareLockHtml = x.final_fare
+              ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#16a34a;font-weight:700;">Agreed Final Fare Locked: Rs.' + Number(x.final_fare).toLocaleString("en-IN") + '</div>'
+              : (x.status !== "cancelled"
+                  ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' +
+                      '<input type="number" id="bk-fare-input-' + x.id + '" class="bc-soft-input" placeholder="Lock agreed fare (Rs.)" style="max-width:190px;padding:9px 12px;font-size:13.5px;" />' +
+                      '<button type="button" class="bc-btn bc-btn-cobalt" onclick="bcSaveFinalFare(' + x.id + ')" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Save Agreed Fare</button>' +
+                    '</div>'
+                  : "");
+
+            return (
+              '<div class="bc-booking-slip">' +
+                '<div class="bc-slip-head">' +
+                  '<strong>' + esc(x.pickup) + ' &rarr; ' + esc(x.destination) + '</strong>' +
+                  '<span class="bc-slip-id">#' + esc(x.id) + ' &bull; <span style="color:' + statusColor + ';text-transform:uppercase;">' + esc(x.status) + '</span></span>' +
+                '</div>' +
+                '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
+                  '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name) + ' &bull; ' + esc(x.vehicle_model) + ' (' + (x.ac_preference ? 'AC' : 'Non-AC') + ')</div>' +
+                  '<div><strong>Schedule:</strong> ' + esc(x.travel_datetime) + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
+                '</div>' +
+                '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Update</a>' +
+                fareLockHtml +
+              '</div>'
+            );
+          }).join("");
+          return;
+        }
+      } catch (e) {
+        console.warn("Supabase track fallback:", e);
+      }
+    }
+
+    var list = loadLocalBookings();
+    var matches = filterPhone ? list.filter(function (b) { return b.phone === filterPhone; }) : list;
+    if (!matches.length) {
+      elTrackResults.innerHTML =
+        '<div class="bc-callout">No bookings found' +
+        (filterPhone ? " for " + esc(filterPhone) : "") +
+        '. Book in Step 1 or message directly on <a href="https://wa.me/' + DATA.whatsapp + '" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">WhatsApp (+91 80940 06019)</a>.</div>';
+      return;
+    }
+
+    elTrackResults.innerHTML = matches.map(function (b) {
+      var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent("Namaste Bandikui Taxi, checking update for booking " + b.id + " (" + b.pickup + " -> " + b.destination + ").");
+      return (
+        '<div class="bc-booking-slip">' +
+          '<div class="bc-slip-head">' +
+            '<strong>' + esc(b.pickup) + ' &rarr; ' + esc(b.destination) + '</strong>' +
+            '<span class="bc-slip-id">' + esc(b.id) + '</span>' +
+          '</div>' +
+          '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
+            '<div><strong>Driver / Vehicle:</strong> ' + esc(b.driverName || "Dispatch") + ' &bull; ' + esc(b.cabName) + ' (' + (b.ac ? 'AC' : 'Non-AC') + ')</div>' +
+            '<div><strong>Schedule:</strong> ' + esc(b.schedule) + ' &bull; <strong>Est. Fare:</strong> ' + esc(b.fareText) + '</div>' +
+          '</div>' +
+          '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Status</a>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  if (elTrackBtn) elTrackBtn.addEventListener("click", renderTrackedBookings);
+
+  // Instant Synchronous Auto-Fill from URL + Draft, followed by Live Supabase Hydration
+  var params = new URLSearchParams(window.location.search);
+  var pDest = params.get("dest") || params.get("to") || params.get("place");
+  var pPickup = params.get("pickup") || params.get("from");
+  var pPkgKm = parseInt(params.get("pkgKm") || params.get("km") || "0", 10) || 0;
+  var hasUrlRoute = Boolean(pDest || pPickup);
+
+  loadDraft(hasUrlRoute);
+  updatePaxUI();
+
+  function applyUrlParams() {
+    if (pPkgKm > 0 && params.get("pkgKm")) state.pkgKm = pPkgKm;
+    if (pPickup) elPickup.value = pPickup.trim().slice(0, 120);
+    var pTrain = params.get("train");
+    if (pTrain && elTrain) elTrain.value = pTrain.trim().slice(0, 60);
+    if (pDest) {
+      var cleaned = pDest.replace(/^Bandikui to\s+/i, "").trim().slice(0, 120);
+      var match = findPlaceMatch(cleaned);
+      elDest.value = match ? match.name : cleaned;
+      state.destKm = state.pkgKm > 0 ? state.pkgKm : ((match && match.km) || pPkgKm || 0);
+    }
+    var pDriverId = parseInt(params.get("driverId") || "0", 10) || 0;
+    if (pDriverId > 0) state.preferredDriverId = pDriverId;
+    var pCab = (params.get("cab") || "").toLowerCase();
+    if (pCab === "van" || pCab === "eeco" || pCab === "omni") pCab = "other";
+    if (pCab && DATA.fleet.some(function (f) { return f.id === pCab; })) {
+      state.cabFilter = pCab;
+    }
+    if (params.get("ac") === "nonac") {
+      state.ac = false;
+      document.querySelectorAll("[data-ac-pref]").forEach(function (b) {
+        b.classList.toggle("selected", b.getAttribute("data-ac-pref") === "nonac");
+      });
+    }
+    if (params.get("trip") === "oneway" && elTripSel) {
+      state.tripType = "oneway";
+      elTripSel.value = "oneway";
+    }
+    if (params.get("bookingType") === "scheduled") {
+      state.rideMode = "scheduled";
+      document.querySelectorAll("[data-ride-mode]").forEach(function (b) {
+        b.classList.toggle("selected", b.getAttribute("data-ride-mode") === "scheduled");
+      });
+      elDateRow.style.display = "grid";
+    }
+  }
+
+  applyUrlParams();
+  toggleTrainField();
+  syncActiveLocationTags();
+  updateStep1Fare();
+
+  try {
+    var lastPhone = localStorage.getItem("bc_last_phone");
+    if (lastPhone && elTrackPhone) elTrackPhone.value = lastPhone;
+  } catch (e4) {}
+
+  if (window.location.hash === "#track") {
+    switchTab("track");
+  }
+
+  async function initSupabaseData() {
+    if (!sb) return;
+    try {
+      var res = await Promise.all([
+        sb.from("vehicles").select("id,driver,model,year,type,has_ac,seats,base_km,ac_km,available,rating,trips,badge,langs"),
+        sb.from("places").select("*").order("name")
+      ]);
+      if (res[0] && !res[0].error && res[0].data && res[0].data.length) {
+        state.vehicles = res[0].data.filter(function (v) { return String(v.langs || "").indexOf("PENDING") !== 0; });
+        if (state.preferredDriverId) {
+          var prefV = state.vehicles.find(function (v) { return String(v.id) === String(state.preferredDriverId); });
+          if (prefV) {
+            if (!params.get("cab")) state.cabFilter = mapVehicleToClass(prefV);
+            var step1Btn = document.getElementById("bk-to-step2");
+            if (step1Btn && !document.getElementById("bk-pref-driver-banner")) {
+              var banner = document.createElement("div");
+              banner.id = "bk-pref-driver-banner";
+              banner.style.cssText = "background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+              banner.innerHTML = '<span>&#9733; Preferred Driver: <strong>' + esc(prefV.driver) + '</strong> (' + esc(prefV.model) + ')</span>';
+              step1Btn.parentNode.insertBefore(banner, step1Btn);
+            }
+          }
+        }
+        if (state.curStep === 2) renderVehicleGrid();
+        if (state.curStep === 3) renderDriverList();
+      }
+      if (res[1] && !res[1].error && res[1].data && res[1].data.length) {
+        state.places = (window.BC_UTIL && window.BC_UTIL.mergePlaces)
+          ? window.BC_UTIL.mergePlaces(DATA.destinations, res[1].data)
+          : DATA.destinations.slice();
+        if (pDest) {
+          var liveMatch = findPlaceMatch(pDest.replace(/^Bandikui to\s+/i, "").trim());
+          if (liveMatch && state.pkgKm === 0) {
+            elDest.value = liveMatch.name;
+            state.destKm = liveMatch.km || state.destKm;
+          }
+        }
+        syncActiveLocationTags();
+        updateStep1Fare();
+      }
+    } catch (e) {
+      console.warn("Using offline catalog fallback:", e);
+    }
+  }
+
+  initSupabaseData();
+})();

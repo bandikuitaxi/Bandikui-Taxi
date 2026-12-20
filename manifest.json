@@ -1,0 +1,72 @@
+{
+  "id": "/Bandikui-Taxi/",
+  "name": "Bandikui Taxi \u2014 Smart Cab & Taxi Booking",
+  "short_name": "Bandikui Taxi",
+  "description": "Book verified Bandikui Railway Station cabs for Mehndipur Balaji, Abhaneri, Jaipur Airport, hospitals & local rides with zero surge.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "travel",
+    "navigation"
+  ],
+  "shortcuts": [
+    {
+      "name": "Book Cab",
+      "short_name": "Book",
+      "url": "./p/book-cab.html",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Track Ride",
+      "short_name": "Track",
+      "url": "./p/track.html",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "24/7 Support",
+      "short_name": "Support",
+      "url": "./p/support.html",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/img/hero-cab.jpg",
+      "sizes": "1280x714",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Bandikui Taxi Instant Station Cab Booking"
+    },
+    {
+      "src": "assets/img/dest-balaji.jpg",
+      "sizes": "960x536",
+      "type": "image/jpeg",
+      "label": "Mehndipur Balaji & Rajasthan Darshan Cabs"
+    }
+  ]
+}
