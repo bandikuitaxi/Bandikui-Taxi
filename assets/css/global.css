@@ -341,6 +341,31 @@ img { max-width: 100%; height: auto; display: block; }
   font-weight: 700;
   color: var(--txt-2);
 }
+.bc-hero-driver-row {
+  margin-top: 12px;
+  display: flex;
+}
+.bc-hero-driver-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  color: #166534;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: var(--sh-sm);
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.bc-hero-driver-btn:hover {
+  background: #dcfce7;
+  border-color: #22c55e;
+  transform: translateY(-1px);
+}
 .bc-glass-pill {
   display: inline-flex;
   align-items: center;
@@ -3204,6 +3229,8 @@ body.bc-app-book #bc-pwa-banner {
   .bc-hero-book-btn,
   .bc-hero-track-btn { width: 100%; padding: 12px 10px; font-size: 13.5px; text-align: center; justify-content: center; }
   .bc-hero-cta-note { grid-column: 1 / -1; text-align: center; font-size: 12px; }
+  .bc-hero-driver-row { margin-top: 8px; }
+  .bc-hero-driver-btn { width: 100%; padding: 11px 14px; font-size: 13px; }
   .bc-section { padding: 36px 0; }
   .bc-section-head { margin-bottom: 22px; }
   .bc-grid-2, .bc-compare-cols, .bc-dactions { grid-template-columns: 1fr; }
