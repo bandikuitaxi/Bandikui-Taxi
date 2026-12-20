@@ -1112,7 +1112,10 @@
         sb.from("places").select("*").order("name")
       ]);
       if (res[0] && !res[0].error && res[0].data && res[0].data.length) {
-        state.vehicles = res[0].data.filter(function (v) { return String(v.langs || "").indexOf("PENDING") !== 0; });
+        state.vehicles = res[0].data.filter(function (v) {
+          var l = String(v.langs || "");
+          return l.indexOf("REQ:") !== 0 && l.indexOf("PENDING") !== 0;
+        });
         if (state.preferredDriverId) {
           var prefV = state.vehicles.find(function (v) { return String(v.id) === String(state.preferredDriverId); });
           if (prefV) {

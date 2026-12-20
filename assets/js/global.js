@@ -889,7 +889,10 @@
         .then(function (res) {
           if (res.error || !res.data || !res.data.length) return;
           garageVehicles = res.data
-            .filter(function (v) { return String(v.langs || "").indexOf("PENDING") !== 0; })
+            .filter(function (v) {
+              var l = String(v.langs || "");
+              return l.indexOf("REQ:") !== 0 && l.indexOf("PENDING") !== 0;
+            })
             .sort(function (a, b) {
               if (a.available !== b.available) return a.available ? -1 : 1;
               return (b.rating || 0) - (a.rating || 0);
@@ -2856,6 +2859,10 @@
 
     function initJoinDriverPage() {
       var form = document.getElementById("bc-join-driver-form");
+      var tabApply = document.getElementById("jd-tab-apply");
+      var tabStatus = document.getElementById("jd-tab-status");
+      var paneApply = document.getElementById("jd-pane-apply");
+      var paneStatus = document.getElementById("jd-pane-status");
       if (!form || form.dataset.bcBound === "1") return;
       form.dataset.bcBound = "1";
 
@@ -2873,7 +2880,21 @@
       var elSubmit = document.getElementById("jd-submit");
       var elSuccess = document.getElementById("jd-success");
       var elSuccessMsg = document.getElementById("jd-success-msg");
-      var elWaSend = document.getElementById("jd-wa-send");
+      var elLiveCard = document.getElementById("jd-live-card");
+      var elLookupPhone = document.getElementById("jd-lookup-phone");
+      var elLookupBtn = document.getElementById("jd-lookup-btn");
+      var elLookupRes = document.getElementById("jd-lookup-result");
+      var elOwnerChatBtn = document.getElementById("jd-owner-chat-btn");
+
+      function switchJdTab(mode) {
+        var isSt = mode === "status";
+        if (tabApply) tabApply.classList.toggle("active", !isSt);
+        if (tabStatus) tabStatus.classList.toggle("active", isSt);
+        if (paneApply) paneApply.style.display = isSt ? "none" : "block";
+        if (paneStatus) paneStatus.style.display = isSt ? "block" : "none";
+      }
+      if (tabApply) tabApply.addEventListener("click", function () { switchJdTab("apply"); });
+      if (tabStatus) tabStatus.addEventListener("click", function () { switchJdTab("status"); });
 
       var DEFAULT_SEATS = { other: 7, hatchback: 4, sedan: 4, suv: 7, tempo: 12 };
       var RATE_MAP = {
@@ -2890,6 +2911,127 @@
           if (!seatsEdited && elSeats) elSeats.value = String(DEFAULT_SEATS[elType.value] || 4);
         });
       }
+
+      function parseDriverMeta(v) {
+        var raw = String((v && v.langs) || "");
+        if (raw.indexOf("REQ:") === 0 || raw.indexOf("APPROVED:") === 0) {
+          try {
+            var obj = JSON.parse(raw.slice(raw.indexOf(":") + 1));
+            return {
+              st: obj.st || (raw.indexOf("APPROVED:") === 0 ? "approved" : "pending"),
+              area: obj.area || "",
+              note: obj.note || ""
+            };
+          } catch (e) {}
+        }
+        if (raw.indexOf("PENDING") === 0) {
+          return { st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "" };
+        }
+        return { st: "approved", area: "", note: "" };
+      }
+
+      function updateOwnerHelpLink(phone, name) {
+        if (!elOwnerChatBtn) return;
+        var txt = "Namaste Bandikui Taxi Owner Team! " +
+          (name ? ("Mera naam " + name + " hai" + (phone ? " (+91 " + phone + ")" : "") + ". ") : "") +
+          "Mujhe apni driver request ke baare me help chahiye.";
+        elOwnerChatBtn.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(txt);
+      }
+
+      function renderDriverStatusHtml(row, phone10) {
+        if (!row) {
+          return '<div class="bc-card" style="padding:18px;border:1px dashed #cbd5e1;text-align:center;">' +
+            '<strong style="display:block;font-size:15px;color:#0f172a;margin-bottom:4px;">Koi Request Nahi Mili</strong>' +
+            '<p style="font-size:13px;color:#64748b;margin:0;">+91 ' + escapeHtml(phone10) + ' number par abhi koi driver request registered nahi hai. Naya form bharein ya Owner Team se baat karein.</p>' +
+          '</div>';
+        }
+        var meta = parseDriverMeta(row);
+        var st = meta.st;
+        var badgeCfg = {
+          pending: { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Aapki request Owner Team ke paas review me hai." },
+          reviewing: { label: "Under Verification", bg: "#eff6ff", fg: "#1d4ed8", bd: "#bfdbfe", msg: "Owner Team aapke RC / DL documents verify kar rahi hai." },
+          approved: { label: "Approved & Active ✓", bg: "#dcfce7", fg: "#15803d", bd: "#86efac", msg: "Badhai ho! Aapka driver profile Bandikui Taxi par live ho chuka hai." },
+          rejected: { label: "Action Needed / Rejected", bg: "#fef2f2", fg: "#b91c1c", bd: "#fecaca", msg: "Request abhi approve nahi hui hai — kripya niche Owner Team se baat karein." }
+        }[st] || { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Request review me hai." };
+
+        return (
+          '<div class="bc-card" style="padding:18px;border:1.5px solid ' + badgeCfg.bd + ';border-radius:16px;background:#ffffff;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+              '<div>' +
+                '<div style="font-size:12px;font-weight:700;color:#64748b;">Request #DRV-' + escapeHtml(row.id) + '</div>' +
+                '<div style="font-size:16.5px;font-weight:800;color:#0f172a;">' + escapeHtml(row.driver) + ' &bull; +91 ' + escapeHtml(phone10) + '</div>' +
+              '</div>' +
+              '<span style="font-size:12px;font-weight:800;padding:5px 12px;border-radius:9999px;background:' + badgeCfg.bg + ';color:' + badgeCfg.fg + ';border:1px solid ' + badgeCfg.bd + ';">' + badgeCfg.label + '</span>' +
+            '</div>' +
+            '<div style="font-size:13px;color:#334155;line-height:1.55;margin-bottom:10px;">' +
+              '<div><b>Vehicle:</b> ' + escapeHtml(row.model || "-") + ' (' + escapeHtml(row.seats || 4) + ' Seats, ' + (row.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
+              (meta.area ? '<div><b>Stand / Exp:</b> ' + escapeHtml(meta.area) + '</div>' : '') +
+              '<div style="margin-top:6px;color:#0f172a;">' + badgeCfg.msg + '</div>' +
+            '</div>' +
+            (meta.note
+              ? '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;color:#0f172a;margin-bottom:12px;"><strong>Owner Team Message:</strong> ' + escapeHtml(meta.note) + '</div>'
+              : '') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="bc-btn bc-btn-outline" data-jd-refresh="' + escapeHtml(phone10) + '" style="padding:9px 14px;font-size:12.5px;border-radius:9999px;">Refresh Live Status</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      async function lookupDriverStatus(phoneRaw, targetEl) {
+        var phone10 = String(phoneRaw || "").replace(/\D/g, "").slice(-10);
+        var out = targetEl || elLookupRes;
+        if (!out) return;
+        if (!/^[6-9]\d{9}$/.test(phone10)) {
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Kripya sahi 10-digit mobile number daalein.</div>';
+          return;
+        }
+        try { localStorage.setItem("bc_last_driver_phone", phone10); } catch (e) {}
+        out.innerHTML = '<div style="padding:14px;font-size:13px;color:#64748b;font-weight:700;">Checking live status...</div>';
+        if (!window.BC_SB) {
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Database connection unavailable. Owner Team se baat karein.</div>';
+          return;
+        }
+        try {
+          var res = await window.BC_SB.from("vehicles")
+            .select("id,driver,phone,model,year,type,has_ac,seats,available,badge,langs,created_at")
+            .order("id", { ascending: false });
+          if (res.error) throw new Error(res.error.message || "Lookup error");
+          var rows = (res.data || []).filter(function (r) {
+            return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone10;
+          });
+          var match = rows[0] || null;
+          updateOwnerHelpLink(phone10, match && match.driver);
+          out.innerHTML = renderDriverStatusHtml(match, phone10);
+        } catch (err) {
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Status load nahi ho paya (' + escapeHtml(err.message || "error") + ').</div>';
+        }
+      }
+
+      if (elLookupBtn && elLookupPhone) {
+        elLookupBtn.addEventListener("click", function () {
+          lookupDriverStatus(elLookupPhone.value, elLookupRes);
+        });
+        elLookupPhone.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); lookupDriverStatus(elLookupPhone.value, elLookupRes); }
+        });
+      }
+
+      document.addEventListener("click", function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest("[data-jd-refresh]") : null;
+        if (!btn) return;
+        var ph = btn.getAttribute("data-jd-refresh");
+        var container = btn.closest("#jd-live-card") || btn.closest("#jd-lookup-result") || elLookupRes;
+        lookupDriverStatus(ph, container);
+      });
+
+      try {
+        var savedDrvPh = localStorage.getItem("bc_last_driver_phone");
+        if (savedDrvPh && elLookupPhone && !elLookupPhone.value) {
+          elLookupPhone.value = savedDrvPh;
+          lookupDriverStatus(savedDrvPh, elLookupRes);
+        }
+      } catch (e) {}
 
       function showJdStatus(msg, isErr) {
         if (!elStatus) return;
@@ -2918,7 +3060,7 @@
         if (!plate || plate.length < 4) { showJdStatus("Please enter valid vehicle RC number.", true); if (elPlate) elPlate.focus(); return; }
         if (elDocs && !elDocs.checked) { showJdStatus("Please confirm valid RC, DL & Commercial Permit.", true); return; }
 
-        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Submitting Application..."; }
+        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Submitting Request..."; }
         if (elStatus) elStatus.style.display = "none";
 
         var rates = RATE_MAP[type] || [12, 14];
@@ -2932,7 +3074,7 @@
           seats: seats,
           base_km: rates[0],
           ac_km: rates[1],
-          langs: "PENDING|" + (area || "Bandikui"),
+          langs: "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "" }),
           has_ac: hasAc,
           available: false,
           rating: 5.0,
@@ -2940,35 +3082,44 @@
           badge: false
         };
 
-        var savedDb = false;
-        if (window.BC_SB) {
-          try {
-            var res = await window.BC_SB.from("vehicles").insert([payload]);
-            if (res && !res.error) savedDb = true;
-          } catch (err) {}
+        try { localStorage.setItem("bc_last_driver_phone", phone); } catch (err) {}
+        if (elLookupPhone) elLookupPhone.value = phone;
+        updateOwnerHelpLink(phone, name);
+
+        if (!window.BC_SB) {
+          showJdStatus("Database connect nahi hua. Niche Owner Team se WhatsApp par baat karein.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Driver Request \u2192"; }
+          return;
         }
 
-        var waText =
-          "*NEW PARTNER DRIVER APPLICATION - BANDIKUI TAXI*\n\n" +
-          "Driver: " + name + "\n" +
-          "Mobile: +91 " + phone + "\n" +
-          "Vehicle: " + fullModel + " (" + year + ", " + seats + " Seats, " + (hasAc ? "AC" : "Non-AC") + ")\n" +
-          "Class: " + type + "\n" +
-          (area ? "Base / Experience: " + area + "\n" : "") +
-          "Queue Status: " + (savedDb ? "Saved in Admin Pending Approval" : "Send on WhatsApp for Admin entry") + "\n\n" +
-          "Attaching DL & RC photo below for verification.";
-        var waUrl = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(waText);
+        try {
+          var checkRes = await window.BC_SB.from("vehicles").select("id,driver,phone,model,year,type,has_ac,seats,available,badge,langs,created_at").order("id", { ascending: false });
+          var existing = (checkRes.data || []).find(function (r) {
+            return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone;
+          });
+          var savedRow = existing || null;
+          var alreadyExists = Boolean(existing);
 
-        if (elWaSend) elWaSend.href = waUrl;
-        if (elSuccessMsg) {
-          elSuccessMsg.textContent = savedDb
-            ? "Your profile has been added to our Admin Pending Approval queue. Please share your RC & Driving License photo on WhatsApp to activate your Verified ✓ Driver badge faster:"
-            : "Tap the green WhatsApp button below to send your registration and RC/DL photo directly to Bandikui Taxi Dispatch (+91 80940 06019):";
+          if (!existing) {
+            var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
+            if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
+            savedRow = (insRes.data && insRes.data[0]) || payload;
+          }
+
+          form.style.display = "none";
+          if (elSuccess) elSuccess.style.display = "block";
+          if (elSuccessMsg) {
+            elSuccessMsg.textContent = alreadyExists
+              ? "Is mobile number par aapki request pehle se registered hai! Niche aapka live Admin status dikh raha hai:"
+              : "Aapki driver partner request Admin Panel me submit ho chuki hai! Apna number daal kar ya niche Refresh karke aap live status dekh sakte hain:";
+          }
+          if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
+          if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
+          showToast(alreadyExists ? "Existing request status loaded" : "Request submitted successfully!");
+        } catch (err) {
+          showJdStatus("Submit error: " + (err.message || "Database error") + ". Kripya Owner Team se baat karein.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Driver Request \u2192"; }
         }
-        form.style.display = "none";
-        if (elSuccess) elSuccess.style.display = "block";
-        showToast(savedDb ? "Application queued for Admin approval!" : "Ready — tap WhatsApp to complete!");
-        window.open(waUrl, "_blank", "noopener");
       });
     }
 

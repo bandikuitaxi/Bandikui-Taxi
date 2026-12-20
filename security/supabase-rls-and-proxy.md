@@ -40,7 +40,7 @@ WITH CHECK (status = 'pending');
 CREATE POLICY "Public can submit pending driver application"
 ON public.vehicles FOR INSERT
 TO anon
-WITH CHECK (available = false AND badge = false AND langs LIKE 'PENDING%');
+WITH CHECK (available = false AND badge = false AND langs LIKE 'REQ:%');
 ```
 
 ## 3. Hide Your `supabase.co` URL Behind a Cloudflare Worker / Edge Function Proxy

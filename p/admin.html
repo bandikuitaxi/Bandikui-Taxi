@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="../favicon.ico" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=15.1" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=15.4" />
   <style>
     body.adm-body { padding-top: 0; background: #f1f5f9; color: #0f172a; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
     .adm-shell { display: flex; min-height: 100vh; }
@@ -172,7 +172,14 @@
           </section>
 
           <section id="pane-vehicles" style="display:none;">
-            <div class="adm-sec-head"><h2>Drivers &amp; Fleet Profiles</h2></div>
+            <div class="adm-sec-head">
+              <h2>Drivers &amp; Fleet Profiles</h2>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;" id="adm-v-filter-row">
+                <button type="button" class="adm-btn-sm adm-btn-save" data-v-filter="all">All</button>
+                <button type="button" class="adm-btn-sm" data-v-filter="requests">Requests</button>
+                <button type="button" class="adm-btn-sm" data-v-filter="live">Approved Fleet</button>
+              </div>
+            </div>
             <form class="adm-form-box" id="adm-add-vehicle">
               <input id="v-driver" type="text" placeholder="Driver Name *" required />
               <input id="v-phone" type="tel" maxlength="13" placeholder="Driver Mobile *" required />
@@ -238,7 +245,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=11.4"></script>
-  <script src="../assets/js/admin.js?v=15.1"></script>
+  <script src="../assets/js/admin.js?v=15.4"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

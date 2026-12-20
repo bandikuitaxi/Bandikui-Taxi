@@ -14,8 +14,29 @@
     packages: [],
     reviews: [],
     search: "",
-    statusFilter: "all"
+    statusFilter: "all",
+    vFilter: "all"
   };
+
+  function parseReqMeta(v) {
+    var raw = String((v && v.langs) || "");
+    if (raw.indexOf("REQ:") === 0 || raw.indexOf("APPROVED:") === 0) {
+      try {
+        var obj = JSON.parse(raw.slice(raw.indexOf(":") + 1));
+        return {
+          isReq: raw.indexOf("REQ:") === 0,
+          hasMeta: true,
+          st: obj.st || (raw.indexOf("APPROVED:") === 0 ? "approved" : "pending"),
+          area: obj.area || "",
+          note: obj.note || ""
+        };
+      } catch (e) {}
+    }
+    if (raw.indexOf("PENDING") === 0) {
+      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "" };
+    }
+    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "" };
+  }
 
   function sb() {
     return window.BC_SB || null;
@@ -135,12 +156,15 @@
     set("stat-confirmed", confirmed);
     set("stat-completed", completed);
     set("stat-rev", "₹" + rev.toLocaleString("en-IN"));
-    set("stat-drivers", state.vehicles.filter(function (v) { return v.available !== false && String(v.langs || "").indexOf("PENDING") !== 0; }).length + "/" + state.vehicles.filter(function (v) { return String(v.langs || "").indexOf("PENDING") !== 0; }).length);
+    var liveList = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
+    var reqList = state.vehicles.filter(function (v) { return parseReqMeta(v).isReq; });
+    set("stat-drivers", liveList.filter(function (v) { return v.available !== false; }).length + "/" + liveList.length);
     var vTab = document.querySelector('[data-adm-tab="vehicles"]');
     if (vTab) {
-      var pendCnt = state.vehicles.filter(function (v) { return String(v.langs || "").indexOf("PENDING") === 0; }).length;
-      vTab.textContent = pendCnt ? ("Drivers & Fleet (" + pendCnt + " Pending)") : "Drivers & Fleet";
+      vTab.textContent = reqList.length ? ("Drivers & Fleet (" + reqList.length + " Req)") : "Drivers & Fleet";
     }
+    var reqBtn = document.querySelector('[data-v-filter="requests"]');
+    if (reqBtn) reqBtn.textContent = "Requests (" + reqList.length + ")";
   }
 
   function renderTab() {
@@ -211,34 +235,51 @@
   function renderVehicles() {
     var list = document.getElementById("adm-vehicles-list");
     if (!list) return;
-    if (!state.vehicles.length) {
-      list.innerHTML = '<div class="adm-empty">Koi vehicle/driver nahi mila.</div>';
+    document.querySelectorAll("[data-v-filter]").forEach(function (b) {
+      var active = b.getAttribute("data-v-filter") === state.vFilter;
+      b.classList.toggle("adm-btn-save", active);
+    });
+    var filtered = state.vehicles.filter(function (v) {
+      var meta = parseReqMeta(v);
+      if (state.vFilter === "requests") return meta.isReq;
+      if (state.vFilter === "live") return !meta.isReq;
+      return true;
+    });
+    if (!filtered.length) {
+      list.innerHTML = '<div class="adm-empty">Is filter me koi driver/request nahi mila.</div>';
       return;
     }
-    var sorted = state.vehicles.slice().sort(function (a, b) {
-      var ap = String(a.langs || "").indexOf("PENDING") === 0 ? 1 : 0;
-      var bp = String(b.langs || "").indexOf("PENDING") === 0 ? 1 : 0;
+    var sorted = filtered.slice().sort(function (a, b) {
+      var ap = parseReqMeta(a).isReq ? 1 : 0;
+      var bp = parseReqMeta(b).isReq ? 1 : 0;
       if (ap !== bp) return bp - ap;
       return (b.id || 0) - (a.id || 0);
     });
     list.innerHTML = sorted.map(function (v) {
       var avail = v.available !== false;
-      var isPending = String(v.langs || "").indexOf("PENDING") === 0;
-      var pendNote = isPending ? String(v.langs || "").replace(/^PENDING\|?/, "") : "";
+      var meta = parseReqMeta(v);
+      var isReq = meta.isReq;
+      var stLabel = {
+        pending: "Pending Review",
+        reviewing: "Under Verification",
+        approved: "Approved ✓",
+        rejected: "Rejected"
+      }[meta.st] || "Pending Review";
       var isVerified = v.badge === true || /verified|true/i.test(String(v.badge || ""));
       var phoneClean = String(v.phone || "").replace(/\D/g, "").slice(-10);
+      var waMsg = encodeURIComponent("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.");
       return (
-        '<div class="adm-card" style="' + (isPending ? "border:2px solid #f59e0b;background:#fffbeb;" : "") + '">' +
+        '<div class="adm-card" style="' + (isReq ? "border:2px solid #f59e0b;background:#fffbeb;" : "") + '">' +
           '<div class="adm-card-top">' +
             '<div><strong>' + esc(v.driver || "Driver") + '</strong> ' +
-              (isPending
-                ? '<span class="adm-badge adm-b-warn">Pending Approval</span>'
+              (isReq
+                ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
                 : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
               (phoneClean ? ' <span style="font-size:12px;color:#475569;font-weight:700;">&bull; +91 ' + esc(phoneClean) + '</span>' : '') +
-              (pendNote ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">Note: ' + esc(pendNote) + '</div>' : '') +
+              (meta.area ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">Stand/Exp: ' + esc(meta.area) + '</div>' : '') +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              (isPending
+              (isReq
                 ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-v-approve="' + esc(v.id) + '">Approve &amp; Go Live ✓</button>'
                 : '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' +
                     (isVerified ? "Remove Verified" : "Give Verified ✓") +
@@ -247,7 +288,18 @@
                     (avail ? "Online" : "Offline") +
                   '</button>') +
               (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
+              (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">WA</a>' : '') +
             '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;align-items:center;">' +
+            '<select data-ve-reqst="' + esc(v.id) + '" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;">' +
+              '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
+              '<option value="reviewing"' + (meta.st === "reviewing" ? " selected" : "") + '>Under Verification</option>' +
+              '<option value="approved"' + (meta.st === "approved" ? " selected" : "") + '>Approved &amp; Live ✓</option>' +
+              '<option value="rejected"' + (meta.st === "rejected" ? " selected" : "") + '>Rejected / Hold</option>' +
+            '</select>' +
+            '<input type="text" data-ve-reqnote="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Driver status message (e.g. Kal RC check / Active now)" style="flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;" />' +
+            '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '">Update Status</button>' +
           '</div>' +
           '<div class="adm-edit-grid">' +
             '<input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" />' +
@@ -539,14 +591,48 @@
         return toast(nextBadge ? "Verified badge diya gaya ✓" : "Verified badge hataya gaya");
       }
 
+      var vf = t.getAttribute("data-v-filter");
+      if (vf) {
+        state.vFilter = vf;
+        return renderVehicles();
+      }
+
+      var vReqSave = t.getAttribute("data-v-reqsave");
+      if (vReqSave) {
+        var curV = state.vehicles.find(function (x) { return String(x.id) === String(vReqSave); }) || {};
+        var oldMeta = parseReqMeta(curV);
+        var newSt = document.querySelector('[data-ve-reqst="' + vReqSave + '"]').value;
+        var newNote = document.querySelector('[data-ve-reqnote="' + vReqSave + '"]').value.trim();
+        var isApp = newSt === "approved";
+        var reqPayload = {
+          langs: (isApp ? "APPROVED:" : "REQ:") + JSON.stringify({ st: newSt, area: oldMeta.area || "", note: newNote }),
+          available: isApp,
+          badge: isApp
+        };
+        var res = await client.from("vehicles").update(reqPayload).eq("id", vReqSave).select();
+        if (res.error) return toast("Status update failed: " + res.error.message, true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        Object.assign(curV, reqPayload);
+        renderStats();
+        renderVehicles();
+        return toast("Driver request status updated: " + newSt);
+      }
+
       var vApp = t.getAttribute("data-v-approve");
       if (vApp) {
-        var appPayload = { langs: "Hindi", available: true, badge: true };
+        var curV = state.vehicles.find(function (x) { return String(x.id) === String(vApp); }) || {};
+        var oldMeta = parseReqMeta(curV);
+        var noteEl = document.querySelector('[data-ve-reqnote="' + vApp + '"]');
+        var appNote = noteEl ? noteEl.value.trim() : (oldMeta.note || "");
+        var appPayload = {
+          langs: "APPROVED:" + JSON.stringify({ st: "approved", area: oldMeta.area || "", note: appNote }),
+          available: true,
+          badge: true
+        };
         var res = await client.from("vehicles").update(appPayload).eq("id", vApp).select();
         if (res.error) return toast("Approve failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
-        var v = state.vehicles.find(function (x) { return String(x.id) === String(vApp); });
-        if (v) Object.assign(v, appPayload);
+        Object.assign(curV, appPayload);
         renderStats();
         renderVehicles();
         return toast("Driver approved & live on site ✓");
