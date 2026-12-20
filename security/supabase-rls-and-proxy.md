@@ -41,9 +41,39 @@ CREATE POLICY "Public can submit pending driver application"
 ON public.vehicles FOR INSERT
 TO anon
 WITH CHECK (available = false AND badge = false AND langs LIKE 'REQ:%');
+
+-- ============================================================================
+-- PRIVATE KYC STORAGE BUCKET (`driver-docs`) FOR DL, RC, AADHAAR & VEHICLE PHOTO
+-- ============================================================================
+-- 1. Create private bucket (5 MB max per file, images only, NOT public!)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('driver-docs', 'driver-docs', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 5242880;
+
+-- 2. Public (`anon`) can ONLY upload into `requests/` folder (NO public SELECT/read!)
+CREATE POLICY "Public can upload pending KYC docs"
+ON storage.objects FOR INSERT
+TO anon
+WITH CHECK (bucket_id = 'driver-docs' AND name LIKE 'requests/%');
+
+-- 3. ONLY authenticated Admin user can view (`SELECT` / createSignedUrl) or delete KYC docs
+CREATE POLICY "Admin can view KYC docs"
+ON storage.objects FOR SELECT
+TO authenticated
+USING (bucket_id = 'driver-docs');
+
+CREATE POLICY "Admin can delete KYC docs"
+ON storage.objects FOR DELETE
+TO authenticated
+USING (bucket_id = 'driver-docs');
 ```
 
-## 3. Hide Your `supabase.co` URL Behind a Cloudflare Worker / Edge Function Proxy
+## 3. Enable Real Admin Login for Private KYC Docs
+1. Open **Supabase Dashboard → Authentication → Users → Add User**.
+2. Create an Admin user with your exact Admin Email & Password.
+3. Log into [p/admin.html](../p/admin.html) with that Email & Password — the console automatically acquires a Supabase Auth JWT so `View DL`, `View RC`, `View Aadhaar`, and `View Car` generate secure 5-minute Signed URLs.
+
+## 4. Hide Your `supabase.co` URL Behind a Cloudflare Worker / Edge Function Proxy
 If you do not want `*.supabase.co` visible in browser requests or GitHub source:
 1. Deploy a free **Cloudflare Worker** (e.g., `https://api.bandikuicabs.com/book`) storing `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as encrypted Cloudflare Secrets.
 2. Add rate limiting, CORS (`Access-Control-Allow-Origin: https://bandikuitaxi.github.io`), and input validation inside the Worker.

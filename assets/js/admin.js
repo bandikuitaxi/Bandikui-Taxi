@@ -15,7 +15,8 @@
     reviews: [],
     search: "",
     statusFilter: "all",
-    vFilter: "all"
+    vFilter: "all",
+    sbAuthed: false
   };
 
   function parseReqMeta(v) {
@@ -28,14 +29,26 @@
           hasMeta: true,
           st: obj.st || (raw.indexOf("APPROVED:") === 0 ? "approved" : "pending"),
           area: obj.area || "",
-          note: obj.note || ""
+          note: obj.note || "",
+          dl_no: obj.dl_no || "",
+          docs: obj.docs || null
         };
       } catch (e) {}
     }
     if (raw.indexOf("PENDING") === 0) {
-      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "" };
+      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", docs: null };
     }
-    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "" };
+    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", docs: null };
+  }
+
+  function updateAuthPill() {
+    var el = document.getElementById("adm-sb-auth-pill");
+    if (!el) return;
+    if (state.sbAuthed) {
+      el.innerHTML = '<span style="color:#15803d;">&#128274; Supabase Admin Auth Active &mdash; Encrypted KYC Docs Unlocked</span>';
+    } else {
+      el.innerHTML = '<span style="color:#b45309;">&#9888; Local Fallback Session &mdash; Create Admin User in Supabase Auth to unlock Private Bucket photos</span>';
+    }
   }
 
   function sb() {
@@ -72,12 +85,24 @@
       .join("");
   }
 
-  function checkAuth() {
+  async function checkAuth() {
     var gate = document.getElementById("adm-gate");
     var app = document.getElementById("adm-app");
-    var authed = sessionStorage.getItem(AUTH_KEY) === "1";
+    var client = sb();
+    state.sbAuthed = false;
+    if (client && client.auth && client.auth.getSession) {
+      try {
+        var sessRes = await client.auth.getSession();
+        if (sessRes && sessRes.data && sessRes.data.session) {
+          state.sbAuthed = true;
+          sessionStorage.setItem(AUTH_KEY, "1");
+        }
+      } catch (e) {}
+    }
+    var authed = state.sbAuthed || sessionStorage.getItem(AUTH_KEY) === "1";
     if (gate) gate.style.display = authed ? "none" : "flex";
     if (app) app.style.display = authed ? "block" : "none";
+    updateAuthPill();
     if (authed) loadAll();
   }
 
@@ -276,7 +301,7 @@
                 ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
                 : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
               (phoneClean ? ' <span style="font-size:12px;color:#475569;font-weight:700;">&bull; +91 ' + esc(phoneClean) + '</span>' : '') +
-              (meta.area ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">Stand/Exp: ' + esc(meta.area) + '</div>' : '') +
+              (meta.area ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">Stand/Exp: ' + esc(meta.area) + (meta.dl_no ? ' &bull; <b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : (meta.dl_no ? '<div style="font-size:12px;color:#334155;margin-top:3px;"><b>DL No:</b> ' + esc(meta.dl_no) + '</div>' : '')) +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
               (isReq
@@ -291,6 +316,16 @@
               (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">WA</a>' : '') +
             '</div>' +
           '</div>' +
+          (meta.docs
+            ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;align-items:center;">' +
+                '<strong style="font-size:12px;color:#1e3a8a;margin-right:4px;">KYC Docs:</strong>' +
+                (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">View DL</button>' : '') +
+                (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">View RC</button>' : '') +
+                (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">View Aadhaar</button>' : '') +
+                (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">View Car</button>' : '') +
+                '<button type="button" class="adm-btn-sm adm-btn-save" data-v-viewall="' + esc(v.id) + '">View All Docs</button>' +
+              '</div>'
+            : '') +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;align-items:center;">' +
             '<select data-ve-reqst="' + esc(v.id) + '" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;">' +
               '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
@@ -465,8 +500,28 @@
         e.preventDefault();
         var em = (document.getElementById("adm-email-inp").value || "").trim().toLowerCase();
         var pw = (document.getElementById("adm-pass-inp").value || "").trim();
-        var digest = await sha256Hex(AUTH_SALT + ":" + em + "|" + pw);
-        if (digest === AUTH_HASH) {
+        var client = sb();
+        var authedOk = false;
+
+        if (client && client.auth && client.auth.signInWithPassword) {
+          try {
+            var aRes = await client.auth.signInWithPassword({ email: em, password: pw });
+            if (aRes && !aRes.error && aRes.data && aRes.data.session) {
+              state.sbAuthed = true;
+              authedOk = true;
+            }
+          } catch (err) {}
+        }
+
+        if (!authedOk) {
+          var digest = await sha256Hex(AUTH_SALT + ":" + em + "|" + pw);
+          if (digest === AUTH_HASH) {
+            state.sbAuthed = false;
+            authedOk = true;
+          }
+        }
+
+        if (authedOk) {
           sessionStorage.setItem(AUTH_KEY, "1");
           document.getElementById("adm-pass-inp").value = "";
           checkAuth();
@@ -478,10 +533,22 @@
 
     var lockBtn = document.getElementById("adm-lock");
     if (lockBtn) {
-      lockBtn.addEventListener("click", function () {
+      lockBtn.addEventListener("click", async function () {
+        var client = sb();
+        if (client && client.auth && client.auth.signOut) {
+          try { await client.auth.signOut(); } catch (err) {}
+        }
+        state.sbAuthed = false;
         sessionStorage.removeItem(AUTH_KEY);
         checkAuth();
       });
+    }
+
+    var docModal = document.getElementById("adm-doc-modal");
+    var docClose = document.getElementById("adm-doc-close");
+    if (docClose && docModal) {
+      docClose.addEventListener("click", function () { docModal.style.display = "none"; });
+      docModal.addEventListener("click", function (ev) { if (ev.target === docModal) docModal.style.display = "none"; });
     }
 
     var refBtn = document.getElementById("adm-refresh");
@@ -597,6 +664,62 @@
         return renderVehicles();
       }
 
+      var vViewDoc = t.getAttribute("data-v-viewdoc");
+      var vViewAll = t.getAttribute("data-v-viewall");
+      if (vViewDoc || vViewAll) {
+        var docVid = vViewDoc || vViewAll;
+        var docV = state.vehicles.find(function (x) { return String(x.id) === String(docVid); });
+        if (!docV) return;
+        var docMeta = parseReqMeta(docV);
+        if (!docMeta.docs) return toast("Is driver ke docs uploaded nahi hain", true);
+        var modal = document.getElementById("adm-doc-modal");
+        var bodyEl = document.getElementById("adm-doc-body");
+        var titleEl = document.getElementById("adm-doc-title");
+        var subEl = document.getElementById("adm-doc-sub");
+        if (!modal || !bodyEl) return;
+
+        var labels = { dl: "Driving License (DL)", rc: "Vehicle RC", aadhaar: "Aadhaar Card", car: "Vehicle Photo" };
+        var keys = vViewDoc ? [t.getAttribute("data-doc-type")] : ["dl", "rc", "aadhaar", "car"];
+        if (titleEl) titleEl.textContent = (docV.driver || "Driver") + " — KYC Documents";
+        if (subEl) subEl.textContent = (docV.model || "") + (docMeta.dl_no ? " • DL: " + docMeta.dl_no : "");
+        bodyEl.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#64748b;font-weight:700;">Generating secure 5-min Signed URL(s)...</div>';
+        modal.style.display = "flex";
+
+        if (!client.storage) {
+          bodyEl.innerHTML = '<div style="grid-column:1/-1;padding:18px;background:#fef2f2;color:#b91c1c;border-radius:12px;font-weight:700;">Supabase Storage JS client unavailable.</div>';
+          return;
+        }
+
+        var cardsHtml = [];
+        for (var kIdx = 0; kIdx < keys.length; kIdx++) {
+          var dk = keys[kIdx];
+          var dPath = docMeta.docs[dk];
+          if (!dPath) continue;
+          var sRes = await client.storage.from("driver-docs").createSignedUrl(dPath, 300);
+          if (sRes && sRes.data && sRes.data.signedUrl) {
+            cardsHtml.push(
+              '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:10px;background:#f8fafc;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                  '<strong style="font-size:13px;color:#0f172a;">' + esc(labels[dk] || dk) + '</strong>' +
+                  '<a href="' + esc(sRes.data.signedUrl) + '" target="_blank" rel="noopener" style="font-size:11.5px;font-weight:700;color:#2563eb;text-decoration:underline;">Open Full &nearr;</a>' +
+                '</div>' +
+                '<img src="' + esc(sRes.data.signedUrl) + '" alt="' + esc(labels[dk] || dk) + '" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;" />' +
+              '</div>'
+            );
+          } else {
+            var errMsg = (sRes && sRes.error && sRes.error.message) || "Access denied";
+            cardsHtml.push(
+              '<div style="border:1px solid #fecaca;border-radius:14px;padding:14px;background:#fef2f2;color:#b91c1c;font-size:12.5px;font-weight:700;">' +
+                esc(labels[dk] || dk) + ': ' + esc(errMsg) +
+                '<div style="font-weight:500;color:#7f1d1d;margin-top:4px;">Tip: Supabase Dashboard me Private bucket `driver-docs` + Admin Auth user + Storage RLS policy set karein.</div>' +
+              '</div>'
+            );
+          }
+        }
+        bodyEl.innerHTML = cardsHtml.join("") || '<div style="padding:16px;color:#64748b;">No documents found.</div>';
+        return;
+      }
+
       var vReqSave = t.getAttribute("data-v-reqsave");
       if (vReqSave) {
         var curV = state.vehicles.find(function (x) { return String(x.id) === String(vReqSave); }) || {};
@@ -605,7 +728,13 @@
         var newNote = document.querySelector('[data-ve-reqnote="' + vReqSave + '"]').value.trim();
         var isApp = newSt === "approved";
         var reqPayload = {
-          langs: (isApp ? "APPROVED:" : "REQ:") + JSON.stringify({ st: newSt, area: oldMeta.area || "", note: newNote }),
+          langs: (isApp ? "APPROVED:" : "REQ:") + JSON.stringify({
+            st: newSt,
+            area: oldMeta.area || "",
+            note: newNote,
+            dl_no: oldMeta.dl_no || "",
+            docs: oldMeta.docs || undefined
+          }),
           available: isApp,
           badge: isApp
         };
@@ -625,7 +754,13 @@
         var noteEl = document.querySelector('[data-ve-reqnote="' + vApp + '"]');
         var appNote = noteEl ? noteEl.value.trim() : (oldMeta.note || "");
         var appPayload = {
-          langs: "APPROVED:" + JSON.stringify({ st: "approved", area: oldMeta.area || "", note: appNote }),
+          langs: "APPROVED:" + JSON.stringify({
+            st: "approved",
+            area: oldMeta.area || "",
+            note: appNote,
+            dl_no: oldMeta.dl_no || "",
+            docs: oldMeta.docs || undefined
+          }),
           available: true,
           badge: true
         };
@@ -673,10 +808,18 @@
       }
 
       var vDel = t.getAttribute("data-v-del");
-      if (vDel && confirm("Driver #" + vDel + " remove karein?")) {
+      if (vDel && confirm("Driver #" + vDel + " aur uske uploaded docs remove karein?")) {
+        var delV = state.vehicles.find(function (x) { return String(x.id) === String(vDel); });
+        var delMeta = delV ? parseReqMeta(delV) : {};
         var res = await client.from("vehicles").delete().eq("id", vDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on vehicles! Enable DELETE policy in Supabase.", true);
+        if (delMeta.docs && client.storage) {
+          var paths = Object.keys(delMeta.docs).map(function (k) { return delMeta.docs[k]; }).filter(Boolean);
+          if (paths.length) {
+            try { await client.storage.from("driver-docs").remove(paths); } catch (err) {}
+          }
+        }
         state.vehicles = state.vehicles.filter(function (x) { return String(x.id) !== String(vDel); });
         renderStats();
         return renderVehicles();

@@ -2873,6 +2873,7 @@
       var elPlate = document.getElementById("jd-plate");
       var elYear = document.getElementById("jd-year");
       var elSeats = document.getElementById("jd-seats");
+      var elDlNo = document.getElementById("jd-dl-no");
       var elArea = document.getElementById("jd-area");
       var elAc = document.getElementById("jd-ac");
       var elDocs = document.getElementById("jd-docs");
@@ -2912,6 +2913,88 @@
         });
       }
 
+      var compressedDocs = { dl: null, rc: null, aadhaar: null, car: null };
+
+      function compressDocImage(file, maxDim, quality) {
+        return new Promise(function (resolve, reject) {
+          if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+            return reject(new Error("Please select a valid image file (JPG/PNG)."));
+          }
+          var objUrl = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var w = img.naturalWidth || img.width;
+              var h = img.naturalHeight || img.height;
+              var scale = Math.min(1, maxDim / Math.max(w, h));
+              var cw = Math.max(1, Math.round(w * scale));
+              var ch = Math.max(1, Math.round(h * scale));
+              var canvas = document.createElement("canvas");
+              canvas.width = cw;
+              canvas.height = ch;
+              var ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, cw, ch);
+              ctx.drawImage(img, 0, 0, cw, ch);
+              canvas.toBlob(function (blob) {
+                URL.revokeObjectURL(objUrl);
+                if (!blob) return reject(new Error("Image compression failed."));
+                resolve(blob);
+              }, "image/jpeg", quality);
+            } catch (err) {
+              URL.revokeObjectURL(objUrl);
+              reject(err);
+            }
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(objUrl);
+            reject(new Error("Could not read image."));
+          };
+          img.src = objUrl;
+        });
+      }
+
+      async function uploadDriverDoc(path, blob) {
+        var client = window.BC_SB;
+        if (client && client.storage) {
+          var up = await client.storage.from("driver-docs").upload(path, blob, {
+            contentType: "image/jpeg",
+            upsert: true
+          });
+          if (up && !up.error) return path;
+          if (up && up.error) throw new Error(up.error.message || "Storage upload failed");
+        }
+        throw new Error("Supabase Storage client not loaded.");
+      }
+
+      document.querySelectorAll(".jd-file-inp").forEach(function (inp) {
+        inp.addEventListener("change", async function () {
+          var key = inp.getAttribute("data-doc-key");
+          var file = inp.files && inp.files[0];
+          if (!key || !file) return;
+          var badge = document.getElementById("jd-badge-" + key);
+          var prev = document.getElementById("jd-prev-" + key);
+          var card = inp.closest(".jd-doc-card");
+          if (badge) badge.textContent = "Optimizing...";
+          try {
+            var blob = await compressDocImage(file, 1200, 0.75);
+            compressedDocs[key] = blob;
+            var kb = Math.max(1, Math.round(blob.size / 1024));
+            if (badge) badge.textContent = "\u2713 " + kb + " KB";
+            if (card) card.classList.add("is-ready");
+            if (prev) {
+              var pUrl = URL.createObjectURL(blob);
+              prev.innerHTML = '<img src="' + pUrl + '" alt="' + escapeHtml(key) + ' preview" />';
+            }
+          } catch (err) {
+            compressedDocs[key] = null;
+            if (badge) badge.textContent = "Retry";
+            if (card) card.classList.remove("is-ready");
+            showJdStatus(err.message || "Invalid photo", true);
+          }
+        });
+      });
+
       function parseDriverMeta(v) {
         var raw = String((v && v.langs) || "");
         if (raw.indexOf("REQ:") === 0 || raw.indexOf("APPROVED:") === 0) {
@@ -2920,14 +3003,16 @@
             return {
               st: obj.st || (raw.indexOf("APPROVED:") === 0 ? "approved" : "pending"),
               area: obj.area || "",
-              note: obj.note || ""
+              note: obj.note || "",
+              dl_no: obj.dl_no || "",
+              docs: obj.docs || null
             };
           } catch (e) {}
         }
         if (raw.indexOf("PENDING") === 0) {
-          return { st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "" };
+          return { st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", docs: null };
         }
-        return { st: "approved", area: "", note: "" };
+        return { st: "approved", area: "", note: "", dl_no: "", docs: null };
       }
 
       function updateOwnerHelpLink(phone, name) {
@@ -2965,6 +3050,8 @@
             '</div>' +
             '<div style="font-size:13px;color:#334155;line-height:1.55;margin-bottom:10px;">' +
               '<div><b>Vehicle:</b> ' + escapeHtml(row.model || "-") + ' (' + escapeHtml(row.seats || 4) + ' Seats, ' + (row.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
+              (meta.dl_no ? '<div><b>DL No:</b> ' + escapeHtml(meta.dl_no) + '</div>' : '') +
+              (meta.docs ? '<div><b>KYC Docs:</b> ' + Object.keys(meta.docs).filter(function (k) { return Boolean(meta.docs[k]); }).length + '/4 Uploaded Privately &#10003;</div>' : '') +
               (meta.area ? '<div><b>Stand / Exp:</b> ' + escapeHtml(meta.area) + '</div>' : '') +
               '<div style="margin-top:6px;color:#0f172a;">' + badgeCfg.msg + '</div>' +
             '</div>' +
@@ -3051,6 +3138,7 @@
         var plate = (elPlate ? elPlate.value : "").trim().toUpperCase();
         var year = Number((elYear ? elYear.value : 2023) || 2023);
         var seats = Number((elSeats ? elSeats.value : 4) || 4);
+        var dlNo = (elDlNo ? elDlNo.value : "").trim().toUpperCase();
         var area = (elArea ? elArea.value : "").trim();
         var hasAc = elAc ? elAc.checked : true;
 
@@ -3058,29 +3146,18 @@
         if (!/^[6-9]\d{9}$/.test(phone)) { showJdStatus("Please enter valid 10-digit WhatsApp / mobile number.", true); if (elPhone) elPhone.focus(); return; }
         if (!model) { showJdStatus("Please enter car model name.", true); if (elModel) elModel.focus(); return; }
         if (!plate || plate.length < 4) { showJdStatus("Please enter valid vehicle RC number.", true); if (elPlate) elPlate.focus(); return; }
-        if (elDocs && !elDocs.checked) { showJdStatus("Please confirm valid RC, DL & Commercial Permit.", true); return; }
+        if (!dlNo || dlNo.length < 6) { showJdStatus("Please enter valid Driving License (DL) number.", true); if (elDlNo) elDlNo.focus(); return; }
+        if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.car) {
+          showJdStatus("Please upload all 4 photos: Driving License, Vehicle RC, Aadhaar Card & Vehicle Photo.", true);
+          return;
+        }
+        if (elDocs && !elDocs.checked) { showJdStatus("Please confirm all uploaded documents are genuine.", true); return; }
 
-        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Submitting Request..."; }
+        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Checking Application..."; }
         if (elStatus) elStatus.style.display = "none";
 
         var rates = RATE_MAP[type] || [12, 14];
         var fullModel = model + (model.indexOf(plate) === -1 ? " (" + plate + ")" : "");
-        var payload = {
-          driver: name,
-          phone: phone,
-          model: fullModel,
-          year: year,
-          type: type,
-          seats: seats,
-          base_km: rates[0],
-          ac_km: rates[1],
-          langs: "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "" }),
-          has_ac: hasAc,
-          available: false,
-          rating: 5.0,
-          trips: 0,
-          badge: false
-        };
 
         try { localStorage.setItem("bc_last_driver_phone", phone); } catch (err) {}
         if (elLookupPhone) elLookupPhone.value = phone;
@@ -3088,7 +3165,7 @@
 
         if (!window.BC_SB) {
           showJdStatus("Database connect nahi hua. Niche Owner Team se WhatsApp par baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Driver Request \u2192"; }
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Upload Documents & Submit Request \u2192"; }
           return;
         }
 
@@ -3101,6 +3178,38 @@
           var alreadyExists = Boolean(existing);
 
           if (!existing) {
+            var ts = Date.now();
+            var docOrder = [
+              ["dl", "Driving License (1/4)"],
+              ["rc", "Vehicle RC (2/4)"],
+              ["aadhaar", "Aadhaar Card (3/4)"],
+              ["car", "Vehicle Photo (4/4)"]
+            ];
+            var uploadedPaths = {};
+            for (var i = 0; i < docOrder.length; i++) {
+              var k = docOrder[i][0];
+              if (elSubmit) elSubmit.textContent = "Uploading " + docOrder[i][1] + "...";
+              var path = "requests/" + phone + "/" + k + "_" + ts + ".jpg";
+              uploadedPaths[k] = await uploadDriverDoc(path, compressedDocs[k]);
+            }
+
+            if (elSubmit) elSubmit.textContent = "Saving Request...";
+            var payload = {
+              driver: name,
+              phone: phone,
+              model: fullModel,
+              year: year,
+              type: type,
+              seats: seats,
+              base_km: rates[0],
+              ac_km: rates[1],
+              langs: "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "", dl_no: dlNo, docs: uploadedPaths }),
+              has_ac: hasAc,
+              available: false,
+              rating: 5.0,
+              trips: 0,
+              badge: false
+            };
             var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
             if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
             savedRow = (insRes.data && insRes.data[0]) || payload;
@@ -3111,14 +3220,14 @@
           if (elSuccessMsg) {
             elSuccessMsg.textContent = alreadyExists
               ? "Is mobile number par aapki request pehle se registered hai! Niche aapka live Admin status dikh raha hai:"
-              : "Aapki driver partner request Admin Panel me submit ho chuki hai! Apna number daal kar ya niche Refresh karke aap live status dekh sakte hain:";
+              : "Aapki driver request aur 4 KYC documents (DL, RC, Aadhaar & Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
           }
           if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
           if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
-          showToast(alreadyExists ? "Existing request status loaded" : "Request submitted successfully!");
+          showToast(alreadyExists ? "Existing request status loaded" : "Request & 4 KYC docs submitted!");
         } catch (err) {
-          showJdStatus("Submit error: " + (err.message || "Database error") + ". Kripya Owner Team se baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Driver Request \u2192"; }
+          showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Owner Team se baat karein.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Upload Documents & Submit Request \u2192"; }
         }
       });
     }
