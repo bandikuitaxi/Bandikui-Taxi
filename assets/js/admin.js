@@ -14,6 +14,8 @@
     packages: [],
     reviews: [],
     search: "",
+    vSearch: "",
+    pSearch: "",
     statusFilter: "all",
     vFilter: "all",
     sbAuthed: false,
@@ -49,7 +51,7 @@
       el.innerHTML = '<span style="color:#15803d;">&#128274; Supabase Admin Auth Active &mdash; Encrypted KYC Docs Unlocked</span>';
     } else {
       var errTxt = state.sbAuthErr ? (" (" + esc(state.sbAuthErr) + ")") : "";
-      el.innerHTML = '<span style="color:#b45309;">&#9888; Local Fallback Session' + errTxt + ' &mdash; Supabase Auth User password match karein to unlock Private Docs</span>';
+      el.innerHTML = '<span style="color:#b45309;">&#9888; Local Fallback Session' + errTxt + ' &mdash; Sign in with Supabase Auth to unlock Private Docs</span>';
     }
   }
 
@@ -119,18 +121,14 @@
   function loadReviews() {
     try {
       var raw = JSON.parse(localStorage.getItem(REVIEWS_KEY) || "null");
-      if (Array.isArray(raw) && raw.length) {
-        state.reviews = raw;
-      } else {
-        state.reviews = DEFAULT_REVIEWS.slice();
-      }
+      state.reviews = (Array.isArray(raw) && raw.length) ? raw : DEFAULT_REVIEWS.slice();
     } catch (e) {
       state.reviews = DEFAULT_REVIEWS.slice();
     }
   }
 
   function saveReviews() {
-    localStorage.setItem(REVIEWS_KEY, JSON.stringify(state.reviews));
+    try { localStorage.setItem(REVIEWS_KEY, JSON.stringify(state.reviews)); } catch (e) {}
   }
 
   async function loadAll() {
@@ -141,7 +139,7 @@
       return;
     }
     var btn = document.getElementById("adm-refresh");
-    if (btn) btn.textContent = "Loading...";
+    if (btn) btn.style.opacity = "0.6";
     try {
       var [bRes, vRes, pRes, kRes] = await Promise.all([
         client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200),
@@ -159,8 +157,15 @@
     } catch (err) {
       toast("Sync error: " + (err && err.message ? err.message : "unknown"), true);
     } finally {
-      if (btn) btn.textContent = "Refresh Data";
+      if (btn) btn.style.opacity = "1";
     }
+  }
+
+  function setBadge(id, cnt) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = cnt > 99 ? "99+" : String(cnt);
+    el.classList.toggle("show", cnt > 0);
   }
 
   function renderStats() {
@@ -176,19 +181,23 @@
     });
     var set = function (id, val) {
       var el = document.getElementById(id);
-      if (el) el.textContent = val;
+      if (el) el.textContent = String(val);
     };
     set("stat-total", total);
     set("stat-pending", pending);
     set("stat-confirmed", confirmed);
     set("stat-completed", completed);
-    set("stat-rev", "₹" + rev.toLocaleString("en-IN"));
+    set("stat-rev", "\u20B9" + rev.toLocaleString("en-IN"));
+
     var liveList = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
     var reqList = state.vehicles.filter(function (v) { return parseReqMeta(v).isReq; });
     set("stat-drivers", liveList.filter(function (v) { return v.available !== false; }).length + "/" + liveList.length);
-    document.querySelectorAll('[data-adm-tab="vehicles"]').forEach(function (vTab) {
-      vTab.textContent = reqList.length ? ("Drivers & Fleet (" + reqList.length + " Req)") : "Drivers & Fleet";
-    });
+
+    setBadge("adm-sb-b-badge", pending);
+    setBadge("adm-mob-b-badge", pending);
+    setBadge("adm-sb-v-badge", reqList.length);
+    setBadge("adm-mob-v-badge", reqList.length);
+
     var reqBtn = document.querySelector('[data-v-filter="requests"]');
     if (reqBtn) reqBtn.textContent = "Requests (" + reqList.length + ")";
   }
@@ -206,11 +215,15 @@
     else if (state.tab === "places") renderPlaces();
     else if (state.tab === "packages") renderPackages();
     else if (state.tab === "reviews") renderReviews();
+    if (window.lucide) lucide.createIcons();
   }
 
   function renderBookings() {
     var list = document.getElementById("adm-bookings-list");
     if (!list) return;
+    document.querySelectorAll("#adm-b-chips [data-b-chip]").forEach(function (c) {
+      c.classList.toggle("active", c.getAttribute("data-b-chip") === state.statusFilter);
+    });
     var q = state.search.trim().toLowerCase();
     var filtered = state.bookings.filter(function (b) {
       var st = String(b.status || "pending").toLowerCase();
@@ -221,38 +234,71 @@
     });
 
     if (!filtered.length) {
-      list.innerHTML = '<div class="adm-empty">Koi booking nahi mili.</div>';
+      list.innerHTML = '<div class="adm-empty">Is filter me koi booking nahi mili.</div>';
       return;
     }
+
+    var liveDrivers = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
 
     list.innerHTML = filtered.map(function (b) {
       var st = String(b.status || "pending").toLowerCase();
       var badgeCls = st === "completed" ? "adm-b-ok" : st === "confirmed" ? "adm-b-info" : st === "cancelled" ? "adm-b-err" : "adm-b-warn";
-      var phone = String(b.customer_phone || "").replace(/\D/g, "");
+      var phone = String(b.customer_phone || "").replace(/\D/g, "").slice(-10);
       var fare = b.final_fare || b.fare || b.estimated_fare || "";
       var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var waConfirmText = encodeURIComponent(
+        "Namaste " + (b.customer_name || "Guest") + ", Bandikui Taxi Booking #" + b.id + " (" + (b.pickup || "Bandikui") + " -> " + (b.destination || "") + ") " +
+        (st === "confirmed" ? "CONFIRM ho chuki hai!" : "ka update:") +
+        (b.driver_name ? " Driver: " + b.driver_name + "." : "") +
+        (fare ? " Fare: Rs." + fare + "." : "")
+      );
+      var drvOpts = '<option value="">Assign Driver...</option>' + liveDrivers.map(function (d) {
+        var nm = d.driver || "Driver";
+        var sel = (b.driver_name && b.driver_name === nm) ? " selected" : "";
+        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + (d.available ? " (Online)" : "") + ' - ' + esc(d.model || "Cab") + '</option>';
+      }).join("");
+
       return (
         '<div class="adm-card" data-bid="' + esc(b.id) + '">' +
-          '<div class="adm-card-top">' +
-            '<div><strong>' + esc(b.customer_name || "Guest") + '</strong> <span class="adm-muted">#' + esc(b.id) + ' &bull; ' + esc(dt) + '</span></div>' +
-            '<span class="adm-badge ' + badgeCls + '">' + esc(st.toUpperCase()) + '</span>' +
-          '</div>' +
-          '<div class="adm-route"><span><b>Pickup:</b> ' + esc(b.pickup || "-") + '</span><span><b>Drop:</b> ' + esc(b.destination || "-") + '</span></div>' +
-          '<div class="adm-meta"><span><b>Phone:</b> ' + esc(b.customer_phone || "-") + '</span><span><b>Cab:</b> ' + esc(b.vehicle_name || b.vehicle_id || "-") + (b.driver_name ? " (" + esc(b.driver_name) + ")" : "") + '</span><span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(b.ac_pref || "AC") + '</span></div>' +
-          '<div class="adm-actions">' +
-            '<select class="adm-sel" data-b-status="' + esc(b.id) + '">' +
-              '<option value="pending"' + (st === "pending" ? " selected" : "") + '>Pending</option>' +
-              '<option value="confirmed"' + (st === "confirmed" ? " selected" : "") + '>Confirmed</option>' +
-              '<option value="completed"' + (st === "completed" ? " selected" : "") + '>Completed</option>' +
-              '<option value="cancelled"' + (st === "cancelled" ? " selected" : "") + '>Cancelled</option>' +
-            '</select>' +
-            '<div class="adm-fare-edit">' +
-              '<input type="number" class="adm-inp-sm" data-b-fare-inp="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Fare ₹" />' +
-              '<button type="button" class="adm-btn-sm adm-btn-save" data-b-fare-save="' + esc(b.id) + '">Save ₹</button>' +
+          '<div>' +
+            '<div class="adm-card-top">' +
+              '<div>' +
+                '<strong style="font-size:15.5px;color:#0f172a;">' + esc(b.customer_name || "Guest") + '</strong>' +
+                '<div class="adm-muted">#' + esc(b.id) + (dt ? ' &bull; ' + esc(dt) : '') + (phone ? ' &bull; +91 ' + esc(phone) : '') + '</div>' +
+              '</div>' +
+              '<span class="adm-badge ' + badgeCls + '">' + esc(st.toUpperCase()) + '</span>' +
             '</div>' +
-            (phone ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phone.slice(-10)) + '">Call</a>' : '') +
-            (phone ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phone.slice(-10)) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-            '<button type="button" class="adm-btn-sm adm-btn-del" data-b-del="' + esc(b.id) + '">Delete</button>' +
+            '<div class="adm-route-box">' +
+              '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
+              '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
+            '</div>' +
+            '<div class="adm-meta">' +
+              '<span><b>Cab:</b> ' + esc(b.vehicle_name || b.vehicle_id || "-") + '</span>' +
+              '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(b.ac_pref || "AC") + '</span>' +
+              (b.driver_name ? '<span><b>Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+              '<select class="adm-sel" style="flex:1;min-width:140px;" data-b-assign="' + esc(b.id) + '">' + drvOpts + '</select>' +
+              '<select class="adm-sel" data-b-status="' + esc(b.id) + '">' +
+                '<option value="pending"' + (st === "pending" ? " selected" : "") + '>Pending</option>' +
+                '<option value="confirmed"' + (st === "confirmed" ? " selected" : "") + '>Confirmed</option>' +
+                '<option value="completed"' + (st === "completed" ? " selected" : "") + '>Completed</option>' +
+                '<option value="cancelled"' + (st === "cancelled" ? " selected" : "") + '>Cancelled</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="adm-actions">' +
+              (st === "pending" ? '<button type="button" class="adm-btn-sm adm-btn-call" data-b-quick="' + esc(b.id) + '" data-b-next="confirmed">Confirm &#10003;</button>' : '') +
+              (st === "confirmed" ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-b-quick="' + esc(b.id) + '" data-b-next="completed">Complete &#10003;</button>' : '') +
+              '<div class="adm-fare-edit">' +
+                '<input type="number" class="adm-inp-sm" data-b-fare-inp="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Fare \u20B9" />' +
+                '<button type="button" class="adm-btn-sm adm-btn-save" data-b-fare-save="' + esc(b.id) + '">Save \u20B9</button>' +
+              '</div>' +
+              (phone ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phone) + '">Call</a>' : '') +
+              (phone ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phone) + '?text=' + waConfirmText + '" target="_blank" rel="noopener">WA</a>' : '') +
+              '<button type="button" class="adm-btn-sm adm-btn-del" data-b-del="' + esc(b.id) + '">Del</button>' +
+            '</div>' +
           '</div>' +
         '</div>'
       );
@@ -263,14 +309,16 @@
     var list = document.getElementById("adm-vehicles-list");
     if (!list) return;
     document.querySelectorAll("[data-v-filter]").forEach(function (b) {
-      var active = b.getAttribute("data-v-filter") === state.vFilter;
-      b.classList.toggle("adm-btn-save", active);
+      b.classList.toggle("active", b.getAttribute("data-v-filter") === state.vFilter);
     });
+    var vq = state.vSearch.trim().toLowerCase();
     var filtered = state.vehicles.filter(function (v) {
       var meta = parseReqMeta(v);
-      if (state.vFilter === "requests") return meta.isReq;
-      if (state.vFilter === "live") return !meta.isReq;
-      return true;
+      if (state.vFilter === "requests" && !meta.isReq) return false;
+      if (state.vFilter === "live" && meta.isReq) return false;
+      if (!vq) return true;
+      var hay = [v.driver, v.phone, v.model, v.type, meta.area, meta.dl_no].join(" ").toLowerCase();
+      return hay.indexOf(vq) !== -1;
     });
     if (!filtered.length) {
       list.innerHTML = '<div class="adm-empty">Is filter me koi driver/request nahi mila.</div>';
@@ -296,67 +344,75 @@
       var phoneClean = String(v.phone || "").replace(/\D/g, "").slice(-10);
       var waMsg = encodeURIComponent("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.");
       return (
-        '<div class="adm-card" style="' + (isReq ? "border:2px solid #f59e0b;background:#fffbeb;" : "") + '">' +
-          '<div class="adm-card-top">' +
-            '<div><strong>' + esc(v.driver || "Driver") + '</strong> ' +
-              (isReq
-                ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
-                : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
-              (phoneClean ? ' <span style="font-size:12px;color:#475569;font-weight:700;">&bull; +91 ' + esc(phoneClean) + '</span>' : '') +
-              (meta.area ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">Stand/Exp: ' + esc(meta.area) + (meta.dl_no ? ' &bull; <b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : (meta.dl_no ? '<div style="font-size:12px;color:#334155;margin-top:3px;"><b>DL No:</b> ' + esc(meta.dl_no) + '</div>' : '')) +
+        '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
+          '<div>' +
+            '<div class="adm-card-top">' +
+              '<div>' +
+                '<strong style="font-size:15.5px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong> ' +
+                (isReq
+                  ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
+                  : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
+                '<div class="adm-muted" style="margin-top:2px;">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
+                ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
+              '</div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                (isReq
+                  ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-v-approve="' + esc(v.id) + '">Approve ✓</button>'
+                  : '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' +
+                      (isVerified ? "Unverify" : "Verify ✓") +
+                    '</button>' +
+                    '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
+                      (avail ? "Online" : "Offline") +
+                    '</button>') +
+                (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
+                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">WA</a>' : '') +
+              '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              (isReq
-                ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-v-approve="' + esc(v.id) + '">Approve &amp; Go Live ✓</button>'
-                : '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' +
-                    (isVerified ? "Remove Verified" : "Give Verified ✓") +
-                  '</button>' +
-                  '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
-                    (avail ? "Online" : "Offline") +
-                  '</button>') +
-              (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
-              (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">WA</a>' : '') +
+            (meta.docs
+              ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;align-items:center;">' +
+                  '<strong style="font-size:11.5px;color:#1e3a8a;">KYC:</strong>' +
+                  (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">DL</button>' : '') +
+                  (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">RC</button>' : '') +
+                  (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">Aadhaar</button>' : '') +
+                  (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">Car</button>' : '') +
+                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All 4</button>' +
+                '</div>'
+              : '') +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;align-items:center;">' +
+              '<select class="adm-sel" data-ve-reqst="' + esc(v.id) + '">' +
+                '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
+                '<option value="reviewing"' + (meta.st === "reviewing" ? " selected" : "") + '>Under Verification</option>' +
+                '<option value="approved"' + (meta.st === "approved" ? " selected" : "") + '>Approved &amp; Live ✓</option>' +
+                '<option value="rejected"' + (meta.st === "rejected" ? " selected" : "") + '>Rejected / Hold</option>' +
+              '</select>' +
+              '<input type="text" class="adm-sel" data-ve-reqnote="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Status message for driver..." style="flex:1;min-width:150px;background:#ffffff;" />' +
+              '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '">Update</button>' +
             '</div>' +
           '</div>' +
-          (meta.docs
-            ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;align-items:center;">' +
-                '<strong style="font-size:12px;color:#1e3a8a;margin-right:4px;">KYC Docs:</strong>' +
-                (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">View DL</button>' : '') +
-                (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">View RC</button>' : '') +
-                (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">View Aadhaar</button>' : '') +
-                (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">View Car</button>' : '') +
-                '<button type="button" class="adm-btn-sm adm-btn-save" data-v-viewall="' + esc(v.id) + '">View All Docs</button>' +
-              '</div>'
-            : '') +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;align-items:center;">' +
-            '<select data-ve-reqst="' + esc(v.id) + '" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;">' +
-              '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
-              '<option value="reviewing"' + (meta.st === "reviewing" ? " selected" : "") + '>Under Verification</option>' +
-              '<option value="approved"' + (meta.st === "approved" ? " selected" : "") + '>Approved &amp; Live ✓</option>' +
-              '<option value="rejected"' + (meta.st === "rejected" ? " selected" : "") + '>Rejected / Hold</option>' +
-            '</select>' +
-            '<input type="text" data-ve-reqnote="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Driver status message (e.g. Kal RC check / Active now)" style="flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;" />' +
-            '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '">Update Status</button>' +
-          '</div>' +
-          '<div class="adm-edit-grid">' +
-            '<input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" />' +
-            '<input type="text" data-ve-model="' + esc(v.id) + '" value="' + esc(v.model || "") + '" placeholder="Car Model" />' +
-            '<select data-ve-type="' + esc(v.id) + '">' +
-              '<option value="other"' + (v.type === "other" ? " selected" : "") + '>Eeco / Van</option>' +
-              '<option value="hatchback"' + (v.type === "hatchback" ? " selected" : "") + '>Hatchback</option>' +
-              '<option value="sedan"' + (v.type === "sedan" ? " selected" : "") + '>Sedan</option>' +
-              '<option value="suv"' + (v.type === "suv" ? " selected" : "") + '>SUV / Ertiga</option>' +
-              '<option value="tempo"' + (v.type === "tempo" ? " selected" : "") + '>Tempo</option>' +
-            '</select>' +
-            '<input type="number" data-ve-seats="' + esc(v.id) + '" value="' + esc(v.seats || 4) + '" placeholder="Seats" />' +
-            '<input type="number" step="0.1" data-ve-rating="' + esc(v.id) + '" value="' + esc(v.rating || 5.0) + '" placeholder="Rating" />' +
-            '<input type="number" data-ve-trips="' + esc(v.id) + '" value="' + esc(v.trips || 0) + '" placeholder="Trips" />' +
-            '<label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;"><input type="checkbox" data-ve-badge="' + esc(v.id) + '"' + (isVerified ? " checked" : "") + ' /> Verified ✓</label>' +
-            '<label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;"><input type="checkbox" data-ve-ac="' + esc(v.id) + '"' + (v.has_ac !== false ? " checked" : "") + ' /> AC</label>' +
-          '</div>' +
-          '<div class="adm-actions">' +
-            '<button type="button" class="adm-btn-sm adm-btn-save" data-v-save="' + esc(v.id) + '">Save Profile</button>' +
-            '<button type="button" class="adm-btn-sm adm-btn-del" data-v-del="' + esc(v.id) + '">Remove Driver</button>' +
+          '<div>' +
+            '<details class="adm-sub-details">' +
+              '<summary><span>Edit Profile Details</span><i data-lucide="chevron-down" style="width:14px;height:14px;"></i></summary>' +
+              '<div class="adm-edit-grid">' +
+                '<input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" />' +
+                '<input type="text" data-ve-model="' + esc(v.id) + '" value="' + esc(v.model || "") + '" placeholder="Car Model" />' +
+                '<select data-ve-type="' + esc(v.id) + '">' +
+                  '<option value="other"' + (v.type === "other" ? " selected" : "") + '>Eeco / Van</option>' +
+                  '<option value="hatchback"' + (v.type === "hatchback" ? " selected" : "") + '>Hatchback</option>' +
+                  '<option value="sedan"' + (v.type === "sedan" ? " selected" : "") + '>Sedan</option>' +
+                  '<option value="suv"' + (v.type === "suv" ? " selected" : "") + '>SUV / Ertiga</option>' +
+                  '<option value="tempo"' + (v.type === "tempo" ? " selected" : "") + '>Tempo</option>' +
+                '</select>' +
+                '<input type="number" data-ve-seats="' + esc(v.id) + '" value="' + esc(v.seats || 4) + '" placeholder="Seats" />' +
+                '<input type="number" step="0.1" data-ve-rating="' + esc(v.id) + '" value="' + esc(v.rating || 5.0) + '" placeholder="Rating" />' +
+                '<input type="number" data-ve-trips="' + esc(v.id) + '" value="' + esc(v.trips || 0) + '" placeholder="Trips" />' +
+                '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-badge="' + esc(v.id) + '"' + (isVerified ? " checked" : "") + ' /> Verified</label>' +
+                '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-ac="' + esc(v.id) + '"' + (v.has_ac !== false ? " checked" : "") + ' /> AC</label>' +
+              '</div>' +
+            '</details>' +
+            '<div class="adm-actions">' +
+              '<button type="button" class="adm-btn-sm adm-btn-save" data-v-save="' + esc(v.id) + '">Save Profile</button>' +
+              '<button type="button" class="adm-btn-sm adm-btn-del" data-v-del="' + esc(v.id) + '">Remove Driver</button>' +
+            '</div>' +
           '</div>' +
         '</div>'
       );
@@ -366,11 +422,15 @@
   function renderPlaces() {
     var list = document.getElementById("adm-places-list");
     if (!list) return;
-    if (!state.places.length) {
+    var pq = state.pSearch.trim().toLowerCase();
+    var filtered = state.places.filter(function (p) {
+      return !pq || String(p.name || "").toLowerCase().indexOf(pq) !== -1;
+    });
+    if (!filtered.length) {
       list.innerHTML = '<div class="adm-empty">Koi place nahi mila.</div>';
       return;
     }
-    list.innerHTML = state.places.map(function (p) {
+    list.innerHTML = filtered.map(function (p) {
       var pid = p.id || p.name;
       return (
         '<div class="adm-card">' +
@@ -400,7 +460,7 @@
           '<div class="adm-edit-grid">' +
             '<input type="text" data-ke-name="' + esc(k.id) + '" value="' + esc(k.name || k.title || "") + '" placeholder="Package Name" />' +
             '<input type="number" data-ke-km="' + esc(k.id) + '" value="' + esc(k.km || 0) + '" placeholder="Km" />' +
-            '<input type="number" data-ke-price="' + esc(k.id) + '" value="' + esc(k.price || k.fare || 0) + '" placeholder="Price ₹" />' +
+            '<input type="number" data-ke-price="' + esc(k.id) + '" value="' + esc(k.price || k.fare || 0) + '" placeholder="Price \u20B9" />' +
           '</div>' +
           '<div class="adm-actions">' +
             '<button type="button" class="adm-btn-sm adm-btn-save" data-k-save="' + esc(k.id) + '">Save Package</button>' +
@@ -415,7 +475,7 @@
     var list = document.getElementById("adm-reviews-list");
     if (!list) return;
     if (!state.reviews.length) {
-      list.innerHTML = '<div class="adm-empty">Abhi localStorage me koi custom review nahi hai. Upar se naya review add karein.</div>';
+      list.innerHTML = '<div class="adm-empty">Abhi koi custom review nahi hai. Upar se naya review add karein.</div>';
       return;
     }
     list.innerHTML = state.reviews.map(function (r, idx) {
@@ -568,6 +628,16 @@
       btn.addEventListener("click", function () {
         state.tab = btn.getAttribute("data-adm-tab");
         renderTab();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    document.querySelectorAll("[data-stat-jump]").forEach(function (card) {
+      card.addEventListener("click", function () {
+        var parts = (card.getAttribute("data-stat-jump") || "bookings:all").split(":");
+        state.tab = parts[0] || "bookings";
+        if (state.tab === "bookings" && parts[1]) state.statusFilter = parts[1];
+        renderTab();
       });
     });
 
@@ -579,32 +649,65 @@
       });
     }
 
-    var filterSel = document.getElementById("adm-filter-status");
-    if (filterSel) {
-      filterSel.addEventListener("change", function () {
-        state.statusFilter = filterSel.value;
-        renderBookings();
+    var vSearchInp = document.getElementById("adm-v-search");
+    if (vSearchInp) {
+      vSearchInp.addEventListener("input", function () {
+        state.vSearch = vSearchInp.value;
+        renderVehicles();
+      });
+    }
+
+    var pSearchInp = document.getElementById("adm-p-search");
+    if (pSearchInp) {
+      pSearchInp.addEventListener("input", function () {
+        state.pSearch = pSearchInp.value;
+        renderPlaces();
       });
     }
 
     document.addEventListener("change", async function (e) {
-      var bid = e.target && e.target.getAttribute("data-b-status");
-      if (!bid) return;
+      var target = e.target;
+      if (!target) return;
       var client = sb();
       if (!client) return;
-      var res = await client.from("bookings").update({ status: e.target.value }).eq("id", bid).select();
-      if (res.error) return toast("Status update failed: " + res.error.message, true);
-      if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on bookings! Enable UPDATE policy in Supabase.", true);
-      var item = state.bookings.find(function (x) { return String(x.id) === String(bid); });
-      if (item) item.status = e.target.value;
-      renderStats();
-      renderBookings();
-      toast("Booking #" + bid + " -> " + e.target.value);
+
+      var bid = target.getAttribute("data-b-status");
+      if (bid) {
+        var res = await client.from("bookings").update({ status: target.value }).eq("id", bid).select();
+        if (res.error) return toast("Status update failed: " + res.error.message, true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
+        var item = state.bookings.find(function (x) { return String(x.id) === String(bid); });
+        if (item) item.status = target.value;
+        renderStats();
+        renderBookings();
+        return toast("Booking #" + bid + " -> " + target.value);
+      }
+
+      var assignBid = target.getAttribute("data-b-assign");
+      if (assignBid) {
+        var dName = target.value;
+        var aPayload = dName ? { driver_name: dName } : { driver_name: "" };
+        var res2 = await client.from("bookings").update(aPayload).eq("id", assignBid).select();
+        if (res2.error) return toast("Assign failed: " + res2.error.message, true);
+        if (!res2.data || !res2.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
+        var bItem = state.bookings.find(function (x) { return String(x.id) === String(assignBid); });
+        if (bItem) bItem.driver_name = dName;
+        renderBookings();
+        return toast(dName ? ("Driver assigned: " + dName) : "Driver unassigned");
+      }
     });
 
     document.addEventListener("click", async function (e) {
-      var t = e.target;
+      var rawTarget = e.target;
+      if (!rawTarget || !rawTarget.closest) return;
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
+
+      var bChip = t.getAttribute("data-b-chip");
+      if (bChip) {
+        state.statusFilter = bChip;
+        return renderBookings();
+      }
 
       var rSave = t.getAttribute("data-r-save");
       if (rSave !== null) {
@@ -615,7 +718,7 @@
           state.reviews[idx].rating = Number(document.querySelector('[data-re-rating="' + idx + '"]').value || 5);
           state.reviews[idx].comment = document.querySelector('[data-re-comment="' + idx + '"]').value.trim();
           saveReviews();
-          toast("Review updated!");
+          toast("Review saved!");
         }
         return;
       }
@@ -625,32 +728,51 @@
         state.reviews.splice(Number(rDel), 1);
         saveReviews();
         renderReviews();
-        return toast("Review deleted");
+        return;
       }
 
       var client = sb();
       if (!client) return;
+
+      var bQuick = t.getAttribute("data-b-quick");
+      if (bQuick) {
+        var nextSt = t.getAttribute("data-b-next");
+        var qRes = await client.from("bookings").update({ status: nextSt }).eq("id", bQuick).select();
+        if (qRes.error) return toast("Update failed: " + qRes.error.message, true);
+        if (!qRes.data || !qRes.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
+        var qItem = state.bookings.find(function (x) { return String(x.id) === String(bQuick); });
+        if (qItem) qItem.status = nextSt;
+        renderStats();
+        renderBookings();
+        return toast("Booking #" + bQuick + " -> " + nextSt + " ✓");
+      }
 
       var fareBid = t.getAttribute("data-b-fare-save");
       if (fareBid) {
         var val = Number(document.querySelector('[data-b-fare-inp="' + fareBid + '"]').value || 0);
         var res = await client.from("bookings").update({ final_fare: val }).eq("id", fareBid).select();
         if (res.error) return toast("Fare save failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on bookings! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
         var item = state.bookings.find(function (x) { return String(x.id) === String(fareBid); });
         if (item) item.final_fare = val;
         renderStats();
-        return toast("Final fare ₹" + val + " saved!");
+        return toast("Final fare \u20B9" + val + " saved!");
       }
 
       var delBid = t.getAttribute("data-b-del");
       if (delBid && confirm("Booking #" + delBid + " delete karein?")) {
         var res = await client.from("bookings").delete().eq("id", delBid).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on bookings! Enable DELETE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on bookings!", true);
         state.bookings = state.bookings.filter(function (x) { return String(x.id) !== String(delBid); });
         renderStats();
         return renderBookings();
+      }
+
+      var vf = t.getAttribute("data-v-filter");
+      if (vf) {
+        state.vFilter = vf;
+        return renderVehicles();
       }
 
       var vVer = t.getAttribute("data-v-verify");
@@ -658,17 +780,11 @@
         var nextBadge = t.getAttribute("data-v-verified") !== "1";
         var res = await client.from("vehicles").update({ badge: nextBadge }).eq("id", vVer).select();
         if (res.error) return toast("Badge update failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         var v = state.vehicles.find(function (x) { return String(x.id) === String(vVer); });
         if (v) v.badge = nextBadge;
         renderVehicles();
         return toast(nextBadge ? "Verified badge diya gaya ✓" : "Verified badge hataya gaya");
-      }
-
-      var vf = t.getAttribute("data-v-filter");
-      if (vf) {
-        state.vFilter = vf;
-        return renderVehicles();
       }
 
       var vViewDoc = t.getAttribute("data-v-viewdoc");
@@ -681,6 +797,7 @@
         if (!docMeta.docs) return toast("Is driver ke docs uploaded nahi hain", true);
         var modal = document.getElementById("adm-doc-modal");
         var bodyEl = document.getElementById("adm-doc-body");
+        var footEl = document.getElementById("adm-doc-footer");
         var titleEl = document.getElementById("adm-doc-title");
         var subEl = document.getElementById("adm-doc-sub");
         if (!modal || !bodyEl) return;
@@ -690,6 +807,12 @@
         if (titleEl) titleEl.textContent = (docV.driver || "Driver") + " — KYC Documents";
         if (subEl) subEl.textContent = (docV.model || "") + (docMeta.dl_no ? " • DL: " + docMeta.dl_no : "");
         bodyEl.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#64748b;font-weight:700;">Generating secure 5-min Signed URL(s)...</div>';
+        if (footEl) {
+          footEl.innerHTML = docMeta.isReq
+            ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-reqsave="' + esc(docV.id) + '" data-v-quick-st="reviewing">Mark Under Review</button>' +
+              '<button type="button" class="adm-btn-sm adm-btn-wa" data-v-approve="' + esc(docV.id) + '">Approve &amp; Go Live ✓</button>'
+            : '<span class="adm-badge adm-b-ok">Driver Already Live ✓</span>';
+        }
         modal.style.display = "flex";
 
         if (!client.storage) {
@@ -718,7 +841,6 @@
             cardsHtml.push(
               '<div style="border:1px solid #fecaca;border-radius:14px;padding:14px;background:#fef2f2;color:#b91c1c;font-size:12.5px;font-weight:700;">' +
                 esc(labels[dk] || dk) + ': ' + esc(errMsg) +
-                '<div style="font-weight:500;color:#7f1d1d;margin-top:4px;">Tip: Supabase Dashboard me Private bucket `driver-docs` + Admin Auth user + Storage RLS policy set karein.</div>' +
               '</div>'
             );
           }
@@ -731,8 +853,11 @@
       if (vReqSave) {
         var curV = state.vehicles.find(function (x) { return String(x.id) === String(vReqSave); }) || {};
         var oldMeta = parseReqMeta(curV);
-        var newSt = document.querySelector('[data-ve-reqst="' + vReqSave + '"]').value;
-        var newNote = document.querySelector('[data-ve-reqnote="' + vReqSave + '"]').value.trim();
+        var quickSt = t.getAttribute("data-v-quick-st");
+        var selEl = document.querySelector('[data-ve-reqst="' + vReqSave + '"]');
+        var newSt = quickSt || (selEl ? selEl.value : "pending");
+        var noteEl = document.querySelector('[data-ve-reqnote="' + vReqSave + '"]');
+        var newNote = noteEl ? noteEl.value.trim() : (oldMeta.note || "");
         var isApp = newSt === "approved";
         var reqPayload = {
           langs: (isApp ? "APPROVED:" : "REQ:") + JSON.stringify({
@@ -747,10 +872,13 @@
         };
         var res = await client.from("vehicles").update(reqPayload).eq("id", vReqSave).select();
         if (res.error) return toast("Status update failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         Object.assign(curV, reqPayload);
         renderStats();
         renderVehicles();
+        if (quickSt && document.getElementById("adm-doc-modal")) {
+          document.getElementById("adm-doc-modal").style.display = "none";
+        }
         return toast("Driver request status updated: " + newSt);
       }
 
@@ -773,10 +901,13 @@
         };
         var res = await client.from("vehicles").update(appPayload).eq("id", vApp).select();
         if (res.error) return toast("Approve failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         Object.assign(curV, appPayload);
         renderStats();
         renderVehicles();
+        if (document.getElementById("adm-doc-modal")) {
+          document.getElementById("adm-doc-modal").style.display = "none";
+        }
         return toast("Driver approved & live on site ✓");
       }
 
@@ -785,7 +916,7 @@
         var nextAvail = t.getAttribute("data-v-avail") !== "1";
         var res = await client.from("vehicles").update({ available: nextAvail }).eq("id", vTog).select();
         if (res.error) return toast("Update failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         var v = state.vehicles.find(function (x) { return String(x.id) === String(vTog); });
         if (v) v.available = nextAvail;
         renderStats();
@@ -807,7 +938,7 @@
         };
         var res = await client.from("vehicles").update(payload).eq("id", vSave).select();
         if (res.error) return toast("Profile save failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         var v = state.vehicles.find(function (x) { return String(x.id) === String(vSave); });
         if (v) Object.assign(v, payload);
         renderVehicles();
@@ -820,7 +951,7 @@
         var delMeta = delV ? parseReqMeta(delV) : {};
         var res = await client.from("vehicles").delete().eq("id", vDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on vehicles! Enable DELETE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on vehicles!", true);
         if (delMeta.docs && client.storage) {
           var paths = Object.keys(delMeta.docs).map(function (k) { return delMeta.docs[k]; }).filter(Boolean);
           if (paths.length) {
@@ -840,7 +971,7 @@
         };
         var res = await client.from("places").update(pPayload).eq("id", pSave).select();
         if (res.error) return toast("Place save failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on places! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on places!", true);
         var p = state.places.find(function (x) { return String(x.id || x.name) === String(pSave); });
         if (p) Object.assign(p, pPayload);
         return toast("Place updated!");
@@ -850,7 +981,7 @@
       if (pDel && confirm("Place delete karein?")) {
         var res = await client.from("places").delete().eq("id", pDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on places! Enable DELETE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on places!", true);
         state.places = state.places.filter(function (x) { return String(x.id || x.name) !== String(pDel); });
         return renderPlaces();
       }
@@ -864,7 +995,7 @@
         };
         var res = await client.from("packages").update(kPayload).eq("id", kSave).select();
         if (res.error) return toast("Package save failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on packages! Enable UPDATE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on packages!", true);
         var k = state.packages.find(function (x) { return String(x.id) === String(kSave); });
         if (k) Object.assign(k, kPayload);
         return toast("Package updated!");
@@ -874,7 +1005,7 @@
       if (kDel && confirm("Package delete karein?")) {
         var res = await client.from("packages").delete().eq("id", kDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on packages! Enable DELETE policy in Supabase.", true);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on packages!", true);
         state.packages = state.packages.filter(function (x) { return String(x.id) !== String(kDel); });
         return renderPackages();
       }
