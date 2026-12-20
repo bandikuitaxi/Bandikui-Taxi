@@ -2959,7 +2959,7 @@
         if (client && client.storage) {
           var up = await client.storage.from("driver-docs").upload(path, blob, {
             contentType: "image/jpeg",
-            upsert: true
+            upsert: false
           });
           if (up && !up.error) return path;
           if (up && up.error) throw new Error(up.error.message || "Storage upload failed");
@@ -3174,10 +3174,12 @@
           var existing = (checkRes.data || []).find(function (r) {
             return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone;
           });
+          var exMeta = existing ? parseDriverMeta(existing) : null;
+          var needsDocsUpgrade = Boolean(existing && exMeta && !exMeta.docs && exMeta.st !== "approved");
           var savedRow = existing || null;
-          var alreadyExists = Boolean(existing);
+          var alreadyExists = Boolean(existing && !needsDocsUpgrade);
 
-          if (!existing) {
+          if (!existing || needsDocsUpgrade) {
             var ts = Date.now();
             var docOrder = [
               ["dl", "Driving License (1/4)"],
@@ -3210,9 +3212,15 @@
               trips: 0,
               badge: false
             };
-            var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
-            if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
-            savedRow = (insRes.data && insRes.data[0]) || payload;
+            if (needsDocsUpgrade && existing && existing.id) {
+              var updRes = await window.BC_SB.from("vehicles").update(payload).eq("id", existing.id).select();
+              if (updRes.error) throw new Error(updRes.error.message || "Update rejected");
+              savedRow = (updRes.data && updRes.data[0]) || Object.assign({}, existing, payload);
+            } else {
+              var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
+              if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
+              savedRow = (insRes.data && insRes.data[0]) || payload;
+            }
           }
 
           form.style.display = "none";
