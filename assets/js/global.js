@@ -593,8 +593,8 @@
               pickup: pickup,
               destination: drop,
               vehicle_id: 1,
-              driver_name: "Bandikui Taxi Dispatch",
-              driver_phone: DATA.phoneRaw,
+              driver_name: "",
+              driver_phone: "",
               vehicle_model: info.cabObj.shortName,
               passengers: total,
               trip_type: note ? "schedule" : "instant",
@@ -2269,7 +2269,7 @@
                   '<span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:9999px;background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
                 '</div>' +
                 '<div style="font-size:13px;color:#334155;margin-bottom:4px;"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-                '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> ₹" + escapeHtml(fare) : "") + '</div>' +
+                '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> ₹" + escapeHtml(fare) : "") + '</div>' +
                 (drvPhone ? '<div style="margin-top:8px;"><a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:6px 12px;font-size:12px;border-radius:9999px;">Call Driver (+91 ' + escapeHtml(drvPhone) + ')</a></div>' : '') +
               '</div>'
             );
@@ -2371,7 +2371,7 @@
                 '<span class="trk-badge" style="background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
               '</div>' +
               '<div class="trk-row"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-              '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + '</div>' +
+              '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + '</div>' +
               '<div class="trk-row"><b>Trip:</b> ' + escapeHtml(b.trip_type || "-") + ' &bull; ' + escapeHtml(b.ac_preference || b.ac_pref || "AC") + (fare ? ' &bull; <b>' + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">₹' + escapeHtml(fare) + '</strong>' : "") + '</div>' +
               (b.final_fare && st === "confirmed" ? '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;color:#15803d;font-weight:700;">Driver Approved &amp; Final Fare Locked: &#8377;' + escapeHtml(b.final_fare) + '</div>' : '') +
               '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap;">' +

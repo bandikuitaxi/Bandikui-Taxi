@@ -21,8 +21,25 @@
     sbAuthed: false,
     sbAuthErr: "",
     soundOn: true,
-    sessionPins: {}
+    sessionPins: {},
+    autoAssign: false
   };
+
+  function renderAutoAssignBtn() {
+    var btn = document.getElementById("adm-auto-assign-btn");
+    if (!btn) return;
+    if (state.autoAssign) {
+      btn.textContent = "Auto-Assign: ON (Verified+Rides)";
+      btn.style.background = "#16a34a";
+      btn.style.color = "#fff";
+      btn.style.borderColor = "#15803d";
+    } else {
+      btn.textContent = "Auto-Assign: OFF (Manual)";
+      btn.style.background = "#fff";
+      btn.style.color = "#1e293b";
+      btn.style.borderColor = "#cbd5e1";
+    }
+  }
 
   var VERIFIED_TICK_SVG = '<svg style="width:15px;height:15px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
 
@@ -184,12 +201,13 @@
     var btn = document.getElementById("adm-refresh");
     if (btn) btn.style.opacity = "0.6";
     try {
-      var [bRes, vRes, pRes, kRes, rRes] = await Promise.all([
+      var [bRes, vRes, pRes, kRes, rRes, sRes] = await Promise.all([
         client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200),
         client.from("vehicles").select("*").order("id", { ascending: true }),
         client.from("places").select("*").order("name", { ascending: true }),
         client.from("packages").select("*").order("id", { ascending: true }),
-        client.from("reviews").select("*").order("created_at", { ascending: false }).limit(50)
+        client.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
+        client.from("app_settings").select("*").eq("key", "auto_assign")
       ]);
       state.bookings = (bRes && bRes.data) || [];
       state.vehicles = (vRes && vRes.data) || [];
@@ -199,6 +217,10 @@
         state.reviews = rRes.data;
         saveReviews();
       }
+      if (sRes && !sRes.error && Array.isArray(sRes.data) && sRes.data[0] && sRes.data[0].val) {
+        state.autoAssign = sRes.data[0].val.enabled === true;
+      }
+      renderAutoAssignBtn();
       renderStats();
       renderTab();
       toast("Live data synced");
@@ -286,7 +308,15 @@
       return;
     }
 
-    var liveDrivers = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
+    var liveDrivers = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; }).slice().sort(function (a, b) {
+      var aVer = a.badge === true ? 1 : 0;
+      var bVer = b.badge === true ? 1 : 0;
+      if (bVer !== aVer) return bVer - aVer;
+      var aOn = parseReqMeta(a).duty !== "off" ? 1 : 0;
+      var bOn = parseReqMeta(b).duty !== "off" ? 1 : 0;
+      if (bOn !== aOn) return bOn - aOn;
+      return (Number(b.trips) || 0) - (Number(a.trips) || 0);
+    });
 
     list.innerHTML = filtered.map(function (b) {
       var st = String(b.status || "pending").toLowerCase();
@@ -309,8 +339,11 @@
         var nm = d.driver || "Driver";
         var dMeta = parseReqMeta(d);
         var sel = (b.driver_name && b.driver_name === nm) ? " selected" : "";
-        var tag = (d.available !== false ? "Site ON" : "Site OFF") + (dMeta.duty === "on" ? " • App ON" : "");
-        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' (' + tag + ') - ' + esc(d.model || "Cab") + '</option>';
+        var verTag = d.badge === true ? "Verified ✓ • " : "";
+        var ridesTag = (Number(d.trips) || 0) + " Rides • ";
+        var appTag = (dMeta.duty === "off" ? "App OFF" : "App ON") + " • ";
+        var siteTag = d.available !== false ? "Site ON" : "Site OFF";
+        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Cab") + '</option>';
       }).join("");
 
       return (
@@ -322,6 +355,7 @@
                 '<div class="adm-muted">#' + esc(b.id) + (dt ? ' &bull; ' + esc(dt) : '') + (phone ? ' &bull; +91 ' + esc(phone) : '') + '</div>' +
               '</div>' +
               '<span class="adm-badge ' + badgeCls + '">' + esc(st.toUpperCase()) + '</span>' +
+              ((!b.driver_name && !b.driver_phone && st === "pending") ? '<span class="adm-badge adm-b-warn" style="margin-left:4px;background:#fef3c7;color:#b45309;border:1px solid #f59e0b;">NEEDS DISPATCH</span>' : '') +
             '</div>' +
             '<div class="adm-route-box">' +
               '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
@@ -718,6 +752,23 @@
     if (refBtn) refBtn.addEventListener("click", loadAll);
     var sbRefBtn = document.getElementById("adm-sb-refresh");
     if (sbRefBtn) sbRefBtn.addEventListener("click", loadAll);
+    var autoBtn = document.getElementById("adm-auto-assign-btn");
+    if (autoBtn) autoBtn.addEventListener("click", async function () {
+      var nextVal = !state.autoAssign;
+      autoBtn.disabled = true;
+      try {
+        var client = sb();
+        if (!client) return toast("Supabase client ready nahi hai", true);
+        var res = await client.from("app_settings").update({ val: { enabled: nextVal } }).eq("key", "auto_assign").select();
+        if (res.error) return toast("Auto-Assign update failed: " + res.error.message, true);
+        if (!res.data || !res.data.length) return toast("Admin Supabase login required", true);
+        state.autoAssign = nextVal;
+        renderAutoAssignBtn();
+        toast(nextVal ? "Auto-Assign ON (Verified + Highest Rides priority)" : "Auto-Assign OFF (Manual Dispatch mode)");
+      } finally {
+        autoBtn.disabled = false;
+      }
+    });
 
     var soundBtn = document.getElementById("adm-sound-btn");
     function updateSoundBtn() {

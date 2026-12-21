@@ -501,7 +501,9 @@
       state.rides = (bRes.data || []).filter(function (b) {
         var bp = cleanPhone10(b.driver_phone);
         var bn = String(b.driver_name || "").trim().toLowerCase();
-        return (bp && bp === phone10) || (drvNameLower && bn && bn === drvNameLower);
+        var bst = String(b.status || "pending").toLowerCase();
+        if (bp) return bp === phone10;
+        return bst !== "pending" && drvNameLower && bn && bn === drvNameLower;
       });
 
       renderTopDriverHeader();

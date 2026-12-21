@@ -770,21 +770,23 @@
         '</div>';
 
     var phone = elPhone.value.replace(/\D/g, "").slice(-10);
+    var reqDriverNote = v ? (" | Req: " + v.driver) : "";
     state.pendingPayload = {
       customer_name: elName.value.trim().slice(0, 60),
       customer_phone: phone,
       pickup: pickup.slice(0, 120),
       destination: dest.slice(0, 120),
       vehicle_id: v ? v.id : 1,
-      driver_name: v ? v.driver : "Bandikui Taxi Dispatch",
-      driver_phone: DATA.phoneRaw,
+      driver_name: "",
+      driver_phone: "",
       vehicle_model: v ? v.model : cab.shortName,
       passengers: Math.max(1, paxInfo.total),
       trip_type: state.rideMode === "instant" ? "instant" : "schedule",
       ac_preference: usingAc,
-      travel_datetime: scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : ""),
+      travel_datetime: (scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : "") + reqDriverNote).slice(0, 160),
       estimated_fare: estFare,
       status: "pending",
+      _reqDriver: v ? v.driver : "Bandikui Taxi Dispatch",
       _notes: (elNotes ? elNotes.value.trim() : ""),
       _paxText: paxInfo.fullText
     };
@@ -818,7 +820,7 @@
       "Pickup: " + p.pickup,
       "Destination: " + p.destination,
       "Schedule: " + p.travel_datetime,
-      "Driver / Vehicle: " + p.driver_name + " (" + p.vehicle_model + " • " + (p.ac_preference ? "AC" : "Non-AC") + ")",
+      "Driver / Vehicle: " + (p._reqDriver || p.driver_name || "Bandikui Taxi Dispatch") + " (" + p.vehicle_model + " • " + (p.ac_preference ? "AC" : "Non-AC") + ")",
       "Passengers: " + (p._paxText || p.passengers),
       "Estimated Fare: " + (p.estimated_fare ? "Rs." + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")
     ];
@@ -863,6 +865,7 @@
         var dbPayload = Object.assign({}, p);
         delete dbPayload._notes;
         delete dbPayload._paxText;
+        delete dbPayload._reqDriver;
         var ins = await sb.from("bookings").insert([dbPayload]).select();
         if (!ins.error && ins.data && ins.data[0] && ins.data[0].id) {
           refId = "#" + ins.data[0].id;

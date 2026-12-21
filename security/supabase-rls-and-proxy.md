@@ -265,3 +265,106 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.driver_update_profile(text, text, text) TO anon, authenticated;
+
+## 6) Admin-First Dispatch Control & Auto-Assign (`app_settings` + `handle_booking_auto_dispatch`)
+
+Website bookings default to Manual Admin Dispatch (`auto_assign = false`), keeping `driver_name` and `driver_phone` empty until Admin dispatches or enables `Auto-Assign: ON` (which prioritizes `Verified` badge first, then highest `trips` count among approved `App Duty: ON` drivers).
+
+```sql
+CREATE TABLE IF NOT EXISTS public.app_settings (
+  key text PRIMARY KEY,
+  val jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.app_settings (key, val)
+VALUES ('auto_assign', '{"enabled": false}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public can read app settings"
+  ON public.app_settings FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+CREATE POLICY "Admin can insert app settings"
+  ON public.app_settings FOR INSERT
+  TO authenticated
+  WITH CHECK ((auth.jwt() ->> 'email'::text) = 'nkspandit063@gmail.com'::text);
+
+CREATE POLICY "Admin can update app settings"
+  ON public.app_settings FOR UPDATE
+  TO authenticated
+  USING ((auth.jwt() ->> 'email'::text) = 'nkspandit063@gmail.com'::text)
+  WITH CHECK ((auth.jwt() ->> 'email'::text) = 'nkspandit063@gmail.com'::text);
+
+CREATE OR REPLACE FUNCTION public.handle_booking_auto_dispatch()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  v_enabled boolean := false;
+  v_pick record;
+BEGIN
+  IF length(right(regexp_replace(coalesce(NEW.driver_phone, ''), '\D', '', 'g'), 10)) = 10
+     AND right(regexp_replace(coalesce(NEW.driver_phone, ''), '\D', '', 'g'), 10) <> '8094006019' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled
+  FROM public.app_settings
+  WHERE key = 'auto_assign';
+
+  IF NOT coalesce(v_enabled, false) THEN
+    NEW.driver_name := '';
+    NEW.driver_phone := '';
+    RETURN NEW;
+  END IF;
+
+  SELECT
+    id, driver, phone, model,
+    right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) AS clean_ph
+  INTO v_pick
+  FROM public.vehicles
+  WHERE coalesce(langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(langs, '') NOT LIKE 'PENDING%'
+    AND length(right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10)) = 10
+    AND (
+      CASE
+        WHEN coalesce(langs, '') LIKE 'APPROVED:%'
+          THEN coalesce(substring(langs FROM 10)::jsonb->>'duty', 'on') <> 'off'
+        ELSE true
+      END
+    )
+  ORDER BY
+    (badge IS TRUE) DESC,
+    COALESCE(trips, 0) DESC,
+    (available IS TRUE) DESC,
+    COALESCE(rating, 5.0) DESC,
+    id ASC
+  LIMIT 1;
+
+  IF FOUND THEN
+    NEW.driver_name := v_pick.driver;
+    NEW.driver_phone := v_pick.clean_ph;
+    NEW.vehicle_id := v_pick.id;
+    NEW.vehicle_model := v_pick.model;
+  ELSE
+    NEW.driver_name := '';
+    NEW.driver_phone := '';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_booking_auto_dispatch ON public.bookings;
+CREATE TRIGGER trg_booking_auto_dispatch
+  BEFORE INSERT ON public.bookings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_booking_auto_dispatch();
+```
+```
