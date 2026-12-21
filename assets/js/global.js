@@ -3725,7 +3725,7 @@
 
   function applyPublicCeoUi(prof) {
     if (!prof || typeof prof !== "object") return;
-    var name = String(prof.name || "Narendra Sharma").trim();
+    var name = String(prof.name || "Nirmal Sharma").trim();
     var role = String(prof.role || "Founder & CEO").trim();
     var avatar = String(prof.avatar || "");
     var initials = name.split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "NS";

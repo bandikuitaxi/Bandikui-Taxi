@@ -1,6 +1,6 @@
 window.BC_DATA = {
   brand: "Bandikui Taxi",
-  founder: "Narendra Sharma",
+  founder: "Nirmal Sharma",
   domain: "https://bandikuitaxi.github.io/Bandikui-Taxi",
   phoneDisplay: "+91 80940 06019",
   phoneRaw: "8094006019",

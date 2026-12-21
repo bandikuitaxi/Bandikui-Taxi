@@ -239,7 +239,7 @@
       var obj = JSON.parse(localStorage.getItem(CEO_KEY) || "null");
       if (obj && typeof obj === "object") return obj;
     } catch (e) {}
-    return { name: "Narendra Sharma", role: "Founder & CEO", avatar: "" };
+    return { name: "Nirmal Sharma", role: "Founder & CEO", avatar: "" };
   }
   function saveCeoProfile(prof) {
     try { localStorage.setItem(CEO_KEY, JSON.stringify(prof)); } catch (e) {}
@@ -259,7 +259,7 @@
     var sbRl = document.getElementById("adm-sb-ceo-role");
     if (sbRl) sbRl.textContent = prof.role || "Founder & CEO";
     var mNm = document.getElementById("adm-modal-ceo-name");
-    if (mNm) mNm.textContent = prof.name || "Narendra Sharma";
+    if (mNm) mNm.textContent = prof.name || "Nirmal Sharma";
     var mRl = document.getElementById("adm-modal-ceo-role");
     if (mRl) mRl.textContent = (prof.role || "Founder & CEO") + " \u2022 Bandikui Taxi";
     if (!keepInputs) {
@@ -273,7 +273,7 @@
     var client = sb();
     if (!client) return false;
     var clean = {
-      name: String((prof && prof.name) || "Narendra Sharma").trim(),
+      name: String((prof && prof.name) || "Nirmal Sharma").trim(),
       role: String((prof && prof.role) || "Founder & CEO").trim(),
       avatar: String((prof && prof.avatar) || "")
     };
@@ -322,7 +322,7 @@
         var ceoRow = sRes.data.find(function (x) { return x && x.key === "ceo_profile"; });
         if (ceoRow && ceoRow.val) {
           saveCeoProfile({
-            name: ceoRow.val.name || "Narendra Sharma",
+            name: ceoRow.val.name || "Nirmal Sharma",
             role: ceoRow.val.role || "Founder & CEO",
             avatar: ceoRow.val.avatar || ""
           });
@@ -1807,7 +1807,7 @@
       ceoForm.addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var prof = loadCeoProfile();
-        prof.name = (document.getElementById("adm-ceo-name-inp").value || "").trim() || "Narendra Sharma";
+        prof.name = (document.getElementById("adm-ceo-name-inp").value || "").trim() || "Nirmal Sharma";
         prof.role = (document.getElementById("adm-ceo-title-inp").value || "").trim() || "Founder & CEO";
         saveCeoProfile(prof);
         applyCeoUi(false);
