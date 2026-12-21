@@ -7,11 +7,15 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="color-scheme" content="light" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BT Admin" />
   <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />
+  <link rel="manifest" href="../admin-manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=16.0" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=16.1" />
   <meta property="og:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <style>
@@ -553,6 +557,7 @@
             <span class="adm-live-pill"><span class="adm-live-dot"></span>Live <span class="adm-hide-xs">&bull; 18s Sync</span></span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="adm-btn-sm adm-btn-dark" id="adm-install-btn" style="display:none;"><i data-lucide="smartphone" style="width:14px;height:14px;"></i><span>Install App</span></button>
             <button type="button" class="adm-btn-sm" id="adm-refresh"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i><span class="adm-hide-xs">Refresh</span></button>
             <button type="button" class="adm-btn-sm adm-btn-wa" id="adm-csv"><i data-lucide="download" style="width:14px;height:14px;"></i><span>CSV</span></button>
             <button type="button" class="adm-btn-sm adm-btn-del" id="adm-lock"><i data-lucide="log-out" style="width:14px;height:14px;"></i><span class="adm-hide-xs">Logout</span></button>
@@ -740,7 +745,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=11.4"></script>
-  <script src="../assets/js/admin.js?v=16.0"></script>
+  <script src="../assets/js/admin.js?v=16.1"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

@@ -141,16 +141,21 @@
     var btn = document.getElementById("adm-refresh");
     if (btn) btn.style.opacity = "0.6";
     try {
-      var [bRes, vRes, pRes, kRes] = await Promise.all([
+      var [bRes, vRes, pRes, kRes, rRes] = await Promise.all([
         client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200),
         client.from("vehicles").select("*").order("id", { ascending: true }),
         client.from("places").select("*").order("name", { ascending: true }),
-        client.from("packages").select("*").order("id", { ascending: true })
+        client.from("packages").select("*").order("id", { ascending: true }),
+        client.from("reviews").select("*").order("created_at", { ascending: false }).limit(50)
       ]);
       state.bookings = (bRes && bRes.data) || [];
       state.vehicles = (vRes && vRes.data) || [];
       state.places = (pRes && pRes.data) || [];
       state.packages = (kRes && kRes.data) || [];
+      if (rRes && !rRes.error && Array.isArray(rRes.data)) {
+        state.reviews = rRes.data;
+        saveReviews();
+      }
       renderStats();
       renderTab();
       toast("Live data synced");
@@ -712,23 +717,41 @@
       var rSave = t.getAttribute("data-r-save");
       if (rSave !== null) {
         var idx = Number(rSave);
-        if (state.reviews[idx]) {
-          state.reviews[idx].name = document.querySelector('[data-re-name="' + idx + '"]').value.trim();
-          state.reviews[idx].route = document.querySelector('[data-re-route="' + idx + '"]').value.trim();
-          state.reviews[idx].rating = Number(document.querySelector('[data-re-rating="' + idx + '"]').value || 5);
-          state.reviews[idx].comment = document.querySelector('[data-re-comment="' + idx + '"]').value.trim();
+        var revObj = state.reviews[idx];
+        var rClient = sb();
+        if (revObj) {
+          var rPayload = {
+            name: document.querySelector('[data-re-name="' + idx + '"]').value.trim(),
+            route: document.querySelector('[data-re-route="' + idx + '"]').value.trim(),
+            rating: Number(document.querySelector('[data-re-rating="' + idx + '"]').value || 5),
+            comment: document.querySelector('[data-re-comment="' + idx + '"]').value.trim()
+          };
+          if (revObj.id && rClient) {
+            var rUpd = await rClient.from("reviews").update(rPayload).eq("id", revObj.id).select();
+            if (rUpd.error) return toast("Review save failed: " + rUpd.error.message, true);
+            if (!rUpd.data || !rUpd.data.length) return toast("Admin login required to edit live reviews!", true);
+          }
+          Object.assign(revObj, rPayload);
           saveReviews();
-          toast("Review saved!");
+          toast("Review saved & live synced ✓");
         }
         return;
       }
 
       var rDel = t.getAttribute("data-r-del");
       if (rDel !== null && confirm("Review delete karein?")) {
-        state.reviews.splice(Number(rDel), 1);
+        var dIdx = Number(rDel);
+        var dRev = state.reviews[dIdx];
+        var dClient = sb();
+        if (dRev && dRev.id && dClient) {
+          var rD = await dClient.from("reviews").delete().eq("id", dRev.id).select();
+          if (rD.error) return toast("Delete failed: " + rD.error.message, true);
+          if (!rD.data || !rD.data.length) return toast("Admin login required to delete live reviews!", true);
+        }
+        state.reviews.splice(dIdx, 1);
         saveReviews();
         renderReviews();
-        return;
+        return toast("Review deleted from live site");
       }
 
       var client = sb();
@@ -1084,19 +1107,53 @@
 
     var addR = document.getElementById("adm-add-review");
     if (addR) {
-      addR.addEventListener("submit", function (e) {
+      addR.addEventListener("submit", async function (e) {
         e.preventDefault();
-        state.reviews.unshift({
+        var client = sb();
+        var payload = {
           name: document.getElementById("r-name").value.trim(),
           route: document.getElementById("r-route").value.trim(),
           rating: Number(document.getElementById("r-rating").value || 5),
           comment: document.getElementById("r-comment").value.trim()
-        });
+        };
+        if (client) {
+          var rIns = await client.from("reviews").insert([payload]).select();
+          if (rIns.error) return toast("Add review failed: " + rIns.error.message, true);
+          if (!rIns.data || !rIns.data.length) return toast("Admin Supabase Auth login required to add reviews!", true);
+          state.reviews.unshift(rIns.data[0]);
+        } else {
+          state.reviews.unshift(payload);
+        }
         saveReviews();
         addR.reset();
         renderReviews();
-        toast("Review added!");
+        toast("Review published live on site ✓");
       });
+    }
+
+    var deferredAdminPrompt = null;
+    var admInstallBtn = document.getElementById("adm-install-btn");
+    window.addEventListener("beforeinstallprompt", function (ev) {
+      ev.preventDefault();
+      deferredAdminPrompt = ev;
+      if (admInstallBtn) admInstallBtn.style.display = "inline-flex";
+    });
+    if (admInstallBtn) {
+      admInstallBtn.addEventListener("click", async function () {
+        if (!deferredAdminPrompt) {
+          toast("Browser menu se 'Add to Home screen / Install App' tap karein");
+          return;
+        }
+        deferredAdminPrompt.prompt();
+        try { await deferredAdminPrompt.userChoice; } catch (err) {}
+        deferredAdminPrompt = null;
+        admInstallBtn.style.display = "none";
+      });
+    }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).then(function (reg) {
+        if (reg && reg.update) reg.update().catch(function () {});
+      }).catch(function () {});
     }
 
     checkAuth();

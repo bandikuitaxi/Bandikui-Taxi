@@ -1,8 +1,9 @@
-const CACHE_NAME = "bandikuitaxi-v10";
+const CACHE_NAME = "bandikuitaxi-v11";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./admin-manifest.json",
   "./routes-list.json",
   "./assets/css/global.css",
   "./assets/js/data.js",
@@ -24,6 +25,7 @@ const CORE_ASSETS = [
   "./p/destinations.html",
   "./p/support.html",
   "./p/join-driver.html",
+  "./p/admin.html",
   "./p/blog.html",
   "./posts/mehndipur-balaji-cab-guide.html",
   "./posts/abhaneri-bhangarh-day-tour.html",

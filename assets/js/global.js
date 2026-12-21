@@ -1774,6 +1774,24 @@
     }, { passive: true });
 
     buildDots();
+    if (window.BC_SB) {
+      window.BC_SB.from("reviews")
+        .select("id,name,route,rating,comment,created_at")
+        .order("created_at", { ascending: false })
+        .limit(25)
+        .then(function (res) {
+          if (!res || res.error || !Array.isArray(res.data) || !res.data.length) return;
+          track.innerHTML = "";
+          res.data.forEach(function (rev) {
+            if (rev && rev.name && rev.comment) track.appendChild(createReviewSlideEl(rev));
+          });
+          updateReviewSummary();
+          curIdx = 0;
+          buildDots();
+          goTo(0);
+        })
+        .catch(function () {});
+    }
     if (!prefersReducedMotion()) {
       autoTimer = setInterval(function () {
         if (paused || isWriting || document.hidden) return;
@@ -1924,7 +1942,7 @@
       if (revText) revText.focus();
     });
 
-    revForm.addEventListener("submit", function (e) {
+    revForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!verifiedPhone) {
         revStatus.className = "bc-rev-status err";
@@ -1940,6 +1958,11 @@
       }
 
       var newRev = { name: nameVal, route: routeVal, comment: commentVal, rating: selectedStars, phone: verifiedPhone };
+      if (window.BC_SB) {
+        try {
+          await window.BC_SB.from("reviews").insert([newRev]);
+        } catch (err) {}
+      }
       try {
         var list = JSON.parse(localStorage.getItem("bandikuicabs_reviews_v1") || "[]");
         if (!Array.isArray(list)) list = [];
@@ -3212,15 +3235,9 @@
               trips: 0,
               badge: false
             };
-            if (needsDocsUpgrade && existing && existing.id) {
-              var updRes = await window.BC_SB.from("vehicles").update(payload).eq("id", existing.id).select();
-              if (updRes.error) throw new Error(updRes.error.message || "Update rejected");
-              savedRow = (updRes.data && updRes.data[0]) || Object.assign({}, existing, payload);
-            } else {
-              var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
-              if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
-              savedRow = (insRes.data && insRes.data[0]) || payload;
-            }
+            var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
+            if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
+            savedRow = (insRes.data && insRes.data[0]) || payload;
           }
 
           form.style.display = "none";
