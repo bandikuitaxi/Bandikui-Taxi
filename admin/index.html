@@ -903,6 +903,36 @@
     </nav>
   </div>
 
+  <!-- Driver Password / Login Modal -->
+  <div id="adm-pin-modal" class="adm-modal-backdrop">
+    <div class="adm-modal-sheet" style="max-width:440px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+        <strong style="font-size:16px;color:#0f172a;" id="adm-pin-title">Driver App Login &amp; Password</strong>
+        <button type="button" id="adm-pin-close" class="adm-btn-sm adm-btn-del">Close &times;</button>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.6;">
+        <div><b>Driver:</b> <span id="adm-pin-drv-name">-</span></div>
+        <div><b>Login ID (Mobile):</b> <span id="adm-pin-phone" style="font-weight:800;color:#1d4ed8;">-</span></div>
+      </div>
+      <form id="adm-pin-form">
+        <label for="adm-pin-inp" style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:5px;">Driver Password / PIN (min 4 characters)</label>
+        <div style="display:flex;gap:7px;margin-bottom:12px;">
+          <input id="adm-pin-inp" type="text" class="adm-sel" minlength="4" maxlength="16" placeholder="e.g. 4829" style="flex:1;padding:10px 12px;font-size:15px;font-weight:800;background:#fff;" required />
+          <button type="button" id="adm-pin-rand" class="adm-btn-sm">Random</button>
+        </div>
+        <button type="submit" id="adm-pin-save-btn" class="bc-btn bc-btn-volt" style="width:100%;padding:12px;border-radius:9999px;font-weight:800;font-size:14px;">Save Password &amp; Activate &rarr;</button>
+      </form>
+      <div id="adm-pin-result" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:#f0fdf4;border:1px solid #86efac;">
+        <div style="font-size:12.5px;font-weight:800;color:#15803d;margin-bottom:6px;">Password Saved &#10003; Driver ko bhejein:</div>
+        <div id="adm-pin-summary" style="font-size:12.5px;color:#0f172a;line-height:1.55;margin-bottom:10px;background:#fff;padding:9px;border-radius:10px;border:1px solid #bbf7d0;word-break:break-word;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" id="adm-pin-copy" class="adm-btn-sm adm-btn-call">Copy Details</button>
+          <a id="adm-pin-wa" href="#" target="_blank" rel="noopener" class="adm-btn-sm adm-btn-wa">Send on WhatsApp &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Founder & CEO Profile Modal -->
   <div id="adm-ceo-modal" class="adm-modal-backdrop">
     <div class="adm-modal-sheet" style="max-width:460px;">
@@ -998,7 +1028,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=11.4"></script>
-  <script src="../assets/js/admin.js?v=16.5"></script>
+  <script src="../assets/js/admin.js?v=16.6"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

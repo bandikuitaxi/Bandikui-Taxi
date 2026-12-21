@@ -878,33 +878,8 @@
       if (vPin) {
         var pinV = state.vehicles.find(function (x) { return String(x.id) === String(vPin); });
         if (!pinV) return;
-        var suggested = makeRandomPin();
-        var entered = window.prompt("Set Driver Login Password / PIN for " + (pinV.driver || "Driver") + " (min 4 chars):", suggested);
-        if (entered === null) return;
-        var cleanPass = String(entered).trim() || suggested;
-        if (cleanPass.length < 4) return toast("Password kam se kam 4 characters ka rakhein!", true);
-        var pSalt = makeSalt();
-        var pHash = await sha256Hex("bt_drv_pin_v1:" + pSalt + ":" + cleanPass);
-        var pMeta = parseReqMeta(pinV);
-        var newLangs = "APPROVED:" + JSON.stringify({
-          st: "approved",
-          area: pMeta.area || (pMeta.hasMeta ? "" : String(pinV.langs || "")),
-          note: pMeta.note || "",
-          dl_no: pMeta.dl_no || "",
-          duty: pMeta.duty || "on",
-          pin_salt: pSalt,
-          pin_hash: pHash,
-          avatar: pMeta.avatar || undefined,
-          docs: pMeta.docs || undefined
-        });
-        var pRes = await client.from("vehicles").update({ langs: newLangs }).eq("id", vPin).select();
-        if (pRes.error) return toast("Password save failed: " + pRes.error.message, true);
-        if (!pRes.data || !pRes.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
-        pinV.langs = newLangs;
-        var ph10 = cleanPhone10(pinV.phone);
-        if (ph10) saveSessionPin(ph10, cleanPass);
-        renderVehicles();
-        return toast("Driver Password set: " + cleanPass + " (ab 'WA Login' se bhej dein)");
+        if (window._openDriverPinModal) window._openDriverPinModal(pinV, false);
+        return;
       }
 
       var vCopy = t.getAttribute("data-v-copylink");
@@ -1097,6 +1072,9 @@
         var noteEl = document.querySelector('[data-ve-reqnote="' + vReqSave + '"]');
         var newNote = noteEl ? noteEl.value.trim() : (oldMeta.note || "");
         var isApp = newSt === "approved";
+        var genPassReq = (isApp && !oldMeta.pin_hash) ? makeRandomPin() : "";
+        var reqSalt = oldMeta.pin_salt || (genPassReq ? makeSalt() : "");
+        var reqHash = oldMeta.pin_hash || (genPassReq ? await sha256Hex("bt_drv_pin_v1:" + reqSalt + ":" + genPassReq) : "");
         var reqPayload = {
           langs: (isApp ? "APPROVED:" : "REQ:") + JSON.stringify({
             st: newSt,
@@ -1104,8 +1082,8 @@
             note: newNote,
             dl_no: oldMeta.dl_no || "",
             duty: oldMeta.duty || undefined,
-            pin_salt: oldMeta.pin_salt || undefined,
-            pin_hash: oldMeta.pin_hash || undefined,
+            pin_salt: reqSalt || undefined,
+            pin_hash: reqHash || undefined,
             avatar: oldMeta.avatar || undefined,
             docs: oldMeta.docs || undefined
           }),
@@ -1116,10 +1094,15 @@
         if (res.error) return toast("Status update failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         Object.assign(curV, reqPayload);
+        var reqPh10 = cleanPhone10(curV.phone);
+        if (genPassReq && reqPh10) saveSessionPin(reqPh10, genPassReq);
         renderStats();
         renderVehicles();
         if (quickSt && document.getElementById("adm-doc-modal")) {
           document.getElementById("adm-doc-modal").style.display = "none";
+        }
+        if (genPassReq && window._openDriverPinModal) {
+          window._openDriverPinModal(curV, true, genPassReq);
         }
         return toast("Driver request status updated: " + newSt);
       }
@@ -1159,7 +1142,10 @@
         if (document.getElementById("adm-doc-modal")) {
           document.getElementById("adm-doc-modal").style.display = "none";
         }
-        return toast(genPin ? ("Approved ✓ Pass: " + genPin + " ('WA Login' se bhejein)") : "Driver approved & live on site ✓");
+        if (window._openDriverPinModal) {
+          window._openDriverPinModal(curV, true, genPin || (appPh10 ? state.sessionPins[appPh10] : ""));
+        }
+        return toast(genPin ? ("Approved ✓ Pass: " + genPin) : "Driver approved & live on site ✓");
       }
 
       var vTog = t.getAttribute("data-v-toggle");
@@ -1268,16 +1254,20 @@
         e.preventDefault();
         var client = sb();
         if (!client) return;
+        var addPh10 = cleanPhone10(document.getElementById("v-phone") ? document.getElementById("v-phone").value : "");
+        var manPin = makeRandomPin();
+        var manSalt = makeSalt();
+        var manHash = await sha256Hex("bt_drv_pin_v1:" + manSalt + ":" + manPin);
         var payload = {
           driver: document.getElementById("v-driver").value.trim(),
-          phone: (document.getElementById("v-phone") ? document.getElementById("v-phone").value.trim() : "") || "8094006019",
+          phone: addPh10 || "8094006019",
           model: document.getElementById("v-model").value.trim(),
           year: new Date().getFullYear(),
           type: document.getElementById("v-type").value,
           seats: Number(document.getElementById("v-seats").value || 4),
           base_km: 12,
           ac_km: 14,
-          langs: "Hindi",
+          langs: "APPROVED:" + JSON.stringify({ st: "approved", area: "Bandikui", duty: "on", pin_salt: manSalt, pin_hash: manHash }),
           has_ac: document.getElementById("v-ac").checked,
           available: true,
           rating: 5.0,
@@ -1286,11 +1276,14 @@
         };
         var res = await client.from("vehicles").insert([payload]).select();
         if (res.error) return toast("Add driver failed: " + res.error.message, true);
-        if (res.data && res.data[0]) state.vehicles.push(res.data[0]);
+        var createdDrv = (res.data && res.data[0]) || payload;
+        state.vehicles.push(createdDrv);
+        if (addPh10) saveSessionPin(addPh10, manPin);
         addV.reset();
         renderStats();
         renderVehicles();
-        toast("Driver added!");
+        if (window._openDriverPinModal) window._openDriverPinModal(createdDrv, true, manPin);
+        toast("Driver added! Password: " + manPin);
       });
     }
 
@@ -1486,6 +1479,112 @@
         applyCeoUi();
         if (ceoModal) ceoModal.style.display = "none";
         toast("CEO Profile updated ✓");
+      });
+    }
+
+    var pinModal = document.getElementById("adm-pin-modal");
+    var pinClose = document.getElementById("adm-pin-close");
+    var pinForm = document.getElementById("adm-pin-form");
+    var pinInp = document.getElementById("adm-pin-inp");
+    var pinRand = document.getElementById("adm-pin-rand");
+    var pinResBox = document.getElementById("adm-pin-result");
+    var pinSummary = document.getElementById("adm-pin-summary");
+    var pinCopyBtn = document.getElementById("adm-pin-copy");
+    var pinWaBtn = document.getElementById("adm-pin-wa");
+    var activePinDriver = null;
+    var activeShareText = "";
+
+    function showPinReadyCard(v, passPlain) {
+      var ph10 = cleanPhone10(v && v.phone);
+      var appUrl = ph10 ? getDriverAppUrl(ph10) : "";
+      var txt = "Bandikui Taxi BT Driver Login\n" +
+        "Driver: " + ((v && v.driver) || "Partner") + "\n" +
+        "Login ID (Mobile): " + ph10 + "\n" +
+        "Password: " + passPlain + "\n" +
+        "App Link: " + appUrl;
+      activeShareText = txt;
+      if (pinSummary) pinSummary.textContent = "Login ID: " + ph10 + " | Password: " + passPlain + " | App: " + appUrl;
+      if (pinWaBtn && ph10) {
+        pinWaBtn.href = "https://wa.me/91" + ph10 + "?text=" + encodeURIComponent(
+          "Namaste " + ((v && v.driver) || "Driver") + " ji! Aapka Bandikui Taxi Driver App ready hai.\n" +
+          "Login ID (Mobile): " + ph10 + "\n" +
+          "Password: " + passPlain + "\n" +
+          "BT Driver App: " + appUrl
+        );
+      }
+      if (pinResBox) pinResBox.style.display = "block";
+    }
+
+    window._openDriverPinModal = function (v, alreadySaved, knownPass) {
+      if (!pinModal || !v) return;
+      activePinDriver = v;
+      var ph10 = cleanPhone10(v.phone);
+      var dn = document.getElementById("adm-pin-drv-name");
+      var dp = document.getElementById("adm-pin-phone");
+      if (dn) dn.textContent = v.driver || "Driver";
+      if (dp) dp.textContent = ph10 ? ("+91 " + ph10) : "-";
+      var defPass = knownPass || (ph10 ? state.sessionPins[ph10] : "") || makeRandomPin();
+      if (pinInp) pinInp.value = defPass;
+      if (alreadySaved && knownPass) {
+        showPinReadyCard(v, knownPass);
+      } else if (pinResBox) {
+        pinResBox.style.display = "none";
+      }
+      pinModal.style.display = "flex";
+    };
+
+    if (pinClose && pinModal) {
+      pinClose.addEventListener("click", function () { pinModal.style.display = "none"; });
+      pinModal.addEventListener("click", function (ev) { if (ev.target === pinModal) pinModal.style.display = "none"; });
+    }
+    if (pinRand && pinInp) {
+      pinRand.addEventListener("click", function () { pinInp.value = makeRandomPin(); });
+    }
+    if (pinCopyBtn) {
+      pinCopyBtn.addEventListener("click", function () {
+        if (!activeShareText) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(activeShareText).then(function () { toast("Login ID & Password copied ✓"); });
+        }
+      });
+    }
+    if (pinForm) {
+      pinForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        if (!activePinDriver) return;
+        var client = sb();
+        if (!client) return;
+        var cleanPass = String(pinInp ? pinInp.value : "").trim();
+        if (cleanPass.length < 4) return toast("Password kam se kam 4 characters ka rakhein!", true);
+        var btn = document.getElementById("adm-pin-save-btn");
+        if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+        try {
+          var pSalt = makeSalt();
+          var pHash = await sha256Hex("bt_drv_pin_v1:" + pSalt + ":" + cleanPass);
+          var pMeta = parseReqMeta(activePinDriver);
+          var newLangs = "APPROVED:" + JSON.stringify({
+            st: "approved",
+            area: pMeta.area || (pMeta.hasMeta ? "" : String(activePinDriver.langs || "")),
+            note: pMeta.note || "",
+            dl_no: pMeta.dl_no || "",
+            duty: pMeta.duty || "on",
+            pin_salt: pSalt,
+            pin_hash: pHash,
+            avatar: pMeta.avatar || undefined,
+            docs: pMeta.docs || undefined
+          });
+          var pRes = await client.from("vehicles").update({ langs: newLangs }).eq("id", activePinDriver.id).select();
+          if (pRes.error) return toast("Password save failed: " + pRes.error.message, true);
+          if (!pRes.data || !pRes.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
+          activePinDriver.langs = newLangs;
+          var ph10 = cleanPhone10(activePinDriver.phone);
+          if (ph10) saveSessionPin(ph10, cleanPass);
+          renderVehicles();
+          showPinReadyCard(activePinDriver, cleanPass);
+          toast("Driver Password set: " + cleanPass + " ✓");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Save Password & Activate \u2192"; }
+        }
       });
     }
 
