@@ -195,3 +195,73 @@ $$;
 GRANT EXECUTE ON FUNCTION public.driver_set_duty(text, text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.driver_update_ride(bigint, text, text, numeric) TO anon, authenticated;
 ```
+
+CREATE OR REPLACE FUNCTION public.driver_update_profile(
+  p_phone text,
+  p_new_phone text DEFAULT NULL,
+  p_avatar text DEFAULT NULL
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_clean text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10);
+  v_new text := right(regexp_replace(coalesce(p_new_phone, ''), '\D', '', 'g'), 10);
+  v_row record;
+  v_json jsonb;
+BEGIN
+  IF length(v_clean) <> 10 THEN RETURN 'invalid_phone'; END IF;
+
+  SELECT id, langs, phone INTO v_row
+  FROM public.vehicles
+  WHERE right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) = v_clean
+    AND coalesce(langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(langs, '') NOT LIKE 'PENDING%'
+  ORDER BY id DESC
+  LIMIT 1;
+
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+
+  IF length(coalesce(p_new_phone, '')) > 0 THEN
+    IF length(v_new) <> 10 OR v_new !~ '^[6-9][0-9]{9}$' THEN
+      RETURN 'invalid_new_phone';
+    END IF;
+    IF v_new <> v_clean AND EXISTS (
+      SELECT 1 FROM public.vehicles
+      WHERE id <> v_row.id
+        AND right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) = v_new
+    ) THEN
+      RETURN 'duplicate_phone';
+    END IF;
+  ELSE
+    v_new := v_clean;
+  END IF;
+
+  IF coalesce(v_row.langs, '') LIKE 'APPROVED:%' THEN
+    v_json := substring(v_row.langs FROM 10)::jsonb;
+  ELSE
+    v_json := jsonb_build_object('st', 'approved', 'area', coalesce(v_row.langs, ''));
+  END IF;
+
+  IF coalesce(p_avatar, '') <> '' THEN
+    v_json := v_json || jsonb_build_object('avatar', p_avatar);
+  END IF;
+
+  UPDATE public.vehicles
+  SET phone = v_new,
+      langs = 'APPROVED:' || v_json::text
+  WHERE id = v_row.id;
+
+  IF v_new <> v_clean THEN
+    UPDATE public.bookings
+    SET driver_phone = v_new
+    WHERE right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean;
+  END IF;
+
+  RETURN 'ok';
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.driver_update_profile(text, text, text) TO anon, authenticated;

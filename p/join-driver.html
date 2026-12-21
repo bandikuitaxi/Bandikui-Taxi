@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=16.4" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=16.5" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -134,7 +134,20 @@
 
         <!-- Section 2: Driver & Car Information -->
         <div class="jd-sec">
-          <div class="jd-sec-title"><span class="jd-step-num">2</span> Driver &amp; Vehicle Details</div>
+          <div class="jd-sec-title"><span class="jd-step-num">2</span> Driver Selfie &amp; Details</div>
+          <label class="jd-selfie-bar" for="jd-file-selfie">
+            <input type="file" id="jd-file-selfie" accept="image/*" capture="user" class="jd-file-inp" data-doc-key="selfie" />
+            <div class="jd-selfie-avatar" id="jd-prev-selfie">
+              <i data-lucide="camera" style="width:22px;height:22px;color:#64748b;"></i>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13.5px;color:#0f172a;">Driver Live Selfie *</strong>
+                <span id="jd-badge-selfie" class="jd-doc-badge">Tap Camera</span>
+              </div>
+              <div style="font-size:12px;color:#64748b;margin-top:2px;">Apne chehre ki saaf selfie lein (ye aapke Driver Profile me dikhegi)</div>
+            </div>
+          </label>
           <div class="bc-grid-2" style="gap:12px;">
             <div class="bc-form-group" style="margin-bottom:0;">
               <label for="jd-name">Driver Full Name *</label>
@@ -281,6 +294,6 @@
 <script defer src="../assets/js/data.js?v=10.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=16.4"></script>
+<script defer src="../assets/js/global.js?v=16.5"></script>
 </body>
 </html>

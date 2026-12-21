@@ -4087,6 +4087,42 @@ main.bc-pjax-in {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.jd-selfie-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border: 1.5px dashed #94a3b8;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.jd-selfie-bar.is-ready {
+  border-style: solid;
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+.jd-selfie-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.jd-selfie-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .jd-sub-slot {
   display: flex;
   flex-direction: column;

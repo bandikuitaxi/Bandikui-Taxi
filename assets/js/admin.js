@@ -59,14 +59,15 @@
           duty: obj.duty || "",
           pin_salt: obj.pin_salt || "",
           pin_hash: obj.pin_hash || "",
+          avatar: obj.avatar || "",
           docs: obj.docs || null
         };
       } catch (e) {}
     }
     if (raw.indexOf("PENDING") === 0) {
-      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
+      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", avatar: "", docs: null };
     }
-    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
+    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", avatar: "", docs: null };
   }
 
   function cleanPhone10(p) {
@@ -415,20 +416,27 @@
       var passPill = !isReq
         ? (hasPass ? '<span class="adm-badge adm-b-ok">Pass Set &#10003;</span>' : '<span class="adm-badge adm-b-err">No Password</span>')
         : '';
+      var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+      var avHtml = meta.avatar
+        ? '<div class="adm-drv-av"><img src="' + esc(meta.avatar) + '" alt="' + esc(v.driver || "Driver") + '" /></div>'
+        : '<div class="adm-drv-av">' + esc(initials) + '</div>';
       return (
         '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
           '<div>' +
             '<div class="adm-card-top">' +
-              '<div>' +
-                '<strong style="font-size:15.5px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong> ' +
-                (isReq
-                  ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
-                  : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
-                (dutyPill ? ' ' + dutyPill : '') +
-                (passPill ? ' ' + passPill : '') +
-                '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
-                ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
-                (knownPin ? '<div style="margin-top:5px;display:inline-block;padding:4px 9px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:11.5px;font-weight:800;color:#854d0e;">Login ID: ' + esc(phoneClean) + ' &bull; Pass: ' + esc(knownPin) + '</div>' : '') +
+              '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">' +
+                avHtml +
+                '<div style="min-width:0;">' +
+                  '<strong style="font-size:15.5px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong> ' +
+                  (isReq
+                    ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
+                    : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
+                  (dutyPill ? ' ' + dutyPill : '') +
+                  (passPill ? ' ' + passPill : '') +
+                  '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
+                  ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
+                  (knownPin ? '<div style="margin-top:5px;display:inline-block;padding:4px 9px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:11.5px;font-weight:800;color:#854d0e;">Login ID: ' + esc(phoneClean) + ' &bull; Pass: ' + esc(knownPin) + '</div>' : '') +
+                '</div>' +
               '</div>' +
               '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
                 (isReq
@@ -448,12 +456,13 @@
             (meta.docs
               ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;align-items:center;">' +
                   '<strong style="font-size:11.5px;color:#1e3a8a;">KYC:</strong>' +
+                  (meta.docs.selfie ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="selfie">Selfie</button>' : '') +
                   (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">DL</button>' : '') +
                   (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">RC</button>' : '') +
                   (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">Aadhaar F</button>' : '') +
                   (meta.docs.aadhaar_back ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar_back">Aadhaar B</button>' : '') +
                   (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">Car</button>' : '') +
-                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All ' + ["dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length + '</button>' +
+                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All ' + ["selfie", "dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length + '</button>' +
                 '</div>'
               : '') +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;align-items:center;">' +
@@ -885,6 +894,7 @@
           duty: pMeta.duty || "on",
           pin_salt: pSalt,
           pin_hash: pHash,
+          avatar: pMeta.avatar || undefined,
           docs: pMeta.docs || undefined
         });
         var pRes = await client.from("vehicles").update({ langs: newLangs }).eq("id", vPin).select();
@@ -1028,10 +1038,10 @@
         var subEl = document.getElementById("adm-doc-sub");
         if (!modal || !bodyEl) return;
 
-        var labels = { dl: "Driving License (DL)", rc: "Vehicle RC", aadhaar: "Aadhaar Card (Front)", aadhaar_back: "Aadhaar Card (Back)", car: "Vehicle Photo" };
+        var labels = { selfie: "Driver Live Selfie", dl: "Driving License (DL)", rc: "Vehicle RC", aadhaar: "Aadhaar Card (Front)", aadhaar_back: "Aadhaar Card (Back)", car: "Vehicle Photo" };
         var keys = vViewDoc
           ? [t.getAttribute("data-doc-type")]
-          : ["dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(docMeta.docs[k]); });
+          : ["selfie", "dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(docMeta.docs[k]); });
         if (titleEl) titleEl.textContent = (docV.driver || "Driver") + " — KYC Documents";
         if (subEl) subEl.textContent = (docV.model || "") + (docMeta.dl_no ? " • DL: " + docMeta.dl_no : "");
         bodyEl.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#64748b;font-weight:700;">Generating secure 5-min Signed URL(s)...</div>';
@@ -1096,6 +1106,7 @@
             duty: oldMeta.duty || undefined,
             pin_salt: oldMeta.pin_salt || undefined,
             pin_hash: oldMeta.pin_hash || undefined,
+            avatar: oldMeta.avatar || undefined,
             docs: oldMeta.docs || undefined
           }),
           available: isApp,
@@ -1131,6 +1142,7 @@
             duty: oldMeta.duty || "on",
             pin_salt: appSalt || undefined,
             pin_hash: appHash || undefined,
+            avatar: oldMeta.avatar || undefined,
             docs: oldMeta.docs || undefined
           }),
           available: true,
@@ -1370,6 +1382,111 @@
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
         if (reg && reg.update) reg.update().catch(function () {});
       }).catch(function () {});
+    }
+
+    var CEO_KEY = "bt_ceo_profile_v1";
+    function loadCeoProfile() {
+      try {
+        var obj = JSON.parse(localStorage.getItem(CEO_KEY) || "null");
+        if (obj && typeof obj === "object") return obj;
+      } catch (e) {}
+      return { name: "Narendra Sharma", role: "Founder & CEO", avatar: "" };
+    }
+    function saveCeoProfile(prof) {
+      try { localStorage.setItem(CEO_KEY, JSON.stringify(prof)); } catch (e) {}
+    }
+    function applyCeoUi() {
+      var prof = loadCeoProfile();
+      var initials = String(prof.name || "CEO").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "CEO";
+      ["adm-top-avatar", "adm-sb-avatar", "adm-modal-avatar"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = prof.avatar ? ('<img src="' + esc(prof.avatar) + '" alt="CEO" />') : esc(initials);
+      });
+      var topNm = document.getElementById("adm-top-ceo-name");
+      if (topNm) topNm.textContent = (prof.name || "CEO").split(" ")[0];
+      var sbNm = document.getElementById("adm-sb-ceo-name");
+      if (sbNm) sbNm.textContent = prof.name || "Bandikui Taxi";
+      var sbRl = document.getElementById("adm-sb-ceo-role");
+      if (sbRl) sbRl.textContent = prof.role || "Founder & CEO";
+      var mNm = document.getElementById("adm-modal-ceo-name");
+      if (mNm) mNm.textContent = prof.name || "Narendra Sharma";
+      var mRl = document.getElementById("adm-modal-ceo-role");
+      if (mRl) mRl.textContent = (prof.role || "Founder & CEO") + " \u2022 Bandikui Taxi";
+      var inpN = document.getElementById("adm-ceo-name-inp");
+      if (inpN) inpN.value = prof.name || "";
+      var inpR = document.getElementById("adm-ceo-title-inp");
+      if (inpR) inpR.value = prof.role || "";
+    }
+    applyCeoUi();
+
+    var ceoModal = document.getElementById("adm-ceo-modal");
+    var ceoClose = document.getElementById("adm-ceo-close");
+    function openCeoModal() {
+      applyCeoUi();
+      var liveFleet = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
+      var verFleet = liveFleet.filter(function (v) { return v.badge === true || /verified|true/i.test(String(v.badge || "")); });
+      var ceoRev = 0;
+      state.bookings.forEach(function (b) {
+        if (String(b.status || "").toLowerCase() === "completed") {
+          ceoRev += Number(b.final_fare || b.fare || b.estimated_fare || 0) || 0;
+        }
+      });
+      var sf = document.getElementById("ceo-stat-fleet");
+      var sv = document.getElementById("ceo-stat-ver");
+      var sr = document.getElementById("ceo-stat-rev");
+      if (sf) sf.textContent = String(liveFleet.length);
+      if (sv) sv.textContent = String(verFleet.length);
+      if (sr) sr.textContent = "\u20B9" + ceoRev.toLocaleString("en-IN");
+      if (ceoModal) ceoModal.style.display = "flex";
+    }
+    var ceoTrig1 = document.getElementById("adm-ceo-trigger");
+    var ceoTrig2 = document.getElementById("adm-sb-ceo-card");
+    if (ceoTrig1) ceoTrig1.addEventListener("click", openCeoModal);
+    if (ceoTrig2) ceoTrig2.addEventListener("click", openCeoModal);
+    if (ceoClose && ceoModal) {
+      ceoClose.addEventListener("click", function () { ceoModal.style.display = "none"; });
+      ceoModal.addEventListener("click", function (ev) { if (ev.target === ceoModal) ceoModal.style.display = "none"; });
+    }
+    var ceoFile = document.getElementById("adm-ceo-file");
+    if (ceoFile) {
+      ceoFile.addEventListener("change", function () {
+        var f = ceoFile.files && ceoFile.files[0];
+        if (!f) return;
+        var objU = URL.createObjectURL(f);
+        var im = new Image();
+        im.onload = function () {
+          try {
+            var s = 180;
+            var cv = document.createElement("canvas");
+            cv.width = s; cv.height = s;
+            var cx = cv.getContext("2d");
+            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+            var ms = Math.min(w, h);
+            cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
+            URL.revokeObjectURL(objU);
+            var prof = loadCeoProfile();
+            prof.avatar = cv.toDataURL("image/jpeg", 0.78);
+            saveCeoProfile(prof);
+            applyCeoUi();
+            toast("CEO Profile Photo updated ✓");
+          } catch (err) { URL.revokeObjectURL(objU); }
+        };
+        im.src = objU;
+      });
+    }
+    var ceoForm = document.getElementById("adm-ceo-form");
+    if (ceoForm) {
+      ceoForm.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var prof = loadCeoProfile();
+        prof.name = (document.getElementById("adm-ceo-name-inp").value || "").trim() || "Narendra Sharma";
+        prof.role = (document.getElementById("adm-ceo-title-inp").value || "").trim() || "Founder & CEO";
+        saveCeoProfile(prof);
+        applyCeoUi();
+        if (ceoModal) ceoModal.style.display = "none";
+        toast("CEO Profile updated ✓");
+      });
     }
 
     checkAuth();

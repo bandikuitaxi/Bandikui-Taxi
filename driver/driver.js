@@ -82,14 +82,38 @@
           duty: obj.duty || "",
           pin_salt: obj.pin_salt || "",
           pin_hash: obj.pin_hash || "",
+          avatar: obj.avatar || "",
           docs: obj.docs || null
         };
       } catch (e) {}
     }
     if (raw.indexOf("PENDING") === 0) {
-      return { isReq: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
+      return { isReq: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", avatar: "", docs: null };
     }
-    return { isReq: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
+    return { isReq: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", avatar: "", docs: null };
+  }
+
+  function avatarStorageKey(phone10) {
+    return "bt_drv_av_" + phone10;
+  }
+
+  function getActiveAvatar() {
+    if (state.meta && state.meta.avatar) return state.meta.avatar;
+    try { return localStorage.getItem(avatarStorageKey(state.phone)) || ""; } catch (e) { return ""; }
+  }
+
+  function renderTopDriverHeader() {
+    var v = state.driver;
+    if (!v) return;
+    var av = getActiveAvatar();
+    var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+    var topAv = document.getElementById("drv-top-avatar");
+    if (topAv) topAv.innerHTML = av ? ('<img src="' + esc(av) + '" alt="Driver" />') : esc(initials);
+    var headEl = document.getElementById("drv-head-name");
+    if (headEl) headEl.textContent = v.driver || "BT Driver";
+    var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+    var verEl = document.getElementById("drv-head-ver");
+    if (verEl) verEl.style.display = isVer ? "inline-flex" : "none";
   }
 
   function dutyStorageKey(phone10) {
@@ -243,6 +267,7 @@
     var m = state.meta || parseDriverMeta(v);
     var docs = m.docs || {};
     var kycItems = [
+      ["selfie", "Driver Selfie"],
       ["dl", "Driving License"],
       ["rc", "Vehicle RC"],
       ["aadhaar", "Aadhaar Front"],
@@ -250,16 +275,51 @@
       ["car", "Vehicle Photo"]
     ];
     var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+    var av = getActiveAvatar();
+    var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+    var reqWaMsg = encodeURIComponent(
+      "Namaste Bandikui Taxi Owner Team! Main " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ") bol raha hoon.\n" +
+      "Mujhe apne BT Driver Profile par Verified Partner Badge ✓ chahiye. Kripya verification activate kar dein."
+    );
+    var buyWaMsg = encodeURIComponent(
+      "Namaste Bandikui Taxi CEO Team! Main " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ") apna Verified Partner Badge ✓ Fast-Track / Buy Plan lena chahta hoon. Kripya charges aur steps batayein."
+    );
+
     el.innerHTML =
       '<div class="drv-card">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-          '<div>' +
-            '<div style="font-size:12px;font-weight:700;color:#64748b;">Driver Partner #DRV-' + esc(v.id) + '</div>' +
-            '<h3 style="margin:2px 0 0;font-size:20px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
+        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+          '<div class="drv-av" id="drv-prof-avatar" style="width:62px;height:62px;font-size:20px;border-width:2.5px;">' +
+            (av ? ('<img src="' + esc(av) + '" alt="' + esc(v.driver || "Driver") + '" />') : esc(initials)) +
+          '</div>' +
+          '<div style="flex:1;min-width:170px;">' +
+            '<div style="font-size:11.5px;font-weight:700;color:#64748b;">Partner #DRV-' + esc(v.id) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
+              '<h3 style="margin:0;font-size:19px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
+              (isVer ? '<span class="drv-ver-tick" title="Verified Partner">&#10003;</span>' : '') +
+            '</div>' +
             '<div style="font-size:13px;color:#475569;margin-top:2px;">+91 ' + esc(state.phone) + '</div>' +
           '</div>' +
-          (isVer ? '<span class="drv-badge drv-b-ok">Verified Partner &#10003;</span>' : '<span class="drv-badge drv-b-warn">Approved</span>') +
+          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;">' +
+            '<input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />' +
+            '<span>Change Photo</span>' +
+          '</label>' +
         '</div>' +
+        (isVer
+          ? '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#15803d;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;">' +
+              '<span class="drv-ver-tick" style="width:18px;height:18px;font-size:10px;">&#10003;</span>' +
+              '<span>Verified Partner Badge Active &#10003; &mdash; Customers ko aapke profile par Blue Verified Tick dikhta hai.</span>' +
+            '</div>'
+          : '<div class="drv-badge-upsell">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                '<strong style="font-size:13.5px;color:#0f172a;">Verified Partner Badge Abhi Inactive Hai</strong>' +
+                '<span class="drv-badge drv-b-warn">Unverified</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:9px;">Blue Verified Tick pane ke liye Owner Team ko request bhejein ya Fast-Track Badge plan lein:</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">' +
+                '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#ffffff;color:#1d4ed8;border-color:#93c5fd;">Request Badge</a>' +
+                '<a href="https://wa.me/' + OWNER_WA + '?text=' + buyWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#2563eb;color:#ffffff;border-color:#1d4ed8;">Buy Fast-Track &#9733;</a>' +
+              '</div>' +
+            '</div>') +
         '<div class="drv-route-box" style="margin-top:12px;">' +
           '<div><b>Vehicle:</b> ' + esc(v.model || "-") + ' (' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
           (m.dl_no ? '<div><b>DL No:</b> ' + esc(m.dl_no) + '</div>' : '') +
@@ -267,7 +327,14 @@
           '<div><b>Completed Trips:</b> ' + esc(v.trips || 0) + ' &bull; <b>Rating:</b> ' + esc(v.rating || 5.0) + ' &#9733;</div>' +
         '</div>' +
         (m.note ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(m.note) + '</div>' : '') +
-        '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:12px;">KYC Documents Status</div>' +
+        '<form id="drv-phone-edit-form" style="margin-top:12px;padding:11px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+          '<label for="drv-new-phone" style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Change Registered Mobile Number</label>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+            '<input id="drv-new-phone" class="drv-input" type="tel" maxlength="13" value="' + esc(state.phone) + '" placeholder="New 10-digit number" style="flex:1;min-width:160px;padding:9px 11px;font-size:13.5px;" required />' +
+            '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#0f172a;color:#fff;border-color:#0f172a;">Update No.</button>' +
+          '</div>' +
+        '</form>' +
+        '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:14px;">KYC Documents Status</div>' +
         '<div class="drv-kyc-grid">' +
           kycItems.map(function (it) {
             var ok = Boolean(docs[it[0]]);
@@ -275,6 +342,84 @@
           }).join("") +
         '</div>' +
       '</div>';
+
+    var avInp = document.getElementById("drv-avatar-file");
+    if (avInp) {
+      avInp.addEventListener("change", function () {
+        var f = avInp.files && avInp.files[0];
+        if (!f) return;
+        var objU = URL.createObjectURL(f);
+        var im = new Image();
+        im.onload = async function () {
+          try {
+            var s = 150;
+            var cv = document.createElement("canvas");
+            cv.width = s; cv.height = s;
+            var cx = cv.getContext("2d");
+            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+            var ms = Math.min(w, h);
+            cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
+            URL.revokeObjectURL(objU);
+            var dataUrl = cv.toDataURL("image/jpeg", 0.68);
+            if (!state.meta) state.meta = {};
+            state.meta.avatar = dataUrl;
+            try { localStorage.setItem(avatarStorageKey(state.phone), dataUrl); } catch (e) {}
+            renderTopDriverHeader();
+            renderProfile();
+            var client = sb();
+            if (client && typeof client.rpc === "function") {
+              var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl });
+              if (res && !res.error && res.data === "ok") {
+                return toast("Profile photo updated & synced ✓");
+              }
+            }
+            toast("Profile photo updated ✓");
+          } catch (err) { URL.revokeObjectURL(objU); }
+        };
+        im.src = objU;
+      });
+    }
+
+    var phForm = document.getElementById("drv-phone-edit-form");
+    if (phForm) {
+      phForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var nextPh = cleanPhone10(document.getElementById("drv-new-phone").value);
+        if (!/^[6-9]\d{9}$/.test(nextPh)) return toast("Sahi 10-digit mobile number daalein!", true);
+        if (nextPh === state.phone) return toast("Naya number purane number se alag hona chahiye.", true);
+        var client = sb();
+        if (!client || typeof client.rpc !== "function") {
+          return toast("Server update unavailable — Owner Team ko batayein.", true);
+        }
+        var btn = document.getElementById("drv-save-phone-btn");
+        if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+        try {
+          var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: nextPh, p_avatar: null });
+          if (res && res.error) throw new Error(res.error.message || "Update failed");
+          if (res && res.data === "duplicate_phone") {
+            toast("Ye mobile number kisi aur driver ke paas pehle se registered hai!", true);
+            return;
+          }
+          if (!res || res.data !== "ok") {
+            toast("Number update karne ke liye SQL setup run karein ya Owner Team se contact karein.", true);
+            return;
+          }
+          try {
+            var oldAv = localStorage.getItem(avatarStorageKey(state.phone));
+            if (oldAv) localStorage.setItem(avatarStorageKey(nextPh), oldAv);
+            localStorage.setItem(STORAGE_AUTH, JSON.stringify({ phone: nextPh, sig: state.sig }));
+          } catch (e) {}
+          state.phone = nextPh;
+          if (state.driver) state.driver.phone = nextPh;
+          await authenticateAndSync(nextPh, "", state.sig, true);
+          toast("Mobile number updated: +91 " + nextPh + " ✓");
+        } catch (err) {
+          toast("Error: " + (err.message || "failed"), true);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "Update No."; }
+        }
+      });
+    }
   }
 
   function renderTab() {
@@ -357,8 +502,7 @@
         return (bp && bp === phone10) || (drvNameLower && bn && bn === drvNameLower);
       });
 
-      var headEl = document.getElementById("drv-head-name");
-      if (headEl) headEl.textContent = match.driver || "BT Driver";
+      renderTopDriverHeader();
       var carSub = document.getElementById("drv-car-sub");
       if (carSub) carSub.textContent = (match.model || "Cab") + " • +91 " + phone10;
       var waEl = document.getElementById("drv-owner-wa");
