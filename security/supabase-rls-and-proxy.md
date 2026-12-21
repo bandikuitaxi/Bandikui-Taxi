@@ -81,3 +81,83 @@ If you do not want `*.supabase.co` visible in browser requests or GitHub source:
 1. Deploy a free **Cloudflare Worker** (e.g., `https://api.bandikuicabs.com/book`) storing `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as encrypted Cloudflare Secrets.
 2. Add rate limiting, CORS (`Access-Control-Allow-Origin: https://bandikuitaxi.github.io`), and input validation inside the Worker.
 3. Point the static site's `fetch()` calls to your Worker endpoint instead of calling `supabase.co` directly.
+
+
+## 5. Secure RPCs for Separate BT Driver App (`driver_set_duty` & `driver_update_ride`)
+Run this once in **Supabase SQL Editor** so approved drivers can toggle their **App Duty (`on`/`off`)** without modifying website `available` visibility, and mark assigned rides completed:
+
+```sql
+CREATE OR REPLACE FUNCTION public.driver_set_duty(p_phone text, p_duty text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_clean text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10);
+  v_duty text := CASE WHEN lower(coalesce(p_duty, '')) = 'off' THEN 'off' ELSE 'on' END;
+  v_row record;
+  v_json jsonb;
+BEGIN
+  IF length(v_clean) <> 10 THEN RETURN false; END IF;
+  SELECT id, langs INTO v_row
+  FROM public.vehicles
+  WHERE right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) = v_clean
+    AND coalesce(langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(langs, '') NOT LIKE 'PENDING%'
+  ORDER BY id DESC
+  LIMIT 1;
+
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  IF coalesce(v_row.langs, '') LIKE 'APPROVED:%' THEN
+    v_json := substring(v_row.langs FROM 10)::jsonb || jsonb_build_object('duty', v_duty);
+  ELSE
+    v_json := jsonb_build_object('st', 'approved', 'area', coalesce(v_row.langs, ''), 'duty', v_duty);
+  END IF;
+
+  UPDATE public.vehicles
+  SET langs = 'APPROVED:' || v_json::text
+  WHERE id = v_row.id;
+
+  RETURN true;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.driver_update_ride(p_booking_id bigint, p_phone text, p_status text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_clean text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10);
+  v_driver text;
+BEGIN
+  IF length(v_clean) <> 10 OR lower(coalesce(p_status, '')) <> 'completed' THEN
+    RETURN false;
+  END IF;
+
+  SELECT driver INTO v_driver
+  FROM public.vehicles
+  WHERE right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) = v_clean
+    AND coalesce(langs, '') NOT LIKE 'REQ:%'
+  ORDER BY id DESC
+  LIMIT 1;
+
+  UPDATE public.bookings
+  SET status = 'completed'
+  WHERE id = p_booking_id
+    AND status = 'confirmed'
+    AND (
+      right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean
+      OR (v_driver IS NOT NULL AND lower(trim(coalesce(driver_name, ''))) = lower(trim(v_driver)))
+    );
+
+  RETURN FOUND;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.driver_set_duty(text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.driver_update_ride(bigint, text, text) TO anon, authenticated;
+```

@@ -2054,6 +2054,7 @@
   function isPjaxShellUrl(url) {
     if (!url || url.origin !== window.location.origin) return false;
     var p = (url.pathname || "").toLowerCase();
+    if (/\/(admin|driver)(?:\/|$)/i.test(p)) return false;
     if (/\/p\/(book-cab|admin|delete-account)(?:\.html)?$/i.test(p)) return false;
     return p === "/" || p.endsWith("/index.html") || p.endsWith("/bandikui-taxi/") || p.endsWith("/bandikuicabs/") ||
       /\/(p|routes|posts)\/[^/]+\.html$/i.test(p);
@@ -3106,6 +3107,13 @@
             '</div>' +
             (meta.note
               ? '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;color:#0f172a;margin-bottom:12px;"><strong>Owner Team Message:</strong> ' + escapeHtml(meta.note) + '</div>'
+              : '') +
+            (st === "approved"
+              ? '<div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;">' +
+                  '<div style="font-size:14px;font-weight:800;margin-bottom:4px;">BT Driver App Ready Hai &#10003;</div>' +
+                  '<div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:10px;">Apni assigned rides, profile aur Duty On/Off control karne ke liye apna alag BT Driver App open &amp; install karein:</div>' +
+                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-volt" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open &amp; Install BT Driver App &rarr;</a>' +
+                '</div>'
               : '') +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
               '<button type="button" class="bc-btn bc-btn-outline" data-jd-refresh="' + escapeHtml(phone10) + '" style="padding:9px 14px;font-size:12.5px;border-radius:9999px;">Refresh Live Status</button>' +

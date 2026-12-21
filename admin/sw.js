@@ -1,0 +1,49 @@
+const ADMIN_CACHE = "bt-admin-v1";
+const ADMIN_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "../assets/js/supabase-client.js",
+  "../assets/js/admin.js",
+  "../assets/img/logo.svg",
+  "../assets/img/icon-192.png"
+];
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(ADMIN_CACHE).then((cache) => cache.addAll(ADMIN_ASSETS).catch(() => {}))
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((k) => k.indexOf("bt-admin-") === 0 && k !== ADMIN_CACHE)
+          .map((k) => caches.delete(k))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.indexOf("/admin/") === -1 && reqUrl.pathname.indexOf("/assets/") === -1) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(ADMIN_CACHE).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
+  );
+});

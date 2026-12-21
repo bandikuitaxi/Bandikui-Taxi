@@ -125,6 +125,24 @@
     return {
       from: function (table) {
         return new Builder(table);
+      },
+      rpc: function (fnName, params) {
+        var url = SUPABASE_URL + "/rest/v1/rpc/" + encodeURIComponent(fnName);
+        return fetch(url, {
+          method: "POST",
+          headers: Object.assign({}, baseHeaders),
+          body: JSON.stringify(params || {})
+        }).then(function (resp) {
+          return resp.text().then(function (txt) {
+            var parsed = null;
+            try { parsed = txt ? JSON.parse(txt) : null; } catch (e) {}
+            return resp.ok
+              ? { data: parsed, error: null }
+              : { data: null, error: parsed || { message: "HTTP " + resp.status } };
+          });
+        }).catch(function (err) {
+          return { data: null, error: { message: (err && err.message) || "Network error" } };
+        });
       }
     };
   }

@@ -1,9 +1,8 @@
-const CACHE_NAME = "bandikuitaxi-v12";
+const CACHE_NAME = "bandikuitaxi-v13";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./admin-manifest.json",
   "./routes-list.json",
   "./assets/css/global.css",
   "./assets/js/data.js",
@@ -25,7 +24,6 @@ const CORE_ASSETS = [
   "./p/destinations.html",
   "./p/support.html",
   "./p/join-driver.html",
-  "./p/admin.html",
   "./p/blog.html",
   "./posts/mehndipur-balaji-cab-guide.html",
   "./posts/abhaneri-bhangarh-day-tour.html",
@@ -63,6 +61,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.indexOf("/admin") !== -1 || reqUrl.pathname.indexOf("/driver") !== -1) return;
 
   // Cache-first with background refresh for local images (no artificial error response)
   if (reqUrl.pathname.indexOf("/assets/img/") !== -1) {

@@ -19,8 +19,13 @@
     statusFilter: "all",
     vFilter: "all",
     sbAuthed: false,
-    sbAuthErr: ""
+    sbAuthErr: "",
+    soundOn: true
   };
+
+  try {
+    state.soundOn = localStorage.getItem("bt_adm_sound") !== "0";
+  } catch (e) {}
 
   function parseReqMeta(v) {
     var raw = String((v && v.langs) || "");
@@ -34,14 +39,27 @@
           area: obj.area || "",
           note: obj.note || "",
           dl_no: obj.dl_no || "",
+          duty: obj.duty || "",
           docs: obj.docs || null
         };
       } catch (e) {}
     }
     if (raw.indexOf("PENDING") === 0) {
-      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", docs: null };
+      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", docs: null };
     }
-    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", docs: null };
+    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", docs: null };
+  }
+
+  function cleanPhone10(p) {
+    return String(p || "").replace(/\D/g, "").slice(-10);
+  }
+
+  function getDriverAppUrl(phone10) {
+    try {
+      return new URL("../driver/?phone=" + encodeURIComponent(phone10), window.location.href).href;
+    } catch (e) {
+      return "https://bandikuitaxi.github.io/Bandikui-Taxi/driver/?phone=" + encodeURIComponent(phone10);
+    }
   }
 
   function updateAuthPill() {
@@ -234,7 +252,7 @@
       var st = String(b.status || "pending").toLowerCase();
       if (state.statusFilter !== "all" && st !== state.statusFilter) return false;
       if (!q) return true;
-      var hay = [b.id, b.customer_name, b.customer_phone, b.pickup, b.destination, b.driver_name, b.vehicle_name].join(" ").toLowerCase();
+      var hay = [b.id, b.customer_name, b.customer_phone, b.pickup, b.destination, b.driver_name, b.vehicle_model, b.vehicle_name].join(" ").toLowerCase();
       return hay.indexOf(q) !== -1;
     });
 
@@ -248,19 +266,26 @@
     list.innerHTML = filtered.map(function (b) {
       var st = String(b.status || "pending").toLowerCase();
       var badgeCls = st === "completed" ? "adm-b-ok" : st === "confirmed" ? "adm-b-info" : st === "cancelled" ? "adm-b-err" : "adm-b-warn";
-      var phone = String(b.customer_phone || "").replace(/\D/g, "").slice(-10);
+      var phone = cleanPhone10(b.customer_phone);
       var fare = b.final_fare || b.fare || b.estimated_fare || "";
       var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var vById = b.vehicle_id ? state.vehicles.find(function (x) { return String(x.id) === String(b.vehicle_id); }) : null;
+      var vByDrv = b.driver_name ? liveDrivers.find(function (x) { return x.driver === b.driver_name; }) : null;
+      var cabLabel = b.vehicle_model || b.vehicle_name || (vById && vById.model) || (vByDrv && vByDrv.model) || (b.vehicle_id ? "Cab #" + b.vehicle_id : "-");
+      var acLabel = b.ac_preference || b.ac_pref || "AC";
+      var drvPhone = cleanPhone10(b.driver_phone || (vByDrv && vByDrv.phone) || "");
       var waConfirmText = encodeURIComponent(
         "Namaste " + (b.customer_name || "Guest") + ", Bandikui Taxi Booking #" + b.id + " (" + (b.pickup || "Bandikui") + " -> " + (b.destination || "") + ") " +
         (st === "confirmed" ? "CONFIRM ho chuki hai!" : "ka update:") +
-        (b.driver_name ? " Driver: " + b.driver_name + "." : "") +
+        (b.driver_name ? " Driver: " + b.driver_name + (drvPhone ? " (+91 " + drvPhone + ")" : "") + "." : "") +
         (fare ? " Fare: Rs." + fare + "." : "")
       );
       var drvOpts = '<option value="">Assign Driver...</option>' + liveDrivers.map(function (d) {
         var nm = d.driver || "Driver";
+        var dMeta = parseReqMeta(d);
         var sel = (b.driver_name && b.driver_name === nm) ? " selected" : "";
-        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + (d.available ? " (Online)" : "") + ' - ' + esc(d.model || "Cab") + '</option>';
+        var tag = (d.available !== false ? "Site ON" : "Site OFF") + (dMeta.duty === "on" ? " • App ON" : "");
+        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' (' + tag + ') - ' + esc(d.model || "Cab") + '</option>';
       }).join("");
 
       return (
@@ -276,16 +301,17 @@
             '<div class="adm-route-box">' +
               '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
               '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
+              (b.travel_datetime ? '<div style="font-size:12px;color:#475569;"><b>Date/Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
             '</div>' +
             '<div class="adm-meta">' +
-              '<span><b>Cab:</b> ' + esc(b.vehicle_name || b.vehicle_id || "-") + '</span>' +
-              '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(b.ac_pref || "AC") + '</span>' +
+              '<span><b>Cab:</b> ' + esc(cabLabel) + '</span>' +
+              '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(acLabel) + (b.passengers ? ' &bull; ' + esc(b.passengers) + ' Pax' : '') + '</span>' +
               (b.driver_name ? '<span><b>Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
             '</div>' +
           '</div>' +
           '<div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
-              '<select class="adm-sel" style="flex:1;min-width:140px;" data-b-assign="' + esc(b.id) + '">' + drvOpts + '</select>' +
+            '<div class="adm-assign-row">' +
+              '<select class="adm-sel" data-b-assign="' + esc(b.id) + '">' + drvOpts + '</select>' +
               '<select class="adm-sel" data-b-status="' + esc(b.id) + '">' +
                 '<option value="pending"' + (st === "pending" ? " selected" : "") + '>Pending</option>' +
                 '<option value="confirmed"' + (st === "confirmed" ? " selected" : "") + '>Confirmed</option>' +
@@ -294,15 +320,21 @@
               '</select>' +
             '</div>' +
             '<div class="adm-actions">' +
-              (st === "pending" ? '<button type="button" class="adm-btn-sm adm-btn-call" data-b-quick="' + esc(b.id) + '" data-b-next="confirmed">Confirm &#10003;</button>' : '') +
-              (st === "confirmed" ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-b-quick="' + esc(b.id) + '" data-b-next="completed">Complete &#10003;</button>' : '') +
-              '<div class="adm-fare-edit">' +
-                '<input type="number" class="adm-inp-sm" data-b-fare-inp="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Fare \u20B9" />' +
-                '<button type="button" class="adm-btn-sm adm-btn-save" data-b-fare-save="' + esc(b.id) + '">Save \u20B9</button>' +
+              '<div class="adm-act-primary">' +
+                (st === "pending" ? '<button type="button" class="adm-btn-sm adm-btn-call" data-b-quick="' + esc(b.id) + '" data-b-next="confirmed">Confirm &#10003;</button>' : '') +
+                (st === "confirmed" ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-b-quick="' + esc(b.id) + '" data-b-next="completed">Complete &#10003;</button>' : '') +
+                '<div class="adm-fare-pill">' +
+                  '<span>&#8377;</span>' +
+                  '<input type="number" data-b-fare-inp="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Fare" />' +
+                  '<button type="button" class="adm-btn-sm adm-btn-save" data-b-fare-save="' + esc(b.id) + '">Save</button>' +
+                '</div>' +
               '</div>' +
-              (phone ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phone) + '">Call</a>' : '') +
-              (phone ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phone) + '?text=' + waConfirmText + '" target="_blank" rel="noopener">WA</a>' : '') +
-              '<button type="button" class="adm-btn-sm adm-btn-del" data-b-del="' + esc(b.id) + '">Del</button>' +
+              '<div class="adm-act-utils">' +
+                (phone ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phone) + '">Call</a>' : '') +
+                (phone ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phone) + '?text=' + waConfirmText + '" target="_blank" rel="noopener">WA</a>' : '') +
+                (drvPhone ? '<a class="adm-btn-sm" href="tel:+91' + esc(drvPhone) + '">Call Driver</a>' : '') +
+                '<button type="button" class="adm-btn-sm adm-btn-del" style="margin-left:auto;" data-b-del="' + esc(b.id) + '">Del</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -346,8 +378,16 @@
         rejected: "Rejected"
       }[meta.st] || "Pending Review";
       var isVerified = v.badge === true || /verified|true/i.test(String(v.badge || ""));
-      var phoneClean = String(v.phone || "").replace(/\D/g, "").slice(-10);
-      var waMsg = encodeURIComponent("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.");
+      var phoneClean = cleanPhone10(v.phone);
+      var drvAppUrl = phoneClean ? getDriverAppUrl(phoneClean) : "";
+      var waMsg = encodeURIComponent(
+        isReq
+          ? ("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.")
+          : ("Namaste " + (v.driver || "Driver") + " ji! Aapka Bandikui Taxi Driver Account APPROVE ho gaya hai. Apne assigned rides, profile aur On/Off duty status dekhne ke liye apna BT Driver App open & install karein: " + drvAppUrl)
+      );
+      var dutyPill = meta.duty === "on"
+        ? '<span class="adm-badge adm-b-ok">App Duty: ON</span>'
+        : (meta.duty === "off" ? '<span class="adm-badge adm-b-warn">App Duty: OFF</span>' : '');
       return (
         '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
           '<div>' +
@@ -357,7 +397,8 @@
                 (isReq
                   ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
                   : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
-                '<div class="adm-muted" style="margin-top:2px;">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
+                (dutyPill ? ' ' + dutyPill : '') +
+                '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
                 ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
               '</div>' +
               '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
@@ -367,10 +408,11 @@
                       (isVerified ? "Unverify" : "Verify ✓") +
                     '</button>' +
                     '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
-                      (avail ? "Online" : "Offline") +
+                      (avail ? "Site: Online" : "Site: Offline") +
                     '</button>') +
                 (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
-                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">WA</a>' : '') +
+                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">' + (isReq ? 'WA' : 'WA App Link') + '</a>' : '') +
+                (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy App Link</button>' : '') +
               '</div>' +
             '</div>' +
             (meta.docs
@@ -504,7 +546,7 @@
 
   function exportCsv() {
     if (!state.bookings.length) return toast("Export karne ke liye bookings nahi hain", true);
-    var cols = ["id", "created_at", "customer_name", "customer_phone", "pickup", "destination", "trip_type", "vehicle_name", "driver_name", "fare", "final_fare", "status"];
+    var cols = ["id", "created_at", "customer_name", "customer_phone", "pickup", "destination", "trip_type", "vehicle_model", "driver_name", "driver_phone", "estimated_fare", "final_fare", "status"];
     var lines = [cols.join(",")];
     state.bookings.forEach(function (b) {
       lines.push(cols.map(function (c) {
@@ -519,6 +561,7 @@
   }
 
   function playAlertBeep() {
+    if (!state.soundOn) return;
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -626,6 +669,84 @@
 
     var refBtn = document.getElementById("adm-refresh");
     if (refBtn) refBtn.addEventListener("click", loadAll);
+    var sbRefBtn = document.getElementById("adm-sb-refresh");
+    if (sbRefBtn) sbRefBtn.addEventListener("click", loadAll);
+
+    var soundBtn = document.getElementById("adm-sound-btn");
+    function updateSoundBtn() {
+      if (!soundBtn) return;
+      soundBtn.innerHTML = state.soundOn
+        ? '<i data-lucide="volume-2" style="width:14px;height:14px;"></i>'
+        : '<i data-lucide="volume-x" style="width:14px;height:14px;"></i>';
+      soundBtn.style.opacity = state.soundOn ? "1" : "0.55";
+      if (window.lucide) lucide.createIcons();
+    }
+    updateSoundBtn();
+    if (soundBtn) {
+      soundBtn.addEventListener("click", function () {
+        state.soundOn = !state.soundOn;
+        try { localStorage.setItem("bt_adm_sound", state.soundOn ? "1" : "0"); } catch (err) {}
+        updateSoundBtn();
+        toast(state.soundOn ? "New booking alert sound ON" : "Alert sound MUTED");
+      });
+    }
+
+    var newBModal = document.getElementById("adm-newb-modal");
+    var newBClose = document.getElementById("adm-newb-close");
+    function openNewBookModal() {
+      if (!newBModal) return;
+      var drvSel = document.getElementById("nb-driver");
+      if (drvSel) {
+        var liveD = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
+        drvSel.innerHTML = '<option value="">Assign Driver (Optional)</option>' + liveD.map(function (d) {
+          return '<option value="' + esc(d.driver || "") + '">' + esc(d.driver || "Driver") + ' - ' + esc(d.model || "Cab") + '</option>';
+        }).join("");
+      }
+      newBModal.style.display = "flex";
+    }
+    var newBOpen1 = document.getElementById("adm-new-book-open");
+    var newBOpen2 = document.getElementById("adm-sb-newb");
+    if (newBOpen1) newBOpen1.addEventListener("click", openNewBookModal);
+    if (newBOpen2) newBOpen2.addEventListener("click", openNewBookModal);
+    if (newBClose && newBModal) {
+      newBClose.addEventListener("click", function () { newBModal.style.display = "none"; });
+      newBModal.addEventListener("click", function (ev) { if (ev.target === newBModal) newBModal.style.display = "none"; });
+    }
+    var newBForm = document.getElementById("adm-newb-form");
+    if (newBForm) {
+      newBForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var client = sb();
+        if (!client) return;
+        var dName = (document.getElementById("nb-driver").value || "").trim();
+        var dObj = dName ? state.vehicles.find(function (x) { return x.driver === dName; }) : null;
+        var fareNum = Number(document.getElementById("nb-fare").value || 0);
+        var payload = {
+          customer_name: document.getElementById("nb-name").value.trim(),
+          customer_phone: cleanPhone10(document.getElementById("nb-phone").value) || document.getElementById("nb-phone").value.trim(),
+          pickup: document.getElementById("nb-pickup").value.trim(),
+          destination: document.getElementById("nb-drop").value.trim(),
+          trip_type: document.getElementById("nb-trip").value,
+          ac_preference: "AC",
+          driver_name: dName || "",
+          driver_phone: dObj ? cleanPhone10(dObj.phone) : "",
+          vehicle_id: dObj ? dObj.id : null,
+          vehicle_model: dObj ? (dObj.model || "") : "",
+          estimated_fare: fareNum || null,
+          final_fare: fareNum || null,
+          status: document.getElementById("nb-status").value || "confirmed"
+        };
+        var res = await client.from("bookings").insert([payload]).select();
+        if (res.error) return toast("Booking save failed: " + res.error.message, true);
+        if (res.data && res.data[0]) state.bookings.unshift(res.data[0]);
+        newBForm.reset();
+        document.getElementById("nb-pickup").value = "Bandikui Junction";
+        if (newBModal) newBModal.style.display = "none";
+        renderStats();
+        renderBookings();
+        toast("Phone booking added & assigned ✓");
+      });
+    }
 
     var csvBtn = document.getElementById("adm-csv");
     if (csvBtn) csvBtn.addEventListener("click", exportCsv);
@@ -692,12 +813,17 @@
       var assignBid = target.getAttribute("data-b-assign");
       if (assignBid) {
         var dName = target.value;
-        var aPayload = dName ? { driver_name: dName } : { driver_name: "" };
+        var dObj = dName ? state.vehicles.find(function (x) { return x.driver === dName; }) : null;
+        var dPhone = dObj ? cleanPhone10(dObj.phone) : "";
+        var aPayload = dName
+          ? { driver_name: dName, driver_phone: dPhone, vehicle_id: dObj ? dObj.id : undefined, vehicle_model: dObj ? (dObj.model || "") : undefined }
+          : { driver_name: "", driver_phone: "" };
+        Object.keys(aPayload).forEach(function (k) { if (aPayload[k] === undefined) delete aPayload[k]; });
         var res2 = await client.from("bookings").update(aPayload).eq("id", assignBid).select();
         if (res2.error) return toast("Assign failed: " + res2.error.message, true);
         if (!res2.data || !res2.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
         var bItem = state.bookings.find(function (x) { return String(x.id) === String(assignBid); });
-        if (bItem) bItem.driver_name = dName;
+        if (bItem) Object.assign(bItem, aPayload);
         renderBookings();
         return toast(dName ? ("Driver assigned: " + dName) : "Driver unassigned");
       }
@@ -706,8 +832,22 @@
     document.addEventListener("click", async function (e) {
       var rawTarget = e.target;
       if (!rawTarget || !rawTarget.closest) return;
-      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
+
+      var vCopy = t.getAttribute("data-v-copylink");
+      if (vCopy) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(vCopy).then(function () {
+            toast("Driver App link copied ✓");
+          }).catch(function () {
+            window.prompt("Copy Driver App Link:", vCopy);
+          });
+        } else {
+          window.prompt("Copy Driver App Link:", vCopy);
+        }
+        return;
+      }
 
       var bChip = t.getAttribute("data-b-chip");
       if (bChip) {
@@ -891,6 +1031,7 @@
             area: oldMeta.area || "",
             note: newNote,
             dl_no: oldMeta.dl_no || "",
+            duty: oldMeta.duty || undefined,
             docs: oldMeta.docs || undefined
           }),
           available: isApp,
@@ -920,6 +1061,7 @@
             area: oldMeta.area || "",
             note: appNote,
             dl_no: oldMeta.dl_no || "",
+            duty: oldMeta.duty || "on",
             docs: oldMeta.docs || undefined
           }),
           available: true,
@@ -1154,7 +1296,7 @@
       });
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("../sw.js", { updateViaCache: "none" }).then(function (reg) {
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
         if (reg && reg.update) reg.update().catch(function () {});
       }).catch(function () {});
     }

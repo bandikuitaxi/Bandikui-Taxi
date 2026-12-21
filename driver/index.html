@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BT Driver — Bandikui Taxi Partner</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="color-scheme" content="light" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BT Driver" />
+  <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --drv-bg: #f4f6fb;
+      --drv-surface: #ffffff;
+      --drv-ink: #0f172a;
+      --drv-muted: #64748b;
+      --drv-line: #e2e8f0;
+      --drv-volt: #facc15;
+      --drv-green: #16a34a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--drv-bg);
+      color: var(--drv-ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow-x: hidden;
+    }
+    @keyframes drvFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes drvPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.45); } 50% { box-shadow: 0 0 0 6px rgba(34,197,94,0); } }
+
+    .drv-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at top right, #dcfce7 0%, #f1f5f9 55%);
+    }
+    .drv-gate-card {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border: 1px solid var(--drv-line);
+      border-top: 4px solid var(--drv-volt);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.1);
+      animation: drvFade 0.25s ease both;
+    }
+    .drv-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fde047, #eab308);
+      color: #0f172a;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .drv-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      outline: none;
+    }
+    .drv-input:focus { border-color: #eab308; background: #fff; box-shadow: 0 0 0 3px rgba(250,204,21,0.22); }
+    .drv-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 9999px;
+      padding: 11px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.14s ease;
+    }
+    .drv-btn:active { transform: scale(0.96); }
+    .drv-btn-volt { background: #facc15; color: #0f172a; border-color: #eab308; }
+    .drv-btn-wa { background: #f0fdf4; color: #15803d; border-color: #86efac; }
+    .drv-btn-call { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+    .drv-btn-dark { background: #0f172a; color: #ffffff; }
+    .drv-btn-sm { padding: 7px 11px; border-radius: 11px; font-size: 12px; font-weight: 700; border: 1px solid var(--drv-line); background: #f8fafc; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+
+    /* Topbar */
+    .drv-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--drv-line);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .drv-top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .drv-top-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; white-space: nowrap; }
+    .drv-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .drv-wrap { max-width: 720px; width: 100%; margin: 0 auto; padding: 14px 12px 92px; }
+
+    /* Duty Hero Card */
+    .drv-duty-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .drv-duty-btn {
+      border: 0;
+      border-radius: 9999px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.16s ease;
+    }
+    .drv-duty-btn:active { transform: scale(0.95); }
+    .drv-duty-btn.is-on { background: #22c55e; color: #052e16; }
+    .drv-duty-btn.is-off { background: #334155; color: #e2e8f0; }
+    .drv-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .drv-duty-btn.is-on .drv-dot { background: #052e16; animation: drvPulse 2s infinite; }
+
+    /* Stats Strip */
+    .drv-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .drv-stat {
+      background: #ffffff;
+      border: 1px solid var(--drv-line);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .drv-stat span { display: block; font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--drv-muted); letter-spacing: 0.3px; }
+    .drv-stat strong { display: block; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+
+    /* Chips */
+    .drv-chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+    .drv-chips::-webkit-scrollbar { display: none; }
+    .drv-chip {
+      flex-shrink: 0;
+      white-space: nowrap;
+      border: 1px solid var(--drv-line);
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .drv-chip.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+
+    /* Cards */
+    .drv-card {
+      background: #ffffff;
+      border: 1px solid var(--drv-line);
+      border-radius: 18px;
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+      animation: drvFade 0.2s ease both;
+    }
+    .drv-badge { font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px; }
+    .drv-b-warn { background: #fef9c3; color: #92400e; border: 1px solid #fde047; }
+    .drv-b-info { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .drv-b-ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .drv-b-err { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+
+    .drv-route-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #1e293b;
+    }
+    .drv-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+    .drv-empty { text-align: center; padding: 30px 18px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 18px; color: var(--drv-muted); font-size: 13.5px; font-weight: 600; }
+
+    /* KYC Checklist */
+    .drv-kyc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .drv-kyc-item {
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drv-kyc-item.miss { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+
+    /* Bottom Nav */
+    .drv-bnav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--drv-line);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .drv-bnav-btn {
+      position: relative;
+      border: 0;
+      background: transparent;
+      border-radius: 12px;
+      padding: 6px 4px;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .drv-bnav-btn.active { background: #fef9c3; color: #0f172a; font-weight: 800; }
+    .drv-bnav-badge {
+      position: absolute;
+      top: 2px;
+      right: 22%;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 9999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .drv-bnav-badge.show { display: flex; }
+
+    #drv-toast {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 999;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: none;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <div id="drv-gate" class="drv-gate">
+    <form class="drv-gate-card" id="drv-login-form">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
+        <div class="drv-ico">BT</div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:700;color:#0f172a;">BT Driver App</div>
+      </div>
+      <p style="font-size:13px;color:#64748b;margin:0 0 18px;text-align:center;line-height:1.5;">Apne registered 10-digit mobile number se sign in karein aur assigned rides, duty status aur profile dekhein.</p>
+      <label for="drv-phone-inp" style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Registered Driver Mobile Number</label>
+      <input id="drv-phone-inp" class="drv-input" type="tel" maxlength="13" placeholder="e.g. 9876543210" required />
+      <div id="drv-gate-msg" style="display:none;margin-top:12px;padding:11px 13px;border-radius:12px;font-size:12.5px;font-weight:700;line-height:1.5;"></div>
+      <button type="submit" id="drv-login-btn" class="drv-btn drv-btn-volt" style="width:100%;margin-top:16px;padding:13px;font-size:15px;">Open Driver Panel &rarr;</button>
+      <button type="button" id="drv-gate-install" class="drv-btn drv-btn-dark" style="display:none;width:100%;margin-top:9px;padding:11px;font-size:13.5px;">Install BT Driver App</button>
+    </form>
+  </div>
+
+  <div id="drv-app" style="display:none;">
+    <header class="drv-topbar">
+      <div class="drv-top-left">
+        <div class="drv-ico" style="width:31px;height:31px;font-size:12px;border-radius:9px;">BT</div>
+        <div>
+          <div class="drv-top-title" id="drv-head-name">BT Driver</div>
+        </div>
+      </div>
+      <div class="drv-top-right">
+        <button type="button" id="drv-install-btn" class="drv-btn-sm" style="display:none;background:#0f172a;color:#fff;border-color:#0f172a;"><i data-lucide="smartphone" style="width:14px;height:14px;"></i><span>Install</span></button>
+        <button type="button" id="drv-refresh-btn" class="drv-btn-sm" title="Refresh"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i></button>
+        <button type="button" id="drv-logout-btn" class="drv-btn-sm" style="background:#fef2f2;color:#b91c1c;border-color:#fca5a5;" title="Switch Number"><i data-lucide="log-out" style="width:14px;height:14px;"></i></button>
+      </div>
+    </header>
+
+    <main class="drv-wrap">
+      <section class="drv-duty-card">
+        <div style="min-width:0;">
+          <div style="font-size:11.5px;font-weight:700;color:#94a3b8;" id="drv-car-sub">Bandikui Taxi Partner</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;margin-top:2px;" id="drv-duty-title">On Duty &amp; Ready</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:2px;" id="drv-duty-sub">Tap toggle to update your live availability</div>
+        </div>
+        <button type="button" id="drv-duty-toggle" class="drv-duty-btn is-on">
+          <span class="drv-dot"></span>
+          <span id="drv-duty-btn-txt">ON DUTY</span>
+        </button>
+      </section>
+
+      <section class="drv-stats">
+        <div class="drv-stat"><span>Active</span><strong id="ds-active">0</strong></div>
+        <div class="drv-stat"><span>Done</span><strong id="ds-done">0</strong></div>
+        <div class="drv-stat"><span>Total</span><strong id="ds-total">0</strong></div>
+        <div class="drv-stat"><span>Earnings</span><strong id="ds-earn">&#8377;0</strong></div>
+      </section>
+
+      <section id="dpane-rides">
+        <div class="drv-chips" id="drv-ride-chips">
+          <button type="button" class="drv-chip active" data-r-filter="active">Active Rides</button>
+          <button type="button" class="drv-chip" data-r-filter="completed">Completed</button>
+          <button type="button" class="drv-chip" data-r-filter="all">All Rides</button>
+        </div>
+        <div id="drv-rides-list"></div>
+      </section>
+
+      <section id="dpane-profile" style="display:none;">
+        <div id="drv-profile-card"></div>
+      </section>
+
+      <section id="dpane-support" style="display:none;">
+        <div class="drv-card">
+          <h3 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:17px;">Bandikui Taxi Dispatch Support</h3>
+          <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55;">Nayi bookings, fare confirmation ya document update ke liye sidhe Owner Team se baat karein.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:9px;">
+            <a href="tel:+918094006019" class="drv-btn drv-btn-call" style="flex:1;min-width:150px;"><i data-lucide="phone" style="width:15px;height:15px;"></i><span>Call Owner Team</span></a>
+            <a id="drv-owner-wa" href="https://wa.me/918094006019" target="_blank" rel="noopener" class="drv-btn drv-btn-wa" style="flex:1;min-width:150px;"><i data-lucide="message-circle" style="width:15px;height:15px;"></i><span>WhatsApp Desk</span></a>
+          </div>
+        </div>
+        <div class="drv-card">
+          <h3 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:16px;">Install BT Driver App</h3>
+          <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.55;">Is app ko apne phone ki Home Screen par install karein taaki 1-tap me bookings aur duty status open ho sake.</p>
+          <button type="button" id="drv-support-install" class="drv-btn drv-btn-dark" style="width:100%;"><i data-lucide="smartphone" style="width:15px;height:15px;"></i><span>Install App on Home Screen</span></button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="drv-bnav" aria-label="Driver navigation">
+      <button type="button" class="drv-bnav-btn active" data-drv-tab="rides">
+        <i data-lucide="navigation" style="width:18px;height:18px;"></i>
+        <span>My Rides</span>
+        <span class="drv-bnav-badge" id="drv-tab-badge">0</span>
+      </button>
+      <button type="button" class="drv-bnav-btn" data-drv-tab="profile">
+        <i data-lucide="id-card" style="width:18px;height:18px;"></i>
+        <span>Profile &amp; KYC</span>
+      </button>
+      <button type="button" class="drv-bnav-btn" data-drv-tab="support">
+        <i data-lucide="headphones" style="width:18px;height:18px;"></i>
+        <span>Support</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="drv-toast"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/supabase-client.js?v=11.4"></script>
+  <script src="./driver.js?v=1.0"></script>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>
