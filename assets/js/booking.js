@@ -980,11 +980,11 @@
         if (!res.error && res.data && res.data.length) {
           elTrackResults.innerHTML = res.data.map(function (x) {
             var st = String(x.status || "pending").toLowerCase();
-            var isLocked = (st === "confirmed" || st === "completed") && Number(x.final_fare) > 0;
-            var statusLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
-            var statusColor = st === "completed" || isLocked ? "#16a34a" : (st === "confirmed" ? "#2563eb" : (st === "cancelled" ? "#e11d48" : "#d97706"));
-            var drvPhone = String(x.driver_phone || "").replace(/\D/g, "").slice(-10);
             var curDrv = String(x.driver_name || "").trim();
+            var isLocked = (st === "confirmed" || st === "completed") && Number(x.final_fare) > 0;
+            var statusLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : (st === "pending" && curDrv ? "DRIVER ALLOTTED" : st.toUpperCase());
+            var statusColor = st === "completed" || isLocked ? "#16a34a" : (st === "confirmed" ? "#2563eb" : (st === "cancelled" ? "#e11d48" : (curDrv ? "#0284c7" : "#d97706")));
+            var drvPhone = String(x.driver_phone || "").replace(/\D/g, "").slice(-10);
             var reqDrv = String(x.requested_driver || "").trim();
             if (!reqDrv && x.travel_datetime && x.travel_datetime.indexOf("| Req:") !== -1) {
               reqDrv = String(x.travel_datetime.split("| Req:")[1] || "").trim();

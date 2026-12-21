@@ -2258,12 +2258,12 @@
             }
             trackResults.innerHTML = rows.map(function (b) {
             var st = String(b.status || "pending").toLowerCase();
+            var curDrv = String(b.driver_name || "").trim();
             var isLocked = (st === "confirmed" || st === "completed") && Number(b.final_fare) > 0;
-            var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
-            var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
+            var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : (st === "pending" && curDrv ? "DRIVER ALLOTTED" : st.toUpperCase());
+            var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : (curDrv ? "#e0f2fe;color:#0369a1" : "#fef9c3;color:#a16207");
             var fare = b.final_fare || b.fare || b.estimated_fare || "";
             var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
-            var curDrv = String(b.driver_name || "").trim();
             var reqDrv = String(b.requested_driver || "").trim();
             if (!reqDrv && b.travel_datetime && b.travel_datetime.indexOf("| Req:") !== -1) {
               reqDrv = String(b.travel_datetime.split("| Req:")[1] || "").trim();
@@ -2371,13 +2371,13 @@
         var liveHeader = hasActive ? '<div class="trk-live-pill"><span class="trk-live-dot"></span>Live &bull; Auto-updating every 15s</div>' : '';
         out.innerHTML = liveHeader + rows.map(function (b) {
           var st = String(b.status || "pending").toLowerCase();
+          var curDrv = String(b.driver_name || "").trim();
           var isLocked = (st === "confirmed" || st === "completed") && Number(b.final_fare) > 0;
-          var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
-          var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
+          var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : (st === "pending" && curDrv ? "DRIVER ALLOTTED" : st.toUpperCase());
+          var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : (curDrv ? "#e0f2fe;color:#0369a1" : "#fef9c3;color:#a16207");
           var fare = b.final_fare || b.fare || b.estimated_fare || "";
           var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
           var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-          var curDrv = String(b.driver_name || "").trim();
           var reqDrv = String(b.requested_driver || "").trim();
           if (!reqDrv && b.travel_datetime && b.travel_datetime.indexOf("| Req:") !== -1) {
             reqDrv = String(b.travel_datetime.split("| Req:")[1] || "").trim();
