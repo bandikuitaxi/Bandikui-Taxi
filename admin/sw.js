@@ -1,4 +1,4 @@
-const ADMIN_CACHE = "bt-admin-v5";
+const ADMIN_CACHE = "bt-admin-v6";
 const ADMIN_ASSETS = [
   "./",
   "./index.html",

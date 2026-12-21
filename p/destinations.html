@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=16.5" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=16.8" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -71,20 +71,20 @@
 </section>
 <section class="bc-section" style="padding-top:28px;">
   <div class="bc-container">
-    <div class="bc-filter-bar" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:20px;padding:14px 16px;margin-bottom:22px;box-shadow:0 6px 20px rgba(15,23,42,0.04);display:flex;flex-direction:column;gap:12px;">
-      <div class="bc-search-box" style="position:relative;width:100%;max-width:100%;">
-        <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#64748b;pointer-events:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <div class="bc-filter-bar bc-filter-bar--col">
+      <div class="bc-search-box">
+        <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#64748b;pointer-events:none;z-index:2;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input class="bc-input" id="dest-search" type="search" autocomplete="off" placeholder="Search Balaji, SMS Hospital, Baswa, Jaipur..." style="width:100%;padding:11px 16px 11px 40px;border-radius:9999px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:14px;" />
         <div class="bc-suggestions" id="dest-sugg-box" style="top:calc(100% + 6px);"></div>
       </div>
-      <div class="bc-chips" id="dest-chips" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">
-        <button class="bc-chip-btn active" data-cat="all" type="button" style="white-space:nowrap;">All Routes</button>
-        <button class="bc-chip-btn" data-cat="temple" type="button" style="white-space:nowrap;">Pilgrimage</button>
-        <button class="bc-chip-btn" data-cat="town" type="button" style="white-space:nowrap;">Villages &amp; Towns</button>
-        <button class="bc-chip-btn" data-cat="heritage" type="button" style="white-space:nowrap;">Heritage</button>
-        <button class="bc-chip-btn" data-cat="wildlife" type="button" style="white-space:nowrap;">Wildlife</button>
-        <button class="bc-chip-btn" data-cat="hospital" type="button" style="white-space:nowrap;">Hospitals</button>
-        <button class="bc-chip-btn" data-cat="city" type="button" style="white-space:nowrap;">City &amp; Airport</button>
+      <div class="bc-chips" id="dest-chips">
+        <button class="bc-chip-btn active" data-cat="all" type="button">All Routes</button>
+        <button class="bc-chip-btn" data-cat="temple" type="button">Pilgrimage</button>
+        <button class="bc-chip-btn" data-cat="town" type="button">Villages &amp; Towns</button>
+        <button class="bc-chip-btn" data-cat="heritage" type="button">Heritage</button>
+        <button class="bc-chip-btn" data-cat="wildlife" type="button">Wildlife</button>
+        <button class="bc-chip-btn" data-cat="hospital" type="button">Hospitals</button>
+        <button class="bc-chip-btn" data-cat="city" type="button">City &amp; Airport</button>
       </div>
     </div>
     <div class="bc-cards-3" id="dest-grid"></div>
@@ -94,7 +94,7 @@
 <script defer src="../assets/js/data.js?v=10.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=16.5"></script>
+<script defer src="../assets/js/global.js?v=16.8"></script>
 <script>
 // Destinations initializer handled by global.js initDestinationsPage()
 </script>

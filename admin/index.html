@@ -214,8 +214,8 @@
     .adm-sec-head h2 { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; letter-spacing: -0.01em; }
 
     /* Search & Single-Row Filter Chips */
-    .adm-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .adm-search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .adm-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; min-width: 0; max-width: 100%; }
+    .adm-search-wrap { position: relative; flex: 1; min-width: 0; width: 100%; max-width: 100%; }
     .adm-search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #94a3b8; width: 16px; height: 16px; pointer-events: none; }
     .adm-toolbar input, .adm-toolbar select {
       width: 100%;
@@ -669,6 +669,7 @@
       .adm-top-title { font-size: 15px; }
       .adm-hide-xs { display: none !important; }
       .adm-top-actions .adm-btn-sm { padding: 7px 9px; }
+      .adm-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
       .adm-stats {
@@ -1058,7 +1059,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=11.4"></script>
-  <script src="../assets/js/admin.js?v=16.7"></script>
+  <script src="../assets/js/admin.js?v=16.8"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
