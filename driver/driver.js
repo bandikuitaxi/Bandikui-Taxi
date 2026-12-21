@@ -157,6 +157,17 @@
     } catch (e) { return false; }
   }
 
+  function formatWhenLabel(b) {
+    var sched = String(b.travel_datetime || "").trim();
+    if (sched) return sched;
+    if (b.created_at) {
+      try {
+        return new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      } catch (e) {}
+    }
+    return "As scheduled";
+  }
+
   function renderBroadcastBar() {
     var bar = document.getElementById("drv-broadcast-bar");
     if (!bar) return;
@@ -164,7 +175,7 @@
       if (b.feed_kind === "broadcast_waiting") return state.duty !== "off";
       if (b.feed_kind === "broadcast_allotted") return isTodayIso(b.created_at);
       return false;
-    }).slice(0, 5);
+    }).slice(0, 6);
     if (!items.length) {
       bar.style.display = "none";
       bar.innerHTML = "";
@@ -173,27 +184,53 @@
     bar.style.display = "flex";
     bar.innerHTML = items.map(function (b) {
       var isWait = b.feed_kind === "broadcast_waiting";
-      var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-      var fareTxt = b.estimated_fare ? (" &bull; Est. &#8377;" + esc(b.estimated_fare)) : "";
+      var rider = String(b.customer_name || "Customer").trim();
+      var pax = Number(b.passengers || 1);
+      var whenTxt = formatWhenLabel(b);
+      var fareNum = Number(b.estimated_fare || 0);
+      var reqCnt = Number(b.request_count || 0);
+      var isReqd = Boolean(b.my_requested);
+
+      var actionHtml = "";
+      if (isWait) {
+        actionHtml = isReqd
+          ? '<div class="drv-req-sent">' +
+              '<span>&#10003; Request Sent &mdash; Waiting for Allotment / अनुरोध भेजा गया</span>' +
+              (reqCnt > 1 ? '<span style="font-size:11px;background:#dcfce7;padding:2px 8px;border-radius:9999px;">' + reqCnt + ' Drivers Ready</span>' : '') +
+            '</div>'
+          : '<button type="button" class="drv-req-btn" data-req-booking="' + esc(b.id) + '">' +
+              '<span>I Want This Booking &bull; मुझे यह बुकिंग चाहिए</span>' +
+            '</button>';
+      } else {
+        actionHtml =
+          '<div style="padding:9px 11px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:700;line-height:1.45;">' +
+            'Allotted to another driver (not allotted to you). / यह बुकिंग किसी अन्य ड्राइवर को आवंटित की गई है।' +
+          '</div>';
+      }
+
       return (
         '<div class="drv-bcast-chip ' + (isWait ? 'wait' : 'other') + '">' +
           '<div class="drv-bcast-top">' +
-            '<span class="drv-bcast-route">Booking #' + esc(b.id) + ': ' + esc(b.pickup || "-") + ' &rarr; ' + esc(b.destination || "-") + '</span>' +
+            '<span class="drv-bcast-id">Booking #' + esc(b.id) + '</span>' +
             '<span class="drv-badge ' + (isWait ? 'drv-b-warn' : 'drv-b-info') + '">' +
-              (isWait ? 'WAITING FOR ALLOTMENT' : 'ALLOTTED TO OTHER') +
+              (isWait ? 'WAITING ALLOTMENT' : 'ALLOTTED TO OTHER') +
             '</span>' +
           '</div>' +
-          '<div class="drv-bcast-sub">' +
-            '<strong>' + esc(b.vehicle_model || "Cab") + '</strong>' +
-            (dt ? ' &bull; ' + esc(dt) : '') +
-            fareTxt +
-            (b.travel_datetime ? ' &bull; ' + esc(b.travel_datetime) : '') +
+          '<div class="drv-bcast-pills">' +
+            '<span class="drv-pill-info drv-pill-rider">Booked by: <strong>' + esc(rider) + '</strong></span>' +
+            '<span class="drv-pill-info drv-pill-pax">' + esc(pax) + ' ' + (pax === 1 ? 'Passenger' : 'Passengers') + '</span>' +
+            (fareNum > 0 ? '<span class="drv-pill-info drv-pill-fare">Est. &#8377;' + esc(fareNum.toLocaleString("en-IN")) + '</span>' : '') +
           '</div>' +
-          '<div class="drv-bcast-sub" style="font-weight:700;color:' + (isWait ? '#92400e' : '#334155') + ';margin-top:4px;">' +
-            (isWait
-              ? 'Waiting for Booking Allotment (Customer contact hidden until allotted). / बुकिंग आवंटन की प्रतीक्षा है।'
-              : 'Today\'s Booking Update: Not allotted to you — allotted to another driver. / यह बुकिंग किसी अन्य ड्राइवर को आवंटित की गई है।') +
+          '<div class="drv-bcast-routebox">' +
+            '<div class="drv-bcast-pt"><span class="drv-pt-dot" style="background:#16a34a;"></span><div><span style="font-size:11px;color:#64748b;font-weight:700;display:block;">PICKUP</span><strong>' + esc(b.pickup || "-") + '</strong></div></div>' +
+            '<div class="drv-bcast-pt"><span class="drv-pt-dot" style="background:#2563eb;"></span><div><span style="font-size:11px;color:#64748b;font-weight:700;display:block;">DROP</span><strong>' + esc(b.destination || "-") + '</strong></div></div>' +
           '</div>' +
+          '<div class="drv-bcast-when">' +
+            '<span>When: <strong style="color:#0f172a;">' + esc(whenTxt) + '</strong></span>' +
+            '<span>' + esc(b.trip_type || "Trip") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+          '</div>' +
+          actionHtml +
+          (isWait ? '<div class="drv-bcast-foot">Customer contact stays hidden until Admin allots this booking.</div>' : '') +
         '</div>'
       );
     }).join("");
@@ -271,15 +308,15 @@
           '<div class="drv-card">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
               '<div>' +
-                '<strong style="font-size:15px;color:#0f172a;">Booking #' + esc(b.id) + '</strong>' +
-                '<div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">' + (dt ? esc(dt) + ' &bull; ' : '') + esc(b.vehicle_model || "Cab") + '</div>' +
+                '<strong style="font-size:15px;color:#0f172a;">' + esc(b.customer_name || "Customer") + '</strong>' +
+                '<div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">Booking #' + esc(b.id) + (dt ? ' &bull; ' + esc(dt) : '') + ' &bull; ' + esc(b.passengers || 1) + ' Pax</div>' +
               '</div>' +
               '<span class="drv-badge ' + hCls + '">' + esc(hBadge) + '</span>' +
             '</div>' +
             '<div class="drv-route-box">' +
               '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
               '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
-              (b.travel_datetime ? '<div><b>Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
+              '<div><b>When:</b> ' + esc(formatWhenLabel(b)) + '</div>' +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;margin-bottom:8px;">' +
               '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
@@ -713,7 +750,7 @@
         return;
       }
 
-      var t = e.target && e.target.closest ? e.target.closest("[data-drv-tab],[data-r-filter],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-drv-tab],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
       if (!t) return;
 
       var tab = t.getAttribute("data-drv-tab");
@@ -732,6 +769,47 @@
       }
 
       var client = sb();
+
+      var reqBid = t.getAttribute("data-req-booking");
+      if (reqBid) {
+        if (!client || typeof client.rpc !== "function") {
+          return toast("Server connection unavailable", true);
+        }
+        t.disabled = true;
+        t.textContent = "Sending Request...";
+        try {
+          var rq = await client.rpc("driver_request_booking", {
+            p_booking_id: Number(reqBid),
+            p_phone: state.phone
+          });
+          var statusTxt = (rq && rq.data) || "";
+          if (statusTxt === "ok" || statusTxt === "already_requested") {
+            var item = state.broadcasts.find(function (x) { return String(x.id) === String(reqBid); });
+            if (item) {
+              item.my_requested = true;
+              if (statusTxt === "ok") item.request_count = (Number(item.request_count) || 0) + 1;
+            }
+            renderBroadcastBar();
+            toast("Request sent! Waiting for Admin Allotment ✓");
+            return;
+          }
+          if (statusTxt === "already_allotted") {
+            toast("This booking was just allotted to another driver.", true);
+            await authenticateAndSync(state.phone, "", state.sig, true);
+            return;
+          }
+          if (statusTxt === "duty_off") {
+            toast("Turn ON Duty first to request bookings.", true);
+            return;
+          }
+          toast("Could not send request. Please refresh.", true);
+        } catch (err) {
+          toast("Request failed: " + (err && err.message ? err.message : "network error"), true);
+        } finally {
+          t.disabled = false;
+        }
+        return;
+      }
 
       var accId = t.getAttribute("data-ride-accept");
       if (accId) {

@@ -381,7 +381,8 @@ CREATE TRIGGER trg_01_booking_auto_dispatch
 ```sql
 ALTER TABLE public.bookings
   ADD COLUMN IF NOT EXISTS requested_driver text DEFAULT '',
-  ADD COLUMN IF NOT EXISTS dispatch_history jsonb DEFAULT '[]'::jsonb;
+  ADD COLUMN IF NOT EXISTS dispatch_history jsonb DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS booking_requests jsonb DEFAULT '[]'::jsonb;
 
 CREATE TRIGGER trg_02_booking_dispatch_history
   BEFORE INSERT OR UPDATE ON public.bookings
@@ -389,4 +390,5 @@ CREATE TRIGGER trg_02_booking_dispatch_history
   EXECUTE FUNCTION public.handle_booking_dispatch_history();
 
 GRANT EXECUTE ON FUNCTION public.driver_get_feed(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.driver_request_booking(bigint, text) TO anon, authenticated;
 ```

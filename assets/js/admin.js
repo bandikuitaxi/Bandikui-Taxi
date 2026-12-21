@@ -220,6 +220,12 @@
       if (sRes && !sRes.error && Array.isArray(sRes.data) && sRes.data[0] && sRes.data[0].val) {
         state.autoAssign = sRes.data[0].val.enabled === true;
       }
+      if (state.bookings.length) {
+        lastTopBookingId = state.bookings[0].id;
+        var initMeta = buildBookingsSig(state.bookings);
+        lastBookingsSig = initMeta.sig;
+        lastReqTotal = initMeta.reqSum;
+      }
       renderAutoAssignBtn();
       renderStats();
       renderTab();
@@ -362,6 +368,33 @@
           '</div>'
         : '';
 
+      var reqList = Array.isArray(b.booking_requests) ? b.booking_requests : [];
+      var reqChipsHtml = reqList.length
+        ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#ecfdf5;border:1px solid #86efac;">' +
+            '<div style="font-size:11.5px;font-weight:800;color:#15803d;margin-bottom:6px;">Interested Drivers (' + reqList.length + ' Ready):</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+              reqList.map(function (rq) {
+                var rPh = cleanPhone10(rq.phone);
+                var rNm = rq.name || rPh || "Driver";
+                var rTick = rq.badge === true ? VERIFIED_TICK_SVG : '';
+                var rTrips = Number(rq.trips) || 0;
+                var isAssignedHere = drvPhone && rPh && drvPhone === rPh;
+                var rAt = rq.at ? new Date(rq.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+                return (
+                  '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:9999px;background:#fff;border:1px solid ' + (isAssignedHere ? '#16a34a' : '#bbf7d0') + ';font-size:11.5px;font-weight:700;color:#0f172a;">' +
+                    '<span>' + esc(rNm) + '</span>' +
+                    rTick +
+                    '<span style="color:#64748b;font-weight:600;">(' + rTrips + ' Rides' + (rAt ? ' • ' + esc(rAt) : '') + ')</span>' +
+                    (isAssignedHere
+                      ? '<span style="color:#15803d;font-weight:800;">Allotted &#10003;</span>'
+                      : '<button type="button" class="adm-btn-sm adm-btn-call" style="padding:2px 8px;font-size:11px;border-radius:9999px;" data-b-quick-allot="' + esc(b.id) + '" data-b-drv="' + esc(rNm) + '" data-b-drvph="' + esc(rPh) + '">Allot &rarr;</button>') +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>'
+        : '';
+
       return (
         '<div class="adm-card" data-bid="' + esc(b.id) + '">' +
           '<div>' +
@@ -384,6 +417,7 @@
               (reqDrv ? '<span><b>Customer Choice:</b> <span style="color:#b45309;font-weight:700;">' + esc(reqDrv) + '</span></span>' : '') +
               (b.driver_name ? '<span><b>Allotted Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
             '</div>' +
+            reqChipsHtml +
             histHtml +
           '</div>' +
           '<div>' +
@@ -681,27 +715,52 @@
   }
 
   var lastTopBookingId = null;
+  var lastBookingsSig = "";
+  var lastReqTotal = null;
+
+  function buildBookingsSig(rows) {
+    var reqSum = 0;
+    var parts = rows.slice(0, 60).map(function (b) {
+      var rl = Array.isArray(b.booking_requests) ? b.booking_requests.length : 0;
+      var hl = Array.isArray(b.dispatch_history) ? b.dispatch_history.length : 0;
+      reqSum += rl;
+      return b.id + ":" + (b.status || "") + ":" + (b.driver_phone || "") + ":" + rl + ":" + hl;
+    });
+    return { sig: parts.join("|"), reqSum: reqSum };
+  }
 
   async function pollNewBookings() {
     if (sessionStorage.getItem(AUTH_KEY) !== "1") return;
+    if (document.visibilityState !== "visible") return;
     var client = sb();
     if (!client) return;
     try {
       var res = await client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200);
       if (!res || !res.data || !res.data.length) return;
       var topId = res.data[0].id;
+      var meta = buildBookingsSig(res.data);
       if (lastTopBookingId !== null && topId !== lastTopBookingId) {
-        state.bookings = res.data;
-        renderStats();
-        if (state.tab === "bookings") renderBookings();
         playAlertBeep();
         toast("New Booking #" + topId + " (" + (res.data[0].customer_name || "Guest") + ")!");
+      } else if (lastReqTotal !== null && meta.reqSum > lastReqTotal) {
+        playAlertBeep();
+        toast("Driver requested a booking! Check Interested Drivers.");
+      }
+      if (lastBookingsSig !== "" && meta.sig !== lastBookingsSig) {
+        state.bookings = res.data;
+        renderStats();
+        var listEl = document.getElementById("adm-bookings-list");
+        var activeEl = document.activeElement;
+        var editingInList = listEl && activeEl && listEl.contains(activeEl) && /^(INPUT|SELECT|TEXTAREA)$/.test(activeEl.tagName);
+        if (state.tab === "bookings" && !editingInList) renderBookings();
       }
       lastTopBookingId = topId;
+      lastBookingsSig = meta.sig;
+      lastReqTotal = meta.reqSum;
     } catch (e) {}
   }
 
-  setInterval(pollNewBookings, 18000);
+  setInterval(pollNewBookings, 12000);
 
   document.addEventListener("DOMContentLoaded", function () {
     var gateForm = document.getElementById("adm-gate-form");
@@ -908,6 +967,29 @@
       });
     }
 
+    async function assignBookingDriver(client, bid, dName, dPhoneHint) {
+      var dObj = null;
+      if (dPhoneHint) {
+        dObj = state.vehicles.find(function (x) { return cleanPhone10(x.phone) === cleanPhone10(dPhoneHint); }) || null;
+      }
+      if (!dObj && dName) {
+        dObj = state.vehicles.find(function (x) { return x.driver === dName; }) || null;
+      }
+      var finalName = (dObj && dObj.driver) ? dObj.driver : (dName || "");
+      var dPhone = dObj ? cleanPhone10(dObj.phone) : cleanPhone10(dPhoneHint || "");
+      var aPayload = finalName
+        ? { driver_name: finalName, driver_phone: dPhone, vehicle_id: dObj ? dObj.id : undefined, vehicle_model: dObj ? (dObj.model || "") : undefined }
+        : { driver_name: "", driver_phone: "" };
+      Object.keys(aPayload).forEach(function (k) { if (aPayload[k] === undefined) delete aPayload[k]; });
+      var res2 = await client.from("bookings").update(aPayload).eq("id", bid).select();
+      if (res2.error) return toast("Assign failed: " + res2.error.message, true);
+      if (!res2.data || !res2.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
+      var bItem = state.bookings.find(function (x) { return String(x.id) === String(bid); });
+      if (bItem) Object.assign(bItem, res2.data[0]);
+      renderBookings();
+      return toast(finalName ? ("Driver allotted: " + finalName + " ✓") : "Driver unassigned");
+    }
+
     document.addEventListener("change", async function (e) {
       var target = e.target;
       if (!target) return;
@@ -928,28 +1010,22 @@
 
       var assignBid = target.getAttribute("data-b-assign");
       if (assignBid) {
-        var dName = target.value;
-        var dObj = dName ? state.vehicles.find(function (x) { return x.driver === dName; }) : null;
-        var dPhone = dObj ? cleanPhone10(dObj.phone) : "";
-        var aPayload = dName
-          ? { driver_name: dName, driver_phone: dPhone, vehicle_id: dObj ? dObj.id : undefined, vehicle_model: dObj ? (dObj.model || "") : undefined }
-          : { driver_name: "", driver_phone: "" };
-        Object.keys(aPayload).forEach(function (k) { if (aPayload[k] === undefined) delete aPayload[k]; });
-        var res2 = await client.from("bookings").update(aPayload).eq("id", assignBid).select();
-        if (res2.error) return toast("Assign failed: " + res2.error.message, true);
-        if (!res2.data || !res2.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
-        var bItem = state.bookings.find(function (x) { return String(x.id) === String(assignBid); });
-        if (bItem) Object.assign(bItem, res2.data[0]);
-        renderBookings();
-        return toast(dName ? ("Driver assigned: " + dName) : "Driver unassigned");
+        return assignBookingDriver(client, assignBid, target.value, "");
       }
     });
 
     document.addEventListener("click", async function (e) {
       var rawTarget = e.target;
       if (!rawTarget || !rawTarget.closest) return;
-      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick-allot],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
+
+      var qAllotBid = t.getAttribute("data-b-quick-allot");
+      if (qAllotBid) {
+        var clientAllot = sb();
+        if (!clientAllot) return;
+        return assignBookingDriver(clientAllot, qAllotBid, t.getAttribute("data-b-drv") || "", t.getAttribute("data-b-drvph") || "");
+      }
 
       var vPin = t.getAttribute("data-v-setpin");
       if (vPin) {
