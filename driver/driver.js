@@ -157,6 +157,27 @@
     } catch (e) { return false; }
   }
 
+  function getTripModeInfo(b) {
+    var raw = String((b && b.travel_datetime) || "") + " " + String((b && b.trip_type) || "");
+    if (/multi[\s-]?day|outstation/i.test(raw)) {
+      return { pill: "Multi-Day Round Trip", label: "Multi-Day Round Trip / बहु-दिवसीय वापसी", cls: "drv-pill-round" };
+    }
+    if (/round|return|same[\s-]?day/i.test(raw)) {
+      return { pill: "Round Trip • Return", label: "Round Trip (Return) / आना-जाना (वापसी)", cls: "drv-pill-round" };
+    }
+    if (/local/i.test(raw)) {
+      return { pill: "Local Package", label: "Local Package / लोकल पैकेज", cls: "drv-pill-round" };
+    }
+    if (/one[\s-]?way|drop/i.test(raw)) {
+      return { pill: "One-Way Drop", label: "One-Way Drop / केवल छोड़ना", cls: "drv-pill-oneway" };
+    }
+    var tLow = String((b && b.trip_type) || "").toLowerCase();
+    if (tLow === "instant") {
+      return { pill: "Instant Drop", label: "Instant Ride", cls: "drv-pill-oneway" };
+    }
+    return { pill: "One-Way / Scheduled", label: "Scheduled Ride", cls: "drv-pill-oneway" };
+  }
+
   function formatWhenLabel(b) {
     var sched = String(b.travel_datetime || "").trim();
     if (sched) return sched;
@@ -187,6 +208,7 @@
       var rider = String(b.customer_name || "Customer").trim();
       var pax = Number(b.passengers || 1);
       var whenTxt = formatWhenLabel(b);
+      var tripInfo = getTripModeInfo(b);
       var fareNum = Number(b.estimated_fare || 0);
       var reqCnt = Number(b.request_count || 0);
       var isReqd = Boolean(b.my_requested);
@@ -219,6 +241,7 @@
           '<div class="drv-bcast-pills">' +
             '<span class="drv-pill-info drv-pill-rider">Booked by: <strong>' + esc(rider) + '</strong></span>' +
             '<span class="drv-pill-info drv-pill-pax">' + esc(pax) + ' ' + (pax === 1 ? 'Passenger' : 'Passengers') + '</span>' +
+            '<span class="drv-pill-info ' + tripInfo.cls + '">' + esc(tripInfo.pill) + '</span>' +
             (fareNum > 0 ? '<span class="drv-pill-info drv-pill-fare">Est. &#8377;' + esc(fareNum.toLocaleString("en-IN")) + '</span>' : '') +
           '</div>' +
           '<div class="drv-bcast-routebox">' +
@@ -227,7 +250,7 @@
           '</div>' +
           '<div class="drv-bcast-when">' +
             '<span>When: <strong style="color:#0f172a;">' + esc(whenTxt) + '</strong></span>' +
-            '<span>' + esc(b.trip_type || "Trip") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+            '<span>' + esc(tripInfo.pill) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
           '</div>' +
           actionHtml +
           (isWait ? '<div class="drv-bcast-foot">Customer contact stays hidden until Admin allots this booking.</div>' : '') +
@@ -319,7 +342,7 @@
               '<div><b>When:</b> ' + esc(formatWhenLabel(b)) + '</div>' +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;margin-bottom:8px;">' +
-              '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+              '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).label) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
               (fare ? '<span><b>Est. Fare:</b> <strong style="color:#0f172a;">&#8377;' + esc(fare) + '</strong></span>' : '') +
             '</div>' +
             '<div style="padding:8px 11px;border-radius:10px;background:' + (isRej ? '#fef2f2;color:#991b1b;border:1px solid #fecaca;' : '#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;') + 'font-size:12px;font-weight:700;line-height:1.45;">' +
@@ -385,7 +408,7 @@
             (b.travel_datetime ? '<div><b>Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;">' +
-            '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+            '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).label) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
             (fare ? '<span><b>' + (b.final_fare ? "Locked Fare:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">&#8377;' + esc(fare) + '</strong></span>' : '') +
             (b.passengers ? '<span><b>Pax:</b> ' + esc(b.passengers) + '</span>' : '') +
           '</div>' +
