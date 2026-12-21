@@ -528,7 +528,7 @@
             renderProfile();
             var client = sb();
             if (client && typeof client.rpc === "function") {
-              var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl });
+              var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl, p_sig: state.sig });
               if (res && !res.error && res.data === "ok") {
                 return toast("Profile photo compressed & synced ✓");
               }
@@ -554,7 +554,7 @@
         var btn = document.getElementById("drv-save-phone-btn");
         if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
         try {
-          var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: nextPh, p_avatar: null });
+          var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: nextPh, p_avatar: null, p_sig: state.sig });
           if (res && res.error) throw new Error(res.error.message || "Update failed");
           if (res && res.data === "duplicate_phone") {
             toast("This mobile number is already registered with another driver.", true);
@@ -601,10 +601,17 @@
     var refBtn = document.getElementById("drv-refresh-btn");
     if (refBtn) refBtn.style.opacity = "0.55";
     try {
-      var [loginRes, feedRes] = await Promise.all([
-        client.rpc("driver_login_verify", { p_phone: phone10, p_pin: pinPlain || "", p_sig: savedSig || "" }),
-        client.rpc("driver_get_feed", { p_phone: phone10 })
-      ]);
+      var loginRes, feedRes;
+      if (pinPlain) {
+        loginRes = await client.rpc("driver_login_verify", { p_phone: phone10, p_pin: pinPlain, p_sig: "" });
+      } else {
+        var pair = await Promise.all([
+          client.rpc("driver_login_verify", { p_phone: phone10, p_pin: "", p_sig: savedSig || "" }),
+          client.rpc("driver_get_feed", { p_phone: phone10, p_sig: savedSig || "" })
+        ]);
+        loginRes = pair[0];
+        feedRes = pair[1];
+      }
       if (loginRes.error) throw new Error(loginRes.error.message || "Auth check failed");
       var authData = loginRes.data || {};
       if (authData.status === "not_found" || authData.status === "invalid_phone") {
@@ -648,6 +655,9 @@
       }
 
       var expectedSig = authData.sig;
+      if (pinPlain) {
+        feedRes = await client.rpc("driver_get_feed", { p_phone: phone10, p_sig: expectedSig });
+      }
       var match = authData.driver;
       var meta = {
         isReq: false,
@@ -793,7 +803,7 @@
         var client = sb();
         if (client && typeof client.rpc === "function") {
           try {
-            var r = await client.rpc("driver_set_duty", { p_phone: state.phone, p_duty: nextDuty });
+            var r = await client.rpc("driver_set_duty", { p_phone: state.phone, p_duty: nextDuty, p_sig: state.sig });
             if (r && !r.error && r.data === true) {
               toast(nextDuty === "on" ? "On Duty — Live alerts active ✓" : "Off Duty — Waiting alerts paused ✓");
               await authenticateAndSync(state.phone, "", state.sig, true);
@@ -844,7 +854,8 @@
         try {
           var rq = await client.rpc("driver_request_booking", {
             p_booking_id: Number(reqBid),
-            p_phone: state.phone
+            p_phone: state.phone,
+            p_sig: state.sig
           });
           var statusTxt = (rq && rq.data) || "";
           if (statusTxt === "ok" || statusTxt === "already_requested") {
@@ -895,7 +906,8 @@
               p_booking_id: Number(accId),
               p_phone: state.phone,
               p_status: "confirmed",
-              p_final_fare: fVal
+              p_final_fare: fVal,
+              p_sig: state.sig
             });
             if (aRes && !aRes.error && aRes.data === true) {
               return toast("Fare ₹" + fVal + " locked & Ride Approved ✓");
@@ -928,7 +940,8 @@
               p_booking_id: Number(rejId),
               p_phone: state.phone,
               p_status: "rejected",
-              p_final_fare: null
+              p_final_fare: null,
+              p_sig: state.sig
             });
           } catch (err) {}
         }
@@ -947,7 +960,8 @@
               p_booking_id: Number(doneId),
               p_phone: state.phone,
               p_status: "completed",
-              p_final_fare: rObj && rObj.final_fare ? Number(rObj.final_fare) : null
+              p_final_fare: rObj && rObj.final_fare ? Number(rObj.final_fare) : null,
+              p_sig: state.sig
             });
             if (res && !res.error && res.data === true) {
               if (state.driver) state.driver.trips = (Number(state.driver.trips) || 0) + 1;

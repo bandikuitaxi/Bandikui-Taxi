@@ -1,8 +1,6 @@
 (function () {
   "use strict";
 
-  var AUTH_SALT = "bc_admin_2026_salt_v2";
-  var AUTH_HASH = "ddb42cd96b983a8841e1a857fc5329d8296c7e9ff3270fc1b1a06bc14e1cfd22";
   var AUTH_KEY = "bc_admin_auth_v2";
   var PERSIST_AUTH_KEY = "bc_admin_persist_v2";
   var REVIEWS_KEY = "bandikuicabs_reviews_v1";
@@ -198,13 +196,16 @@
     if (client && client.auth && client.auth.getSession) {
       try {
         var sessRes = await client.auth.getSession();
-        if (sessRes && sessRes.data && sessRes.data.session) {
+        var sess = sessRes && sessRes.data && sessRes.data.session;
+        if (sess && sess.user && String(sess.user.email || "").toLowerCase() === "nkspandit063@gmail.com") {
           state.sbAuthed = true;
           setAdminUnlocked(true);
+        } else if (sessRes && !sessRes.error) {
+          setAdminUnlocked(false);
         }
       } catch (e) {}
     }
-    var authed = state.sbAuthed || isAdminUnlocked();
+    var authed = state.sbAuthed;
     if (gate) gate.style.display = authed ? "none" : "flex";
     if (app) app.style.display = authed ? "block" : "none";
     updateAuthPill();
@@ -832,22 +833,18 @@
         if (client && client.auth && client.auth.signInWithPassword) {
           try {
             var aRes = await client.auth.signInWithPassword({ email: em, password: pw });
-            if (aRes && !aRes.error && aRes.data && aRes.data.session) {
+            var uEmail = aRes && aRes.data && aRes.data.user && String(aRes.data.user.email || "").toLowerCase();
+            if (aRes && !aRes.error && aRes.data && aRes.data.session && uEmail === "nkspandit063@gmail.com") {
               state.sbAuthed = true;
               authedOk = true;
             } else if (aRes && aRes.error) {
               state.sbAuthErr = aRes.error.message || "Auth error";
+            } else if (aRes && aRes.data && aRes.data.session) {
+              try { await client.auth.signOut(); } catch (so) {}
+              state.sbAuthErr = "Unauthorized email";
             }
           } catch (err) {
             state.sbAuthErr = (err && err.message) || "Auth exception";
-          }
-        }
-
-        if (!authedOk) {
-          var digest = await sha256Hex(AUTH_SALT + ":" + em + "|" + pw);
-          if (digest === AUTH_HASH) {
-            state.sbAuthed = false;
-            authedOk = true;
           }
         }
 
@@ -856,7 +853,7 @@
           document.getElementById("adm-pass-inp").value = "";
           checkAuth();
         } else {
-          toast("Galat Email ya Password!", true);
+          toast(state.sbAuthErr ? ("Login failed: " + state.sbAuthErr) : "Invalid Admin Email or Password!", true);
         }
       });
     }
