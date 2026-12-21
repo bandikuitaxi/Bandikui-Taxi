@@ -74,7 +74,7 @@ USING (bucket_id = 'driver-docs');
 ## 3. Enable Real Admin Login for Private KYC Docs
 1. Open **Supabase Dashboard → Authentication → Users → Add User**.
 2. Create an Admin user with your exact Admin Email & Password.
-3. Log into [p/admin.html](../p/admin.html) with that Email & Password — the console automatically acquires a Supabase Auth JWT so `View DL`, `View RC`, `View Aadhaar`, and `View Car` generate secure 5-minute Signed URLs.
+3. Log into [admin/index.html](../admin/index.html) with that Email & Password — the console automatically acquires a Supabase Auth JWT so `View DL`, `View RC`, `View Aadhaar`, and `View Car` generate secure 5-minute Signed URLs.
 
 ## 4. Hide Your `supabase.co` URL Behind a Cloudflare Worker / Edge Function Proxy
 If you do not want `*.supabase.co` visible in browser requests or GitHub source:

@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 
 Disallow: /p/admin.html
+Disallow: /admin/
+Disallow: /driver/
 Disallow: /scripts/
 Disallow: /attachments/
 Disallow: /routes-list.json
