@@ -233,6 +233,63 @@
     try { localStorage.setItem(REVIEWS_KEY, JSON.stringify(state.reviews)); } catch (e) {}
   }
 
+  var CEO_KEY = "bt_ceo_profile_v1";
+  function loadCeoProfile() {
+    try {
+      var obj = JSON.parse(localStorage.getItem(CEO_KEY) || "null");
+      if (obj && typeof obj === "object") return obj;
+    } catch (e) {}
+    return { name: "Narendra Sharma", role: "Founder & CEO", avatar: "" };
+  }
+  function saveCeoProfile(prof) {
+    try { localStorage.setItem(CEO_KEY, JSON.stringify(prof)); } catch (e) {}
+  }
+  function applyCeoUi(keepInputs) {
+    var prof = loadCeoProfile();
+    var initials = String(prof.name || "CEO").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "CEO";
+    ["adm-top-avatar", "adm-sb-avatar", "adm-modal-avatar"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = (prof.avatar && /^(data:image\/|https?:)/i.test(String(prof.avatar))) ? ('<img src="' + esc(prof.avatar) + '" alt="CEO" />') : esc(initials);
+    });
+    var topNm = document.getElementById("adm-top-ceo-name");
+    if (topNm) topNm.textContent = (prof.name || "CEO").split(" ")[0];
+    var sbNm = document.getElementById("adm-sb-ceo-name");
+    if (sbNm) sbNm.textContent = prof.name || "Bandikui Taxi";
+    var sbRl = document.getElementById("adm-sb-ceo-role");
+    if (sbRl) sbRl.textContent = prof.role || "Founder & CEO";
+    var mNm = document.getElementById("adm-modal-ceo-name");
+    if (mNm) mNm.textContent = prof.name || "Narendra Sharma";
+    var mRl = document.getElementById("adm-modal-ceo-role");
+    if (mRl) mRl.textContent = (prof.role || "Founder & CEO") + " \u2022 Bandikui Taxi";
+    if (!keepInputs) {
+      var inpN = document.getElementById("adm-ceo-name-inp");
+      if (inpN) inpN.value = prof.name || "";
+      var inpR = document.getElementById("adm-ceo-title-inp");
+      if (inpR) inpR.value = prof.role || "";
+    }
+  }
+  async function syncCeoProfileToSupabase(prof) {
+    var client = sb();
+    if (!client) return false;
+    var clean = {
+      name: String((prof && prof.name) || "Narendra Sharma").trim(),
+      role: String((prof && prof.role) || "Founder & CEO").trim(),
+      avatar: String((prof && prof.avatar) || "")
+    };
+    try {
+      var res = await client.from("app_settings")
+        .update({ val: clean, updated_at: new Date().toISOString() })
+        .eq("key", "ceo_profile")
+        .select();
+      if (res && !res.error && Array.isArray(res.data) && res.data.length) return true;
+      var ins = await client.from("app_settings")
+        .insert([{ key: "ceo_profile", val: clean }])
+        .select();
+      return Boolean(ins && !ins.error && Array.isArray(ins.data) && ins.data.length);
+    } catch (e) { return false; }
+  }
+
   async function loadAll() {
     loadReviews();
     var client = sb();
@@ -249,7 +306,7 @@
         client.from("places").select("*").order("name", { ascending: true }),
         client.from("packages").select("*").order("id", { ascending: true }),
         client.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
-        client.from("app_settings").select("*").eq("key", "auto_assign")
+        client.from("app_settings").select("*").in("key", ["auto_assign", "ceo_profile"])
       ]);
       state.bookings = (bRes && bRes.data) || [];
       state.vehicles = (vRes && vRes.data) || [];
@@ -259,8 +316,18 @@
         state.reviews = rRes.data;
         saveReviews();
       }
-      if (sRes && !sRes.error && Array.isArray(sRes.data) && sRes.data[0] && sRes.data[0].val) {
-        state.autoAssign = sRes.data[0].val.enabled === true;
+      if (sRes && !sRes.error && Array.isArray(sRes.data)) {
+        var autoRow = sRes.data.find(function (x) { return x && x.key === "auto_assign"; });
+        if (autoRow && autoRow.val) state.autoAssign = autoRow.val.enabled === true;
+        var ceoRow = sRes.data.find(function (x) { return x && x.key === "ceo_profile"; });
+        if (ceoRow && ceoRow.val) {
+          saveCeoProfile({
+            name: ceoRow.val.name || "Narendra Sharma",
+            role: ceoRow.val.role || "Founder & CEO",
+            avatar: ceoRow.val.avatar || ""
+          });
+          applyCeoUi(false);
+        }
       }
       if (state.bookings.length) {
         lastTopBookingId = state.bookings[0].id;
@@ -1673,46 +1740,12 @@
       }).catch(function () {});
     }
 
-    var CEO_KEY = "bt_ceo_profile_v1";
-    function loadCeoProfile() {
-      try {
-        var obj = JSON.parse(localStorage.getItem(CEO_KEY) || "null");
-        if (obj && typeof obj === "object") return obj;
-      } catch (e) {}
-      return { name: "Narendra Sharma", role: "Founder & CEO", avatar: "" };
-    }
-    function saveCeoProfile(prof) {
-      try { localStorage.setItem(CEO_KEY, JSON.stringify(prof)); } catch (e) {}
-    }
-    function applyCeoUi() {
-      var prof = loadCeoProfile();
-      var initials = String(prof.name || "CEO").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "CEO";
-      ["adm-top-avatar", "adm-sb-avatar", "adm-modal-avatar"].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = prof.avatar ? ('<img src="' + esc(prof.avatar) + '" alt="CEO" />') : esc(initials);
-      });
-      var topNm = document.getElementById("adm-top-ceo-name");
-      if (topNm) topNm.textContent = (prof.name || "CEO").split(" ")[0];
-      var sbNm = document.getElementById("adm-sb-ceo-name");
-      if (sbNm) sbNm.textContent = prof.name || "Bandikui Taxi";
-      var sbRl = document.getElementById("adm-sb-ceo-role");
-      if (sbRl) sbRl.textContent = prof.role || "Founder & CEO";
-      var mNm = document.getElementById("adm-modal-ceo-name");
-      if (mNm) mNm.textContent = prof.name || "Narendra Sharma";
-      var mRl = document.getElementById("adm-modal-ceo-role");
-      if (mRl) mRl.textContent = (prof.role || "Founder & CEO") + " \u2022 Bandikui Taxi";
-      var inpN = document.getElementById("adm-ceo-name-inp");
-      if (inpN) inpN.value = prof.name || "";
-      var inpR = document.getElementById("adm-ceo-title-inp");
-      if (inpR) inpR.value = prof.role || "";
-    }
-    applyCeoUi();
+    applyCeoUi(false);
 
     var ceoModal = document.getElementById("adm-ceo-modal");
     var ceoClose = document.getElementById("adm-ceo-close");
     function openCeoModal() {
-      applyCeoUi();
+      applyCeoUi(false);
       var liveFleet = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
       var verFleet = liveFleet.filter(function (v) { return v.badge === true || /verified|true/i.test(String(v.badge || "")); });
       var ceoRev = 0;
@@ -1744,7 +1777,7 @@
         if (!f) return;
         var objU = URL.createObjectURL(f);
         var im = new Image();
-        im.onload = function () {
+        im.onload = async function () {
           try {
             var s = 180;
             var cv = document.createElement("canvas");
@@ -1755,10 +1788,15 @@
             cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
             URL.revokeObjectURL(objU);
             var prof = loadCeoProfile();
+            var typedNm = (document.getElementById("adm-ceo-name-inp") && document.getElementById("adm-ceo-name-inp").value || "").trim();
+            var typedRl = (document.getElementById("adm-ceo-title-inp") && document.getElementById("adm-ceo-title-inp").value || "").trim();
+            if (typedNm) prof.name = typedNm;
+            if (typedRl) prof.role = typedRl;
             prof.avatar = cv.toDataURL("image/jpeg", 0.78);
             saveCeoProfile(prof);
-            applyCeoUi();
-            toast("CEO Profile Photo updated ✓");
+            applyCeoUi(true);
+            var synced = await syncCeoProfileToSupabase(prof);
+            toast(synced ? "CEO Photo live synced across site ✓" : "Saved locally — Supabase Admin Auth required to sync live", !synced);
           } catch (err) { URL.revokeObjectURL(objU); }
         };
         im.src = objU;
@@ -1766,15 +1804,19 @@
     }
     var ceoForm = document.getElementById("adm-ceo-form");
     if (ceoForm) {
-      ceoForm.addEventListener("submit", function (ev) {
+      ceoForm.addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var prof = loadCeoProfile();
         prof.name = (document.getElementById("adm-ceo-name-inp").value || "").trim() || "Narendra Sharma";
         prof.role = (document.getElementById("adm-ceo-title-inp").value || "").trim() || "Founder & CEO";
         saveCeoProfile(prof);
-        applyCeoUi();
+        applyCeoUi(false);
+        var saveBtn = ceoForm.querySelector('button[type="submit"]');
+        if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Syncing Live..."; }
+        var synced = await syncCeoProfileToSupabase(prof);
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save CEO Profile \u2192"; }
         if (ceoModal) ceoModal.style.display = "none";
-        toast("CEO Profile updated ✓");
+        toast(synced ? "CEO Profile live synced across all devices & website ✓" : "Saved locally — login via Supabase Auth to sync live", !synced);
       });
     }
 

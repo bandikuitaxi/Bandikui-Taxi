@@ -3529,6 +3529,7 @@
       initDestinationsPage();
       initSupportPage();
       if (window.BC_INIT_BLOG_DRV) window.BC_INIT_BLOG_DRV();
+      syncPublicCeoProfile();
       initRouteBackPill();
       initRoutePageEnhancements();
       if (typeof lucide !== "undefined") lucide.createIcons();
@@ -3722,6 +3723,39 @@
     }, 250);
   }
 
+  function applyPublicCeoUi(prof) {
+    if (!prof || typeof prof !== "object") return;
+    var name = String(prof.name || "Narendra Sharma").trim();
+    var role = String(prof.role || "Founder & CEO").trim();
+    var avatar = String(prof.avatar || "");
+    var initials = name.split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "NS";
+    document.querySelectorAll("[data-ceo-name]").forEach(function (el) { el.textContent = name; });
+    document.querySelectorAll("[data-ceo-role]").forEach(function (el) { el.textContent = role; });
+    document.querySelectorAll("[data-ceo-role-suffix]").forEach(function (el) { el.textContent = role + ", Bandikui Taxi"; });
+    document.querySelectorAll("[data-ceo-avatar]").forEach(function (el) {
+      if (avatar && /^(data:image\/|https?:)/i.test(avatar)) {
+        el.innerHTML = '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(name) + '" style="width:100%;height:100%;object-fit:cover;display:block;" />';
+      } else {
+        el.textContent = initials;
+      }
+    });
+  }
+
+  function syncPublicCeoProfile() {
+    try {
+      var cached = JSON.parse(localStorage.getItem("bt_ceo_profile_v1") || "null");
+      if (cached && typeof cached === "object") applyPublicCeoUi(cached);
+    } catch (e) {}
+    if (!window.BC_SB) return;
+    window.BC_SB.from("app_settings").select("val").eq("key", "ceo_profile").then(function (res) {
+      if (res && !res.error && Array.isArray(res.data) && res.data[0] && res.data[0].val) {
+        var prof = res.data[0].val;
+        try { localStorage.setItem("bt_ceo_profile_v1", JSON.stringify(prof)); } catch (e2) {}
+        applyPublicCeoUi(prof);
+      }
+    }).catch(function () {});
+  }
+
   function checkActiveRideBadge() {
     if (isBookingAppPage() || !window.BC_SB || typeof window.BC_SB.rpc !== "function") return;
     try {
@@ -3837,6 +3871,7 @@
     initPjaxNavigation();
     if (window.BC_INIT_BLOG_DRV) window.BC_INIT_BLOG_DRV();
     checkActiveRideBadge();
+    syncPublicCeoProfile();
     initPullToRefresh();
 
     document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
