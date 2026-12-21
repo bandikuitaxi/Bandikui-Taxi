@@ -5,6 +5,8 @@
   var STORAGE_CONTACTED = "bt_drv_contacted_v1";
   var OWNER_WA = "918094006019";
 
+  var VERIFIED_TICK_SVG = '<svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
+
   var state = {
     phone: "",
     sig: "",
@@ -295,7 +297,7 @@
             '<div style="font-size:11.5px;font-weight:700;color:#64748b;">Partner #DRV-' + esc(v.id) + '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
               '<h3 style="margin:0;font-size:19px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
-              (isVer ? '<span class="drv-ver-tick" title="Verified Partner">&#10003;</span>' : '') +
+              (isVer ? VERIFIED_TICK_SVG : '') +
             '</div>' +
             '<div style="font-size:13px;color:#475569;margin-top:2px;">+91 ' + esc(state.phone) + '</div>' +
           '</div>' +
@@ -306,7 +308,7 @@
         '</div>' +
         (isVer
           ? '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#15803d;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;">' +
-              '<span class="drv-ver-tick" style="width:18px;height:18px;font-size:10px;">&#10003;</span>' +
+              VERIFIED_TICK_SVG +
               '<span>Verified Partner Badge Active &#10003; &mdash; Customers ko aapke profile par Blue Verified Tick dikhta hai.</span>' +
             '</div>'
           : '<div class="drv-badge-upsell">' +

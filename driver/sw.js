@@ -1,4 +1,4 @@
-const DRV_CACHE = "bt-driver-v3";
+const DRV_CACHE = "bt-driver-v4";
 const DRV_ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,8 @@ const DRV_ASSETS = [
   "./driver.js",
   "../assets/js/supabase-client.js",
   "../assets/img/logo.svg",
-  "../assets/img/icon-192.png"
+  "../assets/img/icon-192.png",
+  "../assets/img/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

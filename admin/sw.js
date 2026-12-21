@@ -1,12 +1,14 @@
-const ADMIN_CACHE = "bt-admin-v4";
+const ADMIN_CACHE = "bt-admin-v5";
 const ADMIN_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "../assets/css/global.css",
   "../assets/js/supabase-client.js",
   "../assets/js/admin.js",
   "../assets/img/logo.svg",
-  "../assets/img/icon-192.png"
+  "../assets/img/icon-192.png",
+  "../assets/img/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -36,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.pathname.indexOf("/admin/") === -1 && reqUrl.pathname.indexOf("/assets/") === -1) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-store" })
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();

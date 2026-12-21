@@ -24,16 +24,21 @@
     sessionPins: {}
   };
 
+  var VERIFIED_TICK_SVG = '<svg style="width:15px;height:15px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
+
   try {
     state.soundOn = localStorage.getItem("bt_adm_sound") !== "0";
-    var savedPins = JSON.parse(sessionStorage.getItem("bt_adm_pins") || "{}");
+    var savedPins = JSON.parse(localStorage.getItem("bt_adm_pins_v1") || sessionStorage.getItem("bt_adm_pins") || "{}");
     if (savedPins && typeof savedPins === "object") state.sessionPins = savedPins;
   } catch (e) {}
 
   function saveSessionPin(phone10, pin) {
     if (!phone10 || !pin) return;
     state.sessionPins[phone10] = pin;
-    try { sessionStorage.setItem("bt_adm_pins", JSON.stringify(state.sessionPins)); } catch (e) {}
+    try {
+      localStorage.setItem("bt_adm_pins_v1", JSON.stringify(state.sessionPins));
+      sessionStorage.setItem("bt_adm_pins", JSON.stringify(state.sessionPins));
+    } catch (e) {}
   }
 
   function makeRandomPin() {
@@ -411,74 +416,77 @@
              "BT Driver App: " + drvAppUrl)
       );
       var dutyPill = meta.duty === "on"
-        ? '<span class="adm-badge adm-b-ok">App Duty: ON</span>'
-        : (meta.duty === "off" ? '<span class="adm-badge adm-b-warn">App Duty: OFF</span>' : '');
+        ? '<span class="adm-badge adm-b-ok">App: ON</span>'
+        : (meta.duty === "off" ? '<span class="adm-badge adm-b-warn">App: OFF</span>' : '');
       var passPill = !isReq
-        ? (hasPass ? '<span class="adm-badge adm-b-ok">Pass Set &#10003;</span>' : '<span class="adm-badge adm-b-err">No Password</span>')
+        ? (knownPin
+            ? '<span class="adm-badge adm-b-info">Pass: ' + esc(knownPin) + '</span>'
+            : (hasPass ? '<span class="adm-badge adm-b-ok">Pass Set</span>' : '<span class="adm-badge adm-b-err">No Pass</span>'))
         : '';
       var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
       var avHtml = meta.avatar
         ? '<div class="adm-drv-av"><img src="' + esc(meta.avatar) + '" alt="' + esc(v.driver || "Driver") + '" /></div>'
         : '<div class="adm-drv-av">' + esc(initials) + '</div>';
+      var docCount = meta.docs ? ["selfie", "dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length : 0;
+
       return (
         '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
           '<div>' +
             '<div class="adm-card-top">' +
-              '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">' +
                 avHtml +
-                '<div style="min-width:0;">' +
-                  '<strong style="font-size:15.5px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong> ' +
-                  (isReq
-                    ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
-                    : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
-                  (dutyPill ? ' ' + dutyPill : '') +
-                  (passPill ? ' ' + passPill : '') +
-                  '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
-                  ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
-                  (knownPin ? '<div style="margin-top:5px;display:inline-block;padding:4px 9px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:11.5px;font-weight:800;color:#854d0e;">Login ID: ' + esc(phoneClean) + ' &bull; Pass: ' + esc(knownPin) + '</div>' : '') +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                    '<strong style="font-size:15px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong>' +
+                    (!isReq && isVerified ? VERIFIED_TICK_SVG : '') +
+                    (isReq ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>' : '') +
+                    (passPill ? passPill : '') +
+                    (dutyPill ? dutyPill : '') +
+                  '</div>' +
+                  '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + 'S &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
+                  ((meta.area || meta.dl_no) ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + (meta.area ? esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? 'DL: ' + esc(meta.dl_no) : '') + '</div>' : '') +
                 '</div>' +
               '</div>' +
-              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+              '<div style="flex-shrink:0;">' +
                 (isReq
                   ? '<button type="button" class="adm-btn-sm adm-btn-wa" data-v-approve="' + esc(v.id) + '">Approve ✓</button>'
-                  : '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' +
-                      (isVerified ? "Unverify" : "Verify ✓") +
-                    '</button>' +
-                    '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
-                      (avail ? "Site: Online" : "Site: Offline") +
-                    '</button>' +
-                    '<button type="button" class="adm-btn-sm adm-btn-save" data-v-setpin="' + esc(v.id) + '">' + (hasPass ? "Reset Pass" : "Set Pass") + '</button>') +
-                (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
-                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">' + (isReq ? 'WA' : 'WA Login') + '</a>' : '') +
-                (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy Link</button>' : '') +
+                  : '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
+                      (avail ? "● Site ON" : "○ Site OFF") +
+                    '</button>') +
               '</div>' +
             '</div>' +
-            (meta.docs
-              ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;align-items:center;">' +
-                  '<strong style="font-size:11.5px;color:#1e3a8a;">KYC:</strong>' +
-                  (meta.docs.selfie ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="selfie">Selfie</button>' : '') +
-                  (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">DL</button>' : '') +
-                  (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">RC</button>' : '') +
-                  (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">Aadhaar F</button>' : '') +
-                  (meta.docs.aadhaar_back ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar_back">Aadhaar B</button>' : '') +
-                  (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">Car</button>' : '') +
-                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All ' + ["selfie", "dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length + '</button>' +
+            '<div class="adm-drv-row">' +
+              (!isReq
+                ? '<button type="button" class="adm-btn-sm adm-btn-volt" data-v-setpin="' + esc(v.id) + '">' + (hasPass ? "Edit Pass" : "Set Pass") + '</button>'
+                : '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '" data-v-quick-st="reviewing">Reviewing</button>') +
+              (docCount > 0
+                ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewall="' + esc(v.id) + '">Docs (' + docCount + ')</button>'
+                : '<span class="adm-btn-sm" style="opacity:0.45;cursor:default;">No Docs</span>') +
+              (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '<span></span>') +
+              (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">' + (isReq ? 'WA' : 'WA Login') + '</a>' : '<span></span>') +
+            '</div>' +
+            (isReq
+              ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;align-items:center;">' +
+                  '<select class="adm-sel" style="flex:1;min-width:120px;" data-ve-reqst="' + esc(v.id) + '">' +
+                    '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
+                    '<option value="reviewing"' + (meta.st === "reviewing" ? " selected" : "") + '>Under Verification</option>' +
+                    '<option value="approved"' + (meta.st === "approved" ? " selected" : "") + '>Approved &amp; Live ✓</option>' +
+                    '<option value="rejected"' + (meta.st === "rejected" ? " selected" : "") + '>Rejected / Hold</option>' +
+                  '</select>' +
+                  '<input type="text" class="adm-sel" data-ve-reqnote="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Note for driver..." style="flex:1.2;min-width:120px;background:#fff;" />' +
+                  '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '">Save</button>' +
                 '</div>'
               : '') +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;align-items:center;">' +
-              '<select class="adm-sel" data-ve-reqst="' + esc(v.id) + '">' +
-                '<option value="pending"' + (meta.st === "pending" ? " selected" : "") + '>Pending Review</option>' +
-                '<option value="reviewing"' + (meta.st === "reviewing" ? " selected" : "") + '>Under Verification</option>' +
-                '<option value="approved"' + (meta.st === "approved" ? " selected" : "") + '>Approved &amp; Live ✓</option>' +
-                '<option value="rejected"' + (meta.st === "rejected" ? " selected" : "") + '>Rejected / Hold</option>' +
-              '</select>' +
-              '<input type="text" class="adm-sel" data-ve-reqnote="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Status message for driver..." style="flex:1;min-width:150px;background:#ffffff;" />' +
-              '<button type="button" class="adm-btn-sm adm-btn-save" data-v-reqsave="' + esc(v.id) + '">Update</button>' +
-            '</div>' +
           '</div>' +
-          '<div>' +
+          '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #f1f5f9;">' +
             '<details class="adm-sub-details">' +
-              '<summary><span>Edit Profile Details</span><i data-lucide="chevron-down" style="width:14px;height:14px;"></i></summary>' +
+              '<summary><span>Manage Profile, Badge &amp; Actions</span><i data-lucide="chevron-down" style="width:14px;height:14px;"></i></summary>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">' +
+                (!isReq
+                  ? '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' + (isVerified ? "Remove Blue Badge" : "Give Blue Badge ✓") + '</button>'
+                  : '') +
+                (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy App Link</button>' : '') +
+              '</div>' +
               '<div class="adm-edit-grid">' +
                 '<input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" />' +
                 '<input type="text" data-ve-model="' + esc(v.id) + '" value="' + esc(v.model || "") + '" placeholder="Car Model" />' +
@@ -495,11 +503,11 @@
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-badge="' + esc(v.id) + '"' + (isVerified ? " checked" : "") + ' /> Verified</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-ac="' + esc(v.id) + '"' + (v.has_ac !== false ? " checked" : "") + ' /> AC</label>' +
               '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+                '<button type="button" class="adm-btn-sm adm-btn-save" style="flex:1;" data-v-save="' + esc(v.id) + '">Save Profile</button>' +
+                '<button type="button" class="adm-btn-sm adm-btn-del" data-v-del="' + esc(v.id) + '">Remove Driver</button>' +
+              '</div>' +
             '</details>' +
-            '<div class="adm-actions">' +
-              '<button type="button" class="adm-btn-sm adm-btn-save" data-v-save="' + esc(v.id) + '">Save Profile</button>' +
-              '<button type="button" class="adm-btn-sm adm-btn-del" data-v-del="' + esc(v.id) + '">Remove Driver</button>' +
-            '</div>' +
           '</div>' +
         '</div>'
       );
@@ -1354,25 +1362,32 @@
 
     var deferredAdminPrompt = null;
     var admInstallBtn = document.getElementById("adm-install-btn");
+    var isStandaloneAdm = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    if (admInstallBtn && isStandaloneAdm) admInstallBtn.style.display = "none";
+
     window.addEventListener("beforeinstallprompt", function (ev) {
       ev.preventDefault();
       deferredAdminPrompt = ev;
       if (admInstallBtn) admInstallBtn.style.display = "inline-flex";
     });
+    window.addEventListener("appinstalled", function () {
+      deferredAdminPrompt = null;
+      if (admInstallBtn) admInstallBtn.style.display = "none";
+      toast("BT Admin App installed ✓");
+    });
     if (admInstallBtn) {
       admInstallBtn.addEventListener("click", async function () {
-        if (!deferredAdminPrompt) {
-          toast("Browser menu se 'Add to Home screen / Install App' tap karein");
+        if (deferredAdminPrompt) {
+          deferredAdminPrompt.prompt();
+          try { await deferredAdminPrompt.userChoice; } catch (err) {}
+          deferredAdminPrompt = null;
           return;
         }
-        deferredAdminPrompt.prompt();
-        try { await deferredAdminPrompt.userChoice; } catch (err) {}
-        deferredAdminPrompt = null;
-        admInstallBtn.style.display = "none";
+        toast("Chrome Menu (⋮) -> 'Install app' / 'Add to Home screen' tap karein (purana app ho to uninstall karke install karein)");
       });
     }
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(function (reg) {
         if (reg && reg.update) reg.update().catch(function () {});
       }).catch(function () {});
     }
