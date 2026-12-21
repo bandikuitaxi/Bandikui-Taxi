@@ -752,7 +752,7 @@
         return (
           '<div class="bc-gv-card">' +
             '<div class="bc-gv-top">' +
-              '<a class="bc-gv-thumb" href="' + bookHref + '">' +
+              '<a class="bc-gv-thumb" href="' + escapeHtml(bookHref) + '">' +
                 '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(cab.name) + '" loading="lazy" decoding="async" />' +
               '</a>' +
               '<div style="flex:1;min-width:0;">' +
@@ -763,7 +763,7 @@
             '</div>' +
             '<div class="bc-gv-foot">' +
               '<button type="button" class="bc-gv-drv-btn" data-view-cab-drivers="' + escapeHtml(cab.id) + '">' + escapeHtml(drvLabel) + '</button>' +
-              '<a class="bc-gv-book-cta" href="' + bookHref + '">Book Ride &rarr;</a>' +
+              '<a class="bc-gv-book-cta" href="' + escapeHtml(bookHref) + '">Book Ride &rarr;</a>' +
             '</div>' +
           '</div>'
         );
@@ -2546,7 +2546,7 @@
             '<p style="margin-bottom:16px;">' + escapeHtml(descText) + '</p>' +
           '</div>' +
           '<div style="display:flex;gap:8px;">' +
-            '<a class="bc-btn bc-btn-volt" href="' + href + '" style="flex:1;padding:10px 12px;font-size:13px;justify-content:center;">Book Cab &rarr;</a>' +
+            '<a class="bc-btn bc-btn-volt" href="' + escapeHtml(href) + '" style="flex:1;padding:10px 12px;font-size:13px;justify-content:center;">Book Cab &rarr;</a>' +
             secondBtn +
           '</div>' +
         '</div>';
@@ -2865,7 +2865,10 @@
       var cat = "All", q = "";
 
       function guideHref(g) {
-        if (g.externalLink) return g.externalLink;
+        if (g.externalLink) {
+          var rawExt = String(g.externalLink).trim();
+          return /^https?:\/\//i.test(rawExt) ? rawExt : "#";
+        }
         var cleanSlug = String(g.slug || "").replace(/^(\.\.\/)*posts\//i, "").replace(/^\/+/, "");
         return ROOT_BLOG + "posts/" + encodeURIComponent(cleanSlug);
       }
@@ -2885,10 +2888,10 @@
           return '<article class="bc-card" style="display:flex;flex-direction:column;justify-content:space-between;">' +
             '<div>' +
               '<span class="bc-tag">' + escapeHtml(g.category) + ' &bull; ' + escapeHtml(g.readTime || "Guide") + '</span>' +
-              '<h3 style="margin-bottom:8px;"><a href="' + href + '">' + escapeHtml(g.title) + '</a></h3>' +
+              '<h3 style="margin-bottom:8px;"><a href="' + escapeHtml(href) + '">' + escapeHtml(g.title) + '</a></h3>' +
               '<p style="margin-bottom:16px;">' + escapeHtml(g.excerpt) + '</p>' +
             '</div>' +
-            '<a class="bc-btn bc-btn-ink" href="' + href + '" style="width:100%;padding:10px;">Read Guide &rarr;</a>' +
+            '<a class="bc-btn bc-btn-ink" href="' + escapeHtml(href) + '" style="width:100%;padding:10px;">Read Guide &rarr;</a>' +
           '</article>';
         }).join("");
         if (window.BC_PREFETCH_URLS) {
