@@ -346,6 +346,22 @@
         return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Cab") + '</option>';
       }).join("");
 
+      var reqDrv = String(b.requested_driver || "").trim();
+      if (!reqDrv && b.travel_datetime && b.travel_datetime.indexOf("| Req:") !== -1) {
+        reqDrv = String(b.travel_datetime.split("| Req:")[1] || "").trim();
+      }
+      var histArr = Array.isArray(b.dispatch_history) ? b.dispatch_history : [];
+      var histHtml = histArr.length
+        ? '<div style="margin-top:6px;padding:6px 9px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;color:#475569;line-height:1.4;">' +
+            '<b>Dispatch History:</b> ' + histArr.map(function (h) {
+              var act = String(h.action || "allotted");
+              var nm = h.name || h.phone || "Driver";
+              var lbl = act === "rejected" ? ("Rejected by " + nm) : act === "approved" ? ("Approved by " + nm + (h.fare ? " (₹" + h.fare + ")" : "")) : act === "completed" ? ("Completed by " + nm) : ("Allotted to " + nm);
+              return '<span style="color:' + (act === "rejected" ? "#b91c1c" : act === "approved" || act === "completed" ? "#15803d" : "#1d4ed8") + ';font-weight:700;">' + esc(lbl) + '</span>';
+            }).join(' &rarr; ') +
+          '</div>'
+        : '';
+
       return (
         '<div class="adm-card" data-bid="' + esc(b.id) + '">' +
           '<div>' +
@@ -360,13 +376,15 @@
             '<div class="adm-route-box">' +
               '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
               '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
-              (b.travel_datetime ? '<div style="font-size:12px;color:#475569;"><b>Date/Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
+              (b.travel_datetime ? '<div style="font-size:12px;color:#475569;"><b>Date/Time:</b> ' + esc(String(b.travel_datetime).replace(/\s*\|\s*Req:.*$/, "")) + '</div>' : '') +
             '</div>' +
             '<div class="adm-meta">' +
               '<span><b>Cab:</b> ' + esc(cabLabel) + '</span>' +
               '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(acLabel) + (b.passengers ? ' &bull; ' + esc(b.passengers) + ' Pax' : '') + '</span>' +
-              (b.driver_name ? '<span><b>Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
+              (reqDrv ? '<span><b>Customer Choice:</b> <span style="color:#b45309;font-weight:700;">' + esc(reqDrv) + '</span></span>' : '') +
+              (b.driver_name ? '<span><b>Allotted Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
             '</div>' +
+            histHtml +
           '</div>' +
           '<div>' +
             '<div class="adm-assign-row">' +
@@ -758,7 +776,7 @@
       autoBtn.disabled = true;
       try {
         var client = sb();
-        if (!client) return toast("Supabase client ready nahi hai", true);
+        if (!client) return toast("Supabase client not ready", true);
         var res = await client.from("app_settings").update({ val: { enabled: nextVal } }).eq("key", "auto_assign").select();
         if (res.error) return toast("Auto-Assign update failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Admin Supabase login required", true);
@@ -921,7 +939,7 @@
         if (res2.error) return toast("Assign failed: " + res2.error.message, true);
         if (!res2.data || !res2.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
         var bItem = state.bookings.find(function (x) { return String(x.id) === String(assignBid); });
-        if (bItem) Object.assign(bItem, aPayload);
+        if (bItem) Object.assign(bItem, res2.data[0]);
         renderBookings();
         return toast(dName ? ("Driver assigned: " + dName) : "Driver unassigned");
       }

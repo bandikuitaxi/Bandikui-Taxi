@@ -214,8 +214,8 @@
     /* Full-Width Segmented Chips (Zero Right-Side Gap!) */
     .drv-chips {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
       padding: 4px;
       background: #e2e8f0;
       border-radius: 14px;
@@ -225,17 +225,41 @@
       width: 100%;
       text-align: center;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       border: 0;
       background: transparent;
       color: #475569;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-radius: 10px;
       cursor: pointer;
       transition: all 0.14s ease;
     }
     .drv-chip.active { background: #ffffff; color: #0f172a; font-weight: 800; box-shadow: 0 2px 8px rgba(15,23,42,0.1); }
+
+    /* Live Broadcast Notification Chips */
+    .drv-bcast-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .drv-bcast-chip {
+      border-radius: 14px;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      animation: drvFade 0.2s ease both;
+    }
+    .drv-bcast-chip.wait {
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+      border-color: #f59e0b;
+    }
+    .drv-bcast-chip.other {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .drv-bcast-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .drv-bcast-route { font-size: 13px; font-weight: 800; color: #0f172a; }
+    .drv-bcast-sub { font-size: 11.5px; color: #475569; line-height: 1.45; margin-top: 2px; }
 
     /* Cards & Offer Highlight */
     .drv-card {
@@ -447,7 +471,7 @@
         <div class="drv-ico">BT</div>
         <div style="font-size:20px;font-weight:800;color:#0f172a;">BT Driver Partner</div>
       </div>
-      <p style="font-size:13px;color:#64748b;margin:0 0 18px;text-align:center;line-height:1.5;">Apna registered <strong>Mobile Number</strong> aur Owner Team se mila <strong>Password</strong> daalkar sign in karein.</p>
+      <p style="font-size:13px;color:#64748b;margin:0 0 18px;text-align:center;line-height:1.5;">Enter your registered <strong>Mobile Number</strong> and the <strong>Password</strong> provided by Dispatch to sign in.<br /><span style="font-size:12px;">साइन इन करने के लिए पंजीकृत मोबाइल नंबर और पासवर्ड दर्ज करें।</span></p>
       <div class="drv-field">
         <label for="drv-phone-inp">Registered Mobile Number (Login ID)</label>
         <input id="drv-phone-inp" class="drv-input" type="tel" maxlength="13" placeholder="10-digit mobile number" autocomplete="username" required />
@@ -500,10 +524,12 @@
       </section>
 
       <section id="dpane-rides">
+        <div id="drv-broadcast-bar" class="drv-bcast-wrap" style="display:none;"></div>
         <div class="drv-chips" id="drv-ride-chips">
-          <button type="button" class="drv-chip active" data-r-filter="active">Active Rides</button>
+          <button type="button" class="drv-chip active" data-r-filter="active">Active</button>
           <button type="button" class="drv-chip" data-r-filter="completed">Completed</button>
-          <button type="button" class="drv-chip" data-r-filter="all">All Rides</button>
+          <button type="button" class="drv-chip" data-r-filter="history">Rejected/Missed</button>
+          <button type="button" class="drv-chip" data-r-filter="all">All</button>
         </div>
         <div id="drv-rides-list"></div>
       </section>
@@ -515,7 +541,7 @@
       <section id="dpane-support" style="display:none;">
         <div class="drv-card">
           <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;">Bandikui Taxi Dispatch Support</h3>
-          <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55;">Nayi bookings, fare lock ya password reset ke liye sidhe Owner Team se baat karein.</p>
+          <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55;">Contact the Dispatch Owner Team directly for ride allotments, fare locks, or password resets.<br /><span style="font-size:12px;">राइड आवंटन, किराया या पासवर्ड सहायता के लिए सीधे डिस्पैच टीम से संपर्क करें।</span></p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <a href="tel:+918094006019" class="drv-btn drv-btn-call"><i data-lucide="phone" style="width:15px;height:15px;"></i><span>Call Owner</span></a>
             <a id="drv-owner-wa" href="https://wa.me/918094006019" target="_blank" rel="noopener" class="drv-btn drv-btn-wa"><i data-lucide="message-circle" style="width:15px;height:15px;"></i><span>WhatsApp</span></a>
@@ -523,7 +549,7 @@
         </div>
         <div class="drv-card">
           <h3 style="margin:0 0 6px;font-size:16px;font-weight:800;">Install BT Driver App</h3>
-          <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.55;">Is app ko apne phone ki Home Screen par install karein taaki 1-tap me rides aur duty open ho sake.</p>
+          <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.55;">Install this app on your Home Screen for one-tap ride updates and duty status.<br /><span style="font-size:12px;">एक टैप में राइड और ड्यूटी अपडेट पाने के लिए ऐप को होम स्क्रीन पर इंस्टॉल करें।</span></p>
           <button type="button" id="drv-support-install" class="drv-btn drv-btn-cobalt" style="width:100%;"><i data-lucide="smartphone" style="width:15px;height:15px;"></i><span>Install App on Home Screen</span></button>
         </div>
       </section>
@@ -551,7 +577,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=11.4"></script>
-  <script src="./driver.js?v=2.4"></script>
+  <script src="./driver.js?v=2.5"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

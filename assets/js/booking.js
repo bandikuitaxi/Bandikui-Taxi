@@ -770,7 +770,8 @@
         '</div>';
 
     var phone = elPhone.value.replace(/\D/g, "").slice(-10);
-    var reqDriverNote = v ? (" | Req: " + v.driver) : "";
+    var reqDriverName = v ? String(v.driver || "").trim() : "";
+    var reqDriverNote = reqDriverName ? (" | Req: " + reqDriverName) : "";
     state.pendingPayload = {
       customer_name: elName.value.trim().slice(0, 60),
       customer_phone: phone,
@@ -779,6 +780,7 @@
       vehicle_id: v ? v.id : 1,
       driver_name: "",
       driver_phone: "",
+      requested_driver: reqDriverName,
       vehicle_model: v ? v.model : cab.shortName,
       passengers: Math.max(1, paxInfo.total),
       trip_type: state.rideMode === "instant" ? "instant" : "schedule",
@@ -982,11 +984,30 @@
             var statusLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
             var statusColor = st === "completed" || isLocked ? "#16a34a" : (st === "confirmed" ? "#2563eb" : (st === "cancelled" ? "#e11d48" : "#d97706"));
             var drvPhone = String(x.driver_phone || "").replace(/\D/g, "").slice(-10);
+            var curDrv = String(x.driver_name || "").trim();
+            var reqDrv = String(x.requested_driver || "").trim();
+            if (!reqDrv && x.travel_datetime && x.travel_datetime.indexOf("| Req:") !== -1) {
+              reqDrv = String(x.travel_datetime.split("| Req:")[1] || "").trim();
+            }
+            var reassignNoticeHtml = "";
+            if (!curDrv && st === "pending") {
+              reassignNoticeHtml =
+                '<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;font-weight:600;line-height:1.45;">' +
+                  'Pending Admin Dispatch' + (reqDrv ? ' (Requested: ' + esc(reqDrv) + ')' : '') + ' — A verified driver will be allotted shortly.' +
+                  '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">प्रतीक्षा: एडमिन द्वारा जल्द ही सत्यापित ड्राइवर आवंटित किया जाएगा।</div>' +
+                '</div>';
+            } else if (reqDrv && curDrv && reqDrv.toLowerCase() !== curDrv.toLowerCase()) {
+              reassignNoticeHtml =
+                '<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;font-size:12.5px;color:#1e3a8a;font-weight:600;line-height:1.45;">' +
+                  'Notice: Your selected driver (' + esc(reqDrv) + ') is unavailable due to an emergency. Your booking has been allotted to verified driver <strong>' + esc(curDrv) + '</strong>.' +
+                  '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">सूचना: आपके द्वारा चुने गए ड्राइवर (' + esc(reqDrv) + ') आपातकालीन कारण से उपलब्ध नहीं हैं, इसलिए आपकी बुकिंग दूसरे सत्यापित ड्राइवर <strong>' + esc(curDrv) + '</strong> को आवंटित की गई है।</div>' +
+                '</div>';
+            }
             var waMsg = "Namaste Bandikui Taxi, checking status for Booking #" + x.id + " (" + x.pickup + " to " + x.destination + ").";
             var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waMsg);
             var fareLockHtml = x.final_fare
               ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#15803d;font-weight:700;">Final Agreed Fare Locked: &#8377;' + Number(x.final_fare).toLocaleString("en-IN") + ' &#10003;</div>'
-              : '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;font-weight:600;">Driver / Owner Team aapko call karke final fare confirm karegi.</div>';
+              : '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#475569;font-weight:600;">The allotted driver / dispatch team will contact you to confirm the final fare. / आवंटित ड्राइवर या टीम अंतिम किराया कन्फर्म करने के लिए संपर्क करेगी।</div>';
 
             return (
               '<div class="bc-booking-slip">' +
@@ -995,10 +1016,11 @@
                   '<span class="bc-slip-id">#' + esc(x.id) + ' &bull; <span style="color:' + statusColor + ';font-weight:800;">' + esc(statusLabel) + '</span></span>' +
                 '</div>' +
                 '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
-                  '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name || "Assigning soon") + ' &bull; ' + esc(x.vehicle_model || "-") + ' (' + esc(x.ac_preference || "AC") + ')</div>' +
-                  '<div><strong>Schedule:</strong> ' + esc(x.travel_datetime || "Immediate") + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
+                  '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name || "Pending Admin Dispatch") + ' &bull; ' + esc(x.vehicle_model || "-") + ' (' + esc(x.ac_preference || "AC") + ')</div>' +
+                  '<div><strong>Schedule:</strong> ' + esc(String(x.travel_datetime || "Immediate").replace(/\s*\|\s*Req:.*$/, "")) + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
                 '</div>' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                reassignNoticeHtml +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
                   (drvPhone ? '<a class="bc-btn bc-btn-outline" href="tel:+91' + esc(drvPhone) + '" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Call Driver</a>' : '') +
                   '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Help</a>' +
                 '</div>' +

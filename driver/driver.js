@@ -16,7 +16,8 @@
     tab: "rides",
     rFilter: "active",
     duty: "on",
-    contacted: {}
+    contacted: {},
+    broadcasts: []
   };
 
   try {
@@ -141,12 +142,69 @@
     }
     if (txt) txt.textContent = isOn ? "ON DUTY" : "OFF DUTY";
     if (title) title.textContent = isOn ? "On Duty & Ready" : "Off Duty";
-    if (sub) sub.textContent = isOn ? "Aap duty par hain — assigned rides niche dikhengi" : "Abhi aap Off Duty hain — tap karke On Duty karein";
+    if (sub) sub.textContent = isOn
+      ? "You are On Duty — live booking updates & allotted rides appear below. / आप ड्यूटी पर हैं।"
+      : "You are Off Duty — waiting booking alerts are paused. / आप ऑफ ड्यूटी हैं।";
+    renderBroadcastBar();
+  }
+
+  function isTodayIso(ts) {
+    if (!ts) return false;
+    try {
+      var d = new Date(ts);
+      var now = new Date();
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    } catch (e) { return false; }
+  }
+
+  function renderBroadcastBar() {
+    var bar = document.getElementById("drv-broadcast-bar");
+    if (!bar) return;
+    var items = (state.broadcasts || []).filter(function (b) {
+      if (b.feed_kind === "broadcast_waiting") return state.duty !== "off";
+      if (b.feed_kind === "broadcast_allotted") return isTodayIso(b.created_at);
+      return false;
+    }).slice(0, 5);
+    if (!items.length) {
+      bar.style.display = "none";
+      bar.innerHTML = "";
+      return;
+    }
+    bar.style.display = "flex";
+    bar.innerHTML = items.map(function (b) {
+      var isWait = b.feed_kind === "broadcast_waiting";
+      var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var fareTxt = b.estimated_fare ? (" &bull; Est. &#8377;" + esc(b.estimated_fare)) : "";
+      return (
+        '<div class="drv-bcast-chip ' + (isWait ? 'wait' : 'other') + '">' +
+          '<div class="drv-bcast-top">' +
+            '<span class="drv-bcast-route">Booking #' + esc(b.id) + ': ' + esc(b.pickup || "-") + ' &rarr; ' + esc(b.destination || "-") + '</span>' +
+            '<span class="drv-badge ' + (isWait ? 'drv-b-warn' : 'drv-b-info') + '">' +
+              (isWait ? 'WAITING FOR ALLOTMENT' : 'ALLOTTED TO OTHER') +
+            '</span>' +
+          '</div>' +
+          '<div class="drv-bcast-sub">' +
+            '<strong>' + esc(b.vehicle_model || "Cab") + '</strong>' +
+            (dt ? ' &bull; ' + esc(dt) : '') +
+            fareTxt +
+            (b.travel_datetime ? ' &bull; ' + esc(b.travel_datetime) : '') +
+          '</div>' +
+          '<div class="drv-bcast-sub" style="font-weight:700;color:' + (isWait ? '#92400e' : '#334155') + ';margin-top:4px;">' +
+            (isWait
+              ? 'Waiting for Booking Allotment (Customer contact hidden until allotted). / बुकिंग आवंटन की प्रतीक्षा है।'
+              : 'Today\'s Booking Update: Not allotted to you — allotted to another driver. / यह बुकिंग किसी अन्य ड्राइवर को आवंटित की गई है।') +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
   }
 
   function renderStats() {
-    var active = 0, done = 0, earn = 0;
+    var active = 0, done = 0, total = 0, earn = 0;
     state.rides.forEach(function (b) {
+      if (b.feed_kind === "broadcast_allotted" || b.feed_kind === "broadcast_waiting") return;
+      total++;
+      if (b.feed_kind === "history") return;
       var st = String(b.status || "pending").toLowerCase();
       if (st === "pending" || st === "confirmed") active++;
       else if (st === "completed") {
@@ -161,7 +219,7 @@
     };
     set("ds-active", active);
     set("ds-done", done);
-    set("ds-total", state.rides.length);
+    set("ds-total", total);
     set("ds-earn", "\u20B9" + earn.toLocaleString("en-IN"));
 
     var badge = document.getElementById("drv-tab-badge");
@@ -174,34 +232,73 @@
   function renderRides() {
     var list = document.getElementById("drv-rides-list");
     if (!list) return;
+    renderBroadcastBar();
     document.querySelectorAll("#drv-ride-chips [data-r-filter]").forEach(function (c) {
       c.classList.toggle("active", c.getAttribute("data-r-filter") === state.rFilter);
     });
     var filtered = state.rides.filter(function (b) {
+      var fk = b.feed_kind || "assigned";
       var st = String(b.status || "pending").toLowerCase();
-      if (state.rFilter === "active") return st === "pending" || st === "confirmed";
-      if (state.rFilter === "completed") return st === "completed";
-      return true;
+      if (state.rFilter === "active") return fk === "assigned" && (st === "pending" || st === "confirmed");
+      if (state.rFilter === "completed") return fk === "assigned" && st === "completed";
+      if (state.rFilter === "history") return fk === "history" || fk === "broadcast_allotted";
+      return fk === "assigned" || fk === "history" || fk === "broadcast_allotted";
     });
     if (!filtered.length) {
       list.innerHTML = '<div class="drv-empty">' +
         (state.rFilter === "active"
-          ? "Abhi koi active ride assigned nahi hai. Nayi booking milne par yahin dikhegi."
-          : "Is category me koi ride nahi mili.") +
+          ? "No active ride is allotted to you right now. New allotments will appear here. / अभी कोई सक्रिय राइड आवंटित नहीं है।"
+          : "No bookings found in this category. / इस श्रेणी में कोई बुकिंग नहीं है।") +
       '</div>';
       return;
     }
     list.innerHTML = filtered.map(function (b) {
+      var fk = b.feed_kind || "assigned";
       var st = String(b.status || "pending").toLowerCase();
+      var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      var fare = b.final_fare || b.estimated_fare || "";
+
+      if (fk === "history" || fk === "broadcast_allotted") {
+        var isRej = b.driver_action === "rejected";
+        var hCls = isRej ? "drv-b-err" : "drv-b-info";
+        var hBadge = isRej ? "REJECTED BY YOU" : "ALLOTTED TO ANOTHER DRIVER";
+        var hNote = isRej
+          ? (b.is_allotted
+              ? "You rejected this booking — later allotted to another driver. / आपने यह बुकिंग अस्वीकार की थी — बाद में अन्य ड्राइवर को आवंटित हुई।"
+              : "You rejected this booking — returned to Dispatch. / आपने यह बुकिंग अस्वीकार कर दी थी।")
+          : "This booking was not allotted to you — allotted to another driver. / यह बुकिंग आपको नहीं मिली — किसी अन्य ड्राइवर को आवंटित की गई है।";
+        return (
+          '<div class="drv-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<div>' +
+                '<strong style="font-size:15px;color:#0f172a;">Booking #' + esc(b.id) + '</strong>' +
+                '<div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">' + (dt ? esc(dt) + ' &bull; ' : '') + esc(b.vehicle_model || "Cab") + '</div>' +
+              '</div>' +
+              '<span class="drv-badge ' + hCls + '">' + esc(hBadge) + '</span>' +
+            '</div>' +
+            '<div class="drv-route-box">' +
+              '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
+              '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
+              (b.travel_datetime ? '<div><b>Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;margin-bottom:8px;">' +
+              '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+              (fare ? '<span><b>Est. Fare:</b> <strong style="color:#0f172a;">&#8377;' + esc(fare) + '</strong></span>' : '') +
+            '</div>' +
+            '<div style="padding:8px 11px;border-radius:10px;background:' + (isRej ? '#fef2f2;color:#991b1b;border:1px solid #fecaca;' : '#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;') + 'font-size:12px;font-weight:700;line-height:1.45;">' +
+              esc(hNote) +
+            '</div>' +
+          '</div>'
+        );
+      }
+
       var needsReview = st === "pending" || (st === "confirmed" && !(Number(b.final_fare) > 0));
       var bCls = st === "completed" ? "drv-b-ok" : (needsReview ? "drv-b-warn" : (st === "confirmed" ? "drv-b-info" : "drv-b-err"));
-      var badgeTxt = needsReview ? "NEW RIDE OFFER" : (st === "confirmed" ? "APPROVED • LOCKED ✓" : st.toUpperCase());
+      var badgeTxt = needsReview ? "ALLOTTED TO YOU • REVIEW" : (st === "confirmed" ? "APPROVED • LOCKED ✓" : st.toUpperCase());
       var custPhone = cleanPhone10(b.customer_phone);
-      var fare = b.final_fare || b.estimated_fare || "";
-      var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       var waMsg = encodeURIComponent(
-        "Namaste " + (b.customer_name || "Guest") + " ji, main " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
-        " (" + ((state.driver && state.driver.model) || "Cab") + ") bol raha hoon aapki Booking #" + b.id + " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") ke kiraye aur timing ke liye."
+        "Hello " + (b.customer_name || "Guest") + ", I am " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
+        " (" + ((state.driver && state.driver.model) || "Cab") + ") calling regarding your Booking #" + b.id + " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") fare and timing."
       );
       var isContacted = Boolean(state.contacted[String(b.id)]);
 
@@ -211,8 +308,8 @@
           '<div class="drv-offer-box">' +
             '<div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:8px;">' +
               (isContacted
-                ? '&#10003; Customer contacted — ab final kiraya lock karke Approve ya Reject karein:'
-                : 'Step 1: Pehle Customer ko Call / WA karke route &amp; kiraya finalize karein:') +
+                ? '&#10003; Customer contacted — lock the final fare and Approve or Reject:'
+                : 'Step 1: Call or WhatsApp the customer to finalize the route &amp; fare: / पहले ग्राहक से किराया व समय तय करें:') +
             '</div>' +
             '<div class="drv-contact-grid">' +
               (custPhone ? '<a class="drv-btn-sm" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;" data-ride-contact="' + esc(b.id) + '" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:14px;height:14px;"></i><span>Call Customer</span></a>' : '') +
@@ -251,7 +348,7 @@
             (b.travel_datetime ? '<div><b>Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
           '</div>' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;">' +
-            '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(b.ac_preference || "AC") + '</span>' +
+            '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
             (fare ? '<span><b>' + (b.final_fare ? "Locked Fare:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">&#8377;' + esc(fare) + '</strong></span>' : '') +
             (b.passengers ? '<span><b>Pax:</b> ' + esc(b.passengers) + '</span>' : '') +
           '</div>' +
@@ -280,11 +377,12 @@
     var av = getActiveAvatar();
     var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
     var reqWaMsg = encodeURIComponent(
-      "Namaste Bandikui Taxi Owner Team! Main " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ") bol raha hoon.\n" +
-      "Mujhe apne BT Driver Profile par Verified Partner Badge ✓ chahiye. Kripya verification activate kar dein."
+      "Hello Bandikui Taxi Owner Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ").\n" +
+      "I would like to request the Verified Partner Badge ✓ on my BT Driver Profile. Please review and activate verification."
     );
     var buyWaMsg = encodeURIComponent(
-      "Namaste Bandikui Taxi CEO Team! Main " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ") apna Verified Partner Badge ✓ Fast-Track / Buy Plan lena chahta hoon. Kripya charges aur steps batayein."
+      "Hello Bandikui Taxi CEO Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ").\n" +
+      "I would like to opt for the Fast-Track Verified Partner Badge ✓ plan. Please share the steps and charges."
     );
 
     el.innerHTML =
@@ -309,14 +407,14 @@
         (isVer
           ? '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#15803d;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;">' +
               VERIFIED_TICK_SVG +
-              '<span>Verified Partner Badge Active &#10003; &mdash; Customers ko aapke profile par Blue Verified Tick dikhta hai.</span>' +
+              '<span>Verified Partner Badge Active &#10003; &mdash; Blue Verified Badge is visible to customers.</span>' +
             '</div>'
           : '<div class="drv-badge-upsell">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                '<strong style="font-size:13.5px;color:#0f172a;">Verified Partner Badge Abhi Inactive Hai</strong>' +
+                '<strong style="font-size:13.5px;color:#0f172a;">Verified Partner Badge Inactive</strong>' +
                 '<span class="drv-badge drv-b-warn">Unverified</span>' +
               '</div>' +
-              '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:9px;">Blue Verified Tick pane ke liye Owner Team ko request bhejein ya Fast-Track Badge plan lein:</div>' +
+              '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:9px;">Request verification from the Owner Team or choose a Fast-Track Badge plan:</div>' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">' +
                 '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#ffffff;color:#1d4ed8;border-color:#93c5fd;">Request Badge</a>' +
                 '<a href="https://wa.me/' + OWNER_WA + '?text=' + buyWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#2563eb;color:#ffffff;border-color:#1d4ed8;">Buy Fast-Track &#9733;</a>' +
@@ -372,10 +470,10 @@
             if (client && typeof client.rpc === "function") {
               var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl });
               if (res && !res.error && res.data === "ok") {
-                return toast("Profile photo compressed & live synced ✓");
+                return toast("Profile photo compressed & synced ✓");
               }
             }
-            toast("Local save hua — Supabase SQL setup run karne par live dikhega!", true);
+            toast("Saved locally — server sync pending", true);
           } catch (err) { URL.revokeObjectURL(objU); }
         };
         im.src = objU;
@@ -387,11 +485,11 @@
       phForm.addEventListener("submit", async function (ev) {
         ev.preventDefault();
         var nextPh = cleanPhone10(document.getElementById("drv-new-phone").value);
-        if (!/^[6-9]\d{9}$/.test(nextPh)) return toast("Sahi 10-digit mobile number daalein!", true);
-        if (nextPh === state.phone) return toast("Naya number purane number se alag hona chahiye.", true);
+        if (!/^[6-9]\d{9}$/.test(nextPh)) return toast("Please enter a valid 10-digit mobile number.", true);
+        if (nextPh === state.phone) return toast("New number must be different from your current number.", true);
         var client = sb();
         if (!client || typeof client.rpc !== "function") {
-          return toast("Server update unavailable — Owner Team ko batayein.", true);
+          return toast("Server update unavailable — contact Dispatch Team.", true);
         }
         var btn = document.getElementById("drv-save-phone-btn");
         if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
@@ -399,11 +497,11 @@
           var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: nextPh, p_avatar: null });
           if (res && res.error) throw new Error(res.error.message || "Update failed");
           if (res && res.data === "duplicate_phone") {
-            toast("Ye mobile number kisi aur driver ke paas pehle se registered hai!", true);
+            toast("This mobile number is already registered with another driver.", true);
             return;
           }
           if (!res || res.data !== "ok") {
-            toast("Number update karne ke liye SQL setup run karein ya Owner Team se contact karein.", true);
+            toast("Unable to update number — please contact Dispatch Team.", true);
             return;
           }
           try {
@@ -443,28 +541,30 @@
     var refBtn = document.getElementById("drv-refresh-btn");
     if (refBtn) refBtn.style.opacity = "0.55";
     try {
-      var [vRes, bRes] = await Promise.all([
+      var [vRes, feedRes] = await Promise.all([
         client.from("vehicles").select("*").order("id", { ascending: false }),
-        client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200)
+        typeof client.rpc === "function"
+          ? client.rpc("driver_get_feed", { p_phone: phone10 })
+          : client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200)
       ]);
       if (vRes.error) throw new Error(vRes.error.message || "Vehicles query error");
       var rows = vRes.data || [];
       var match = rows.find(function (r) { return cleanPhone10(r.phone) === phone10; });
       if (!match) {
-        if (!silent) showGateMsg("Is mobile number (+91 " + phone10 + ") par koi registered driver profile nahi mila.");
+        if (!silent) showGateMsg("No registered driver profile found for +91 " + phone10 + ".");
         return false;
       }
       var meta = parseDriverMeta(match);
       if (meta.isReq && meta.st !== "approved") {
         var stText = meta.st === "rejected"
-          ? "Aapki request abhi hold/rejected hai. " + (meta.note ? ("Note: " + meta.note) : "Kripya Owner Team se baat karein.")
-          : "Aapka KYC approval abhi Review me hai. Admin Approve karne par aapko Login Password mil jayega.";
+          ? "Your application is currently on hold/rejected. " + (meta.note ? ("Note: " + meta.note) : "Please contact Dispatch Team.")
+          : "Your KYC application is under Review. You will receive your Password once Admin approves it.";
         showGateMsg(stText, "#fef9c3", "#92400e", "#fde047");
         return false;
       }
 
       if (!meta.pin_hash || !meta.pin_salt) {
-        if (!silent) showGateMsg("Aapka Driver Password abhi set nahi hai. Owner Team (+91 8094006019) se apna Password lein.");
+        if (!silent) showGateMsg("Your Driver Password is not set yet. Contact Dispatch Team (+91 8094006019).");
         return false;
       }
 
@@ -472,11 +572,11 @@
       if (pinPlain) {
         var computed = await sha256Hex("bt_drv_pin_v1:" + meta.pin_salt + ":" + pinPlain);
         if (computed !== expectedSig) {
-          if (!silent) showGateMsg("Galat Driver Password / PIN! Sahi password daalein ya Owner Team se reset karwayein.");
+          if (!silent) showGateMsg("Incorrect Driver Password / PIN. Please try again or contact Dispatch Team.");
           return false;
         }
       } else if (!savedSig || savedSig !== expectedSig) {
-        if (!silent) showGateMsg("Session expire ho gaya hai. Kripya apna Driver Password dobara daalein.");
+        if (!silent) showGateMsg("Session expired. Please enter your Driver Password again.");
         try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
         return false;
       }
@@ -496,15 +596,13 @@
         } catch (e) { state.duty = "on"; }
       }
 
-      var drvNameLower = String(match.driver || "").trim().toLowerCase();
-      var prevCount = state.rides.length;
-      state.rides = (bRes.data || []).filter(function (b) {
-        var bp = cleanPhone10(b.driver_phone);
-        var bn = String(b.driver_name || "").trim().toLowerCase();
-        var bst = String(b.status || "pending").toLowerCase();
-        if (bp) return bp === phone10;
-        return bst !== "pending" && drvNameLower && bn && bn === drvNameLower;
+      var prevAssignedCount = state.rides.filter(function (r) { return r.feed_kind === "assigned"; }).length;
+      var rawFeed = (feedRes && !feedRes.error && Array.isArray(feedRes.data)) ? feedRes.data : [];
+      state.rides = rawFeed;
+      state.broadcasts = rawFeed.filter(function (b) {
+        return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted";
       });
+      var newAssignedCount = state.rides.filter(function (r) { return r.feed_kind === "assigned"; }).length;
 
       renderTopDriverHeader();
       var carSub = document.getElementById("drv-car-sub");
@@ -512,7 +610,7 @@
       var waEl = document.getElementById("drv-owner-wa");
       if (waEl) {
         waEl.href = "https://wa.me/" + OWNER_WA + "?text=" + encodeURIComponent(
-          "Namaste Bandikui Taxi Owner Team! Main " + (match.driver || "Driver") + " (+91 " + phone10 + ") bol raha hoon."
+          "Hello Bandikui Taxi Dispatch Team, this is " + (match.driver || "Driver") + " (+91 " + phone10 + ")."
         );
       }
 
@@ -523,7 +621,7 @@
       renderTab();
 
       if (!silent) toast("Signed in & rides synced ✓");
-      else if (state.rides.length > prevCount) toast("Nayi ride assign hui hai!");
+      else if (newAssignedCount > prevAssignedCount) toast("New ride allotted to you! / आपको नई राइड आवंटित हुई है।");
       return true;
     } catch (err) {
       if (!silent) showGateMsg("Network error: " + (err.message || "Try again"));
@@ -569,11 +667,11 @@
         var ph = cleanPhone10(phoneInp ? phoneInp.value : "");
         var pw = String(pinInp ? pinInp.value : "").trim();
         if (!/^[6-9]\d{9}$/.test(ph)) {
-          showGateMsg("Kripya sahi 10-digit registered mobile number daalein.");
+          showGateMsg("Please enter a valid 10-digit registered mobile number.");
           return;
         }
         if (!pw || pw.length < 4) {
-          showGateMsg("Kripya apna Driver Password / PIN daalein.");
+          showGateMsg("Please enter your Driver Password / PIN.");
           return;
         }
         var btn = document.getElementById("drv-login-btn");
@@ -596,7 +694,8 @@
           try {
             var r = await client.rpc("driver_set_duty", { p_phone: state.phone, p_duty: nextDuty });
             if (r && !r.error && r.data === true) {
-              toast(nextDuty === "on" ? "Duty ON — Aap available hain ✓" : "Duty OFF set ✓");
+              toast(nextDuty === "on" ? "On Duty — Live alerts active ✓" : "Off Duty — Waiting alerts paused ✓");
+              await authenticateAndSync(state.phone, "", state.sig, true);
               return;
             }
           } catch (err) {}
@@ -637,12 +736,12 @@
       var accId = t.getAttribute("data-ride-accept");
       if (accId) {
         if (!state.contacted[String(accId)]) {
-          return toast("Pehle Customer ko Call / WA karke kiraya final karein!", true);
+          return toast("Please Call / WhatsApp the customer first to finalize the fare.", true);
         }
         var fInp = document.querySelector('[data-offer-fare="' + accId + '"]');
         var fVal = Number(fInp ? fInp.value : 0);
         if (!fVal || fVal < 50) {
-          return toast("Kripya final agreed fare (₹) enter karein!", true);
+          return toast("Please enter the agreed final fare (minimum ₹50).", true);
         }
         var rAcc = state.rides.find(function (x) { return String(x.id) === String(accId); });
         if (rAcc) { rAcc.status = "confirmed"; rAcc.final_fare = fVal; }
@@ -667,10 +766,18 @@
       var rejId = t.getAttribute("data-ride-reject");
       if (rejId) {
         if (!state.contacted[String(rejId)]) {
-          return toast("Direct reject na karein — pehle Customer se Call / WA par baat karein!", true);
+          return toast("Please Call / WhatsApp the customer before rejecting this ride.", true);
         }
-        if (!confirm("Customer se baat karne ke baad kya aap Ride #" + rejId + " reject karna chahte hain?")) return;
-        state.rides = state.rides.filter(function (x) { return String(x.id) !== String(rejId); });
+        if (!confirm("Reject Ride #" + rejId + " and return it to Dispatch? It will remain in your history.")) return;
+        var rRej = state.rides.find(function (x) { return String(x.id) === String(rejId); });
+        if (rRej) {
+          rRej.feed_kind = "history";
+          rRej.driver_action = "rejected";
+          rRej.is_allotted = false;
+          rRej.status = "pending";
+          rRej.customer_phone = "";
+          rRej.customer_name = "";
+        }
         renderStats();
         renderRides();
         if (client && typeof client.rpc === "function") {
@@ -683,11 +790,11 @@
             });
           } catch (err) {}
         }
-        return toast("Ride #" + rejId + " rejected & returned to Dispatch");
+        return toast("Ride #" + rejId + " rejected — saved in History & returned to Dispatch");
       }
 
       var doneId = t.getAttribute("data-ride-done");
-      if (doneId && confirm("Ride #" + doneId + " Completed mark karein?")) {
+      if (doneId && confirm("Mark Ride #" + doneId + " as Completed?")) {
         var rObj = state.rides.find(function (x) { return String(x.id) === String(doneId); });
         if (rObj) rObj.status = "completed";
         renderStats();
@@ -720,6 +827,8 @@
         state.phone = "";
         state.sig = "";
         state.rides = [];
+        state.broadcasts = [];
+        renderBroadcastBar();
         document.getElementById("drv-app").style.display = "none";
         document.getElementById("drv-gate").style.display = "flex";
         if (pinInp) pinInp.value = "";
@@ -742,7 +851,7 @@
     installBtns.forEach(function (b) {
       b.addEventListener("click", async function () {
         if (!deferredPrompt) {
-          toast("Chrome menu (⋮) -> 'Add to Home screen / Install App' tap karein");
+          toast("Chrome menu (⋮) -> Tap 'Add to Home screen / Install App'");
           return;
         }
         deferredPrompt.prompt();

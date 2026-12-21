@@ -362,9 +362,31 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_booking_auto_dispatch ON public.bookings;
-CREATE TRIGGER trg_booking_auto_dispatch
+DROP TRIGGER IF EXISTS trg_01_booking_auto_dispatch ON public.bookings;
+CREATE TRIGGER trg_01_booking_auto_dispatch
   BEFORE INSERT ON public.bookings
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_booking_auto_dispatch();
 ```
+
+## 7) Dispatch History, Privacy Broadcast Feed & Reassignment (`requested_driver` + `dispatch_history` + `driver_get_feed`)
+
+- `bookings.requested_driver` stores the customer's selected preferred driver independently from the Admin/Auto allotted `driver_name` / `driver_phone`.
+- `bookings.dispatch_history` (`jsonb` array) retains every `allotted`, `rejected`, `approved`, and `completed` event per driver phone so rejected or reassigned bookings never vanish from Driver App history.
+- `driver_get_feed(p_phone)` enforces server-side column masking:
+  - Assigned rides (`driver_phone = p_phone`): full customer name/phone.
+  - `broadcast_waiting` (`driver_phone = '' AND status = 'pending'`): shown only when `duty <> 'off'`, with `customer_name` and `customer_phone` masked to `''`.
+  - `broadcast_allotted` and `history`: visible with `customer_name` and `customer_phone` masked to `''`, exposing `feed_kind`, `driver_action`, and `is_allotted`.
+
+```sql
+ALTER TABLE public.bookings
+  ADD COLUMN IF NOT EXISTS requested_driver text DEFAULT '',
+  ADD COLUMN IF NOT EXISTS dispatch_history jsonb DEFAULT '[]'::jsonb;
+
+CREATE TRIGGER trg_02_booking_dispatch_history
+  BEFORE INSERT OR UPDATE ON public.bookings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_booking_dispatch_history();
+
+GRANT EXECUTE ON FUNCTION public.driver_get_feed(text) TO anon, authenticated;
 ```

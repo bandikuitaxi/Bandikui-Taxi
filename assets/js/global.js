@@ -595,6 +595,7 @@
               vehicle_id: 1,
               driver_name: "",
               driver_phone: "",
+              requested_driver: "",
               vehicle_model: info.cabObj.shortName,
               passengers: total,
               trip_type: note ? "schedule" : "instant",
@@ -2237,13 +2238,13 @@
           e.preventDefault();
           var digits = (trackPhone.value || "").replace(/\D/g, "").slice(-10);
           if (digits.length !== 10) {
-            trackResults.innerHTML = '<div style="padding:12px;background:#fef2f2;color:#b91c1c;border-radius:12px;font-size:13px;font-weight:700;">10-digit valid mobile number enter karein.</div>';
+            trackResults.innerHTML = '<div style="padding:12px;background:#fef2f2;color:#b91c1c;border-radius:12px;font-size:13px;font-weight:700;">Please enter a valid 10-digit mobile number. / कृपया सही 10-अंकीय मोबाइल नंबर दर्ज करें।</div>';
             return;
           }
           trackResults.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-size:13px;font-weight:600;">Checking live bookings...</div>';
           var sbLive = window.BC_SB;
           if (!sbLive) {
-            trackResults.innerHTML = '<div style="padding:12px;color:#b91c1c;font-size:13px;">Live server se connect nahi ho paya.</div>';
+            trackResults.innerHTML = '<div style="padding:12px;color:#b91c1c;font-size:13px;">Unable to connect to live server.</div>';
             return;
           }
           try {
@@ -2252,7 +2253,7 @@
             if (res && res.error) throw new Error(res.error.message || "Connection error");
             var rows = (res && res.data) || [];
             if (!rows.length) {
-              trackResults.innerHTML = '<div style="padding:16px;text-align:center;background:#f8fafc;border-radius:12px;color:#64748b;font-size:13px;font-weight:600;">Is number (' + escapeHtml(digits) + ') par koi booking nahi mili.</div>';
+              trackResults.innerHTML = '<div style="padding:16px;text-align:center;background:#f8fafc;border-radius:12px;color:#64748b;font-size:13px;font-weight:600;">No booking found for +91 ' + escapeHtml(digits) + '. / इस नंबर पर कोई बुकिंग नहीं मिली।</div>';
               return;
             }
             trackResults.innerHTML = rows.map(function (b) {
@@ -2262,6 +2263,17 @@
             var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
             var fare = b.final_fare || b.fare || b.estimated_fare || "";
             var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
+            var curDrv = String(b.driver_name || "").trim();
+            var reqDrv = String(b.requested_driver || "").trim();
+            if (!reqDrv && b.travel_datetime && b.travel_datetime.indexOf("| Req:") !== -1) {
+              reqDrv = String(b.travel_datetime.split("| Req:")[1] || "").trim();
+            }
+            var reassignNote = "";
+            if (!curDrv && st === "pending") {
+              reassignNote = '<div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:#fefce8;border:1px solid #fde047;font-size:11.5px;color:#854d0e;font-weight:600;">Pending Admin Dispatch — Verified driver allotment is in progress.</div>';
+            } else if (reqDrv && curDrv && reqDrv.toLowerCase() !== curDrv.toLowerCase()) {
+              reassignNote = '<div style="margin-top:6px;padding:7px 10px;border-radius:9px;background:#eff6ff;border:1px solid #93c5fd;font-size:11.5px;color:#1e3a8a;font-weight:600;">Your selected driver (' + escapeHtml(reqDrv) + ') is unavailable due to an emergency. Allotted to verified driver <strong>' + escapeHtml(curDrv) + '</strong>.<div style="font-weight:500;margin-top:2px;">आपातकालीन कारण से चुने गए ड्राइवर उपलब्ध नहीं हैं; आपकी बुकिंग दूसरे सत्यापित ड्राइवर को आवंटित की गई है।</div></div>';
+            }
             return (
               '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
@@ -2270,6 +2282,7 @@
                 '</div>' +
                 '<div style="font-size:13px;color:#334155;margin-bottom:4px;"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
                 '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> ₹" + escapeHtml(fare) : "") + '</div>' +
+                reassignNote +
                 (drvPhone ? '<div style="margin-top:8px;"><a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:6px 12px;font-size:12px;border-radius:9999px;">Call Driver (+91 ' + escapeHtml(drvPhone) + ')</a></div>' : '') +
               '</div>'
             );
@@ -2323,7 +2336,7 @@
 
     async function lookup(digits, silent) {
       if (digits.length !== 10) {
-        out.innerHTML = '<div class="trk-item" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Kripya 10-digit valid mobile number enter karein.</div>';
+        out.innerHTML = '<div class="trk-item" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;font-weight:700;">Please enter a valid 10-digit mobile number. / कृपया सही 10-अंकीय मोबाइल नंबर दर्ज करें।</div>';
         return;
       }
       if (!silent) {
@@ -2334,7 +2347,7 @@
       try { localStorage.setItem("bc_last_phone", digits); } catch (e) {}
       var sbLive = window.BC_SB;
       if (!sbLive) {
-        out.innerHTML = '<div class="trk-item" style="color:#b91c1c;font-weight:700;">Live server se connect nahi ho paya. <button type="button" id="trk-retry-btn" class="bc-btn bc-btn-outline" style="margin-left:8px;padding:6px 12px;font-size:12px;">Retry</button></div>';
+        out.innerHTML = '<div class="trk-item" style="color:#b91c1c;font-weight:700;">Unable to connect to live server. <button type="button" id="trk-retry-btn" class="bc-btn bc-btn-outline" style="margin-left:8px;padding:6px 12px;font-size:12px;">Retry</button></div>';
         var rb0 = document.getElementById("trk-retry-btn");
         if (rb0) rb0.addEventListener("click", function () { lookup(digits, false); });
         return;
@@ -2345,7 +2358,7 @@
         var rows = (res && res.data) || [];
         if (!rows.length) {
           clearInterval(trkAutoTimer);
-          out.innerHTML = '<div class="trk-item" style="text-align:center;color:#64748b;font-weight:600;">Is number (' + escapeHtml(digits) + ') par koi booking nahi mili.</div>';
+          out.innerHTML = '<div class="trk-item" style="text-align:center;color:#64748b;font-weight:600;">No booking found for +91 ' + escapeHtml(digits) + '. / इस नंबर पर कोई बुकिंग नहीं मिली।</div>';
           return;
         }
         var hasActive = rows.some(function (b) {
@@ -2364,6 +2377,25 @@
           var fare = b.final_fare || b.fare || b.estimated_fare || "";
           var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
           var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+          var curDrv = String(b.driver_name || "").trim();
+          var reqDrv = String(b.requested_driver || "").trim();
+          if (!reqDrv && b.travel_datetime && b.travel_datetime.indexOf("| Req:") !== -1) {
+            reqDrv = String(b.travel_datetime.split("| Req:")[1] || "").trim();
+          }
+          var noticeHtml = "";
+          if (!curDrv && st === "pending") {
+            noticeHtml =
+              '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;font-weight:600;line-height:1.45;">' +
+                'Pending Admin Dispatch' + (reqDrv ? ' (Requested: ' + escapeHtml(reqDrv) + ')' : '') + ' — A verified driver will be allotted shortly.' +
+                '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">प्रतीक्षा: एडमिन द्वारा जल्द ही सत्यापित ड्राइवर आवंटित किया जाएगा।</div>' +
+              '</div>';
+          } else if (reqDrv && curDrv && reqDrv.toLowerCase() !== curDrv.toLowerCase()) {
+            noticeHtml =
+              '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;font-size:12.5px;color:#1e3a8a;font-weight:600;line-height:1.45;">' +
+                'Notice: The driver you selected (' + escapeHtml(reqDrv) + ') is unavailable due to an emergency. Your booking has been allotted to verified driver <strong>' + escapeHtml(curDrv) + '</strong>.' +
+                '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">सूचना: आपके द्वारा चुने गए ड्राइवर (' + escapeHtml(reqDrv) + ') आपातकालीन कारण से उपलब्ध नहीं हैं, इसलिए आपकी सुविधा के लिए बुकिंग दूसरे सत्यापित ड्राइवर <strong>' + escapeHtml(curDrv) + '</strong> को आवंटित कर दी गई है।</div>' +
+              '</div>';
+          }
           return (
             '<div class="trk-item">' +
               '<div class="trk-item-top">' +
@@ -2373,10 +2405,11 @@
               '<div class="trk-row"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
               '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + '</div>' +
               '<div class="trk-row"><b>Trip:</b> ' + escapeHtml(b.trip_type || "-") + ' &bull; ' + escapeHtml(b.ac_preference || b.ac_pref || "AC") + (fare ? ' &bull; <b>' + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">₹' + escapeHtml(fare) + '</strong>' : "") + '</div>' +
+              noticeHtml +
               (b.final_fare && st === "confirmed" ? '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;color:#15803d;font-weight:700;">Driver Approved &amp; Final Fare Locked: &#8377;' + escapeHtml(b.final_fare) + '</div>' : '') +
               '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap;">' +
                 (drvPhone ? '<a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">Call Driver</a>' : '') +
-                '<a href="https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent("Namaste Bandikui Taxi, Booking #" + b.id + " (" + digits + ") ka update chahiye.") + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">WhatsApp Help</a>' +
+                '<a href="https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent("Namaste Bandikui Taxi, please share an update for Booking #" + b.id + " (" + digits + ").") + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">WhatsApp Help</a>' +
               '</div>' +
             '</div>'
           );
@@ -2395,7 +2428,7 @@
         }
       } catch (err) {
         if (!silent) {
-          out.innerHTML = '<div class="trk-item" style="color:#b91c1c;font-weight:600;">Live server se connect nahi ho paya (' + escapeHtml((err && err.message) || "network error") + '). <button type="button" id="trk-retry-btn" class="bc-btn bc-btn-outline" style="margin-left:8px;padding:6px 12px;font-size:12px;">Retry</button></div>';
+          out.innerHTML = '<div class="trk-item" style="color:#b91c1c;font-weight:600;">Unable to connect to live server (' + escapeHtml((err && err.message) || "network error") + '). <button type="button" id="trk-retry-btn" class="bc-btn bc-btn-outline" style="margin-left:8px;padding:6px 12px;font-size:12px;">Retry</button></div>';
           var rb = document.getElementById("trk-retry-btn");
           if (rb) rb.addEventListener("click", function () { lookup(digits, false); });
         }
