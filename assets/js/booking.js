@@ -647,13 +647,24 @@
       var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
       var tickSvg = (window.BC_UTIL && window.BC_UTIL.VERIFIED_TICK_SVG) || '<svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 16 16" fill="none"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
       var verifiedTick = v.badge ? tickSvg : "";
+      var drvAvatar = "";
+      try {
+        var lStr = String(v.langs || "");
+        if (lStr.indexOf("APPROVED:") === 0 || lStr.indexOf("REQ:") === 0) {
+          var lObj = JSON.parse(lStr.slice(lStr.indexOf(":") + 1));
+          if (lObj && lObj.avatar && /^(data:image\/|https?:)/i.test(String(lObj.avatar))) drvAvatar = lObj.avatar;
+        }
+      } catch (e) {}
+      var avatarHtml = drvAvatar
+        ? '<div class="bc-davatar" style="background:' + bg + ';"><img src="' + esc(drvAvatar) + '" alt="' + esc(v.driver || "Driver") + '" /></div>'
+        : '<div class="bc-davatar" style="background:' + bg + ';">' + esc(initial) + '</div>';
 
       var isPreferred = state.preferredDriverId && String(v.id) === String(state.preferredDriverId);
       return (
         '<div class="bc-dcard"' + (isPreferred ? ' style="border-color:#16a34a;box-shadow:0 10px 26px -10px rgba(22,163,74,0.28);"' : '') + '>' +
           (isPreferred ? '<div style="background:#dcfce7;color:#166534;font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;width:max-content;margin-bottom:8px;">&#9733; Selected Preferred Driver</div>' : '') +
           '<div class="bc-dtop">' +
-            '<div class="bc-davatar" style="background:' + bg + ';">' + esc(initial) + '</div>' +
+            avatarHtml +
             '<div style="flex:1;min-width:0;">' +
               '<div class="bc-dname">' + esc(v.driver) + ' ' + verifiedTick + '</div>' +
               '<div class="bc-dmodel">' + esc(v.model) + (v.year ? ' (' + esc(v.year) + ')' : '') + '</div>' +

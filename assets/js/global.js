@@ -826,6 +826,17 @@
         var cls = classifyGarageVehicle(v);
         var init = (v.driver || "D").charAt(0).toUpperCase();
         var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
+        var drvAvatar = "";
+        try {
+          var lStr = String(v.langs || "");
+          if (lStr.indexOf("APPROVED:") === 0 || lStr.indexOf("REQ:") === 0) {
+            var lObj = JSON.parse(lStr.slice(lStr.indexOf(":") + 1));
+            if (lObj && lObj.avatar && /^(data:image\/|https?:)/i.test(String(lObj.avatar))) drvAvatar = lObj.avatar;
+          }
+        } catch (e) {}
+        var avHtml = drvAvatar
+          ? '<div class="bc-gd-avatar" style="background:' + bg + ';"><img src="' + escapeHtml(drvAvatar) + '" alt="' + escapeHtml(v.driver || "Driver") + '" /></div>'
+          : '<div class="bc-gd-avatar" style="background:' + bg + ';">' + escapeHtml(init) + '</div>';
         var useAc = Boolean(v.has_ac && v.ac_km > 0);
         var rate = useAc ? v.ac_km : (v.base_km || cab.nonAcRate || 12);
         var acParam = useAc ? "ac" : "nonac";
@@ -835,7 +846,7 @@
           '<a class="bc-gd-card" href="' + bookHref + '" data-driver-id="' + escapeHtml(v.id) + '">' +
             '<div>' +
               '<div class="bc-gd-top">' +
-                '<div class="bc-gd-avatar" style="background:' + bg + ';">' + escapeHtml(init) + '</div>' +
+                avHtml +
                 '<div style="flex:1;min-width:0;">' +
                   '<div class="bc-gd-name">' + escapeHtml(v.driver) + (v.badge ? ' ' + VERIFIED_TICK_SVG : '') + '</div>' +
                   '<div class="bc-gd-model">' + escapeHtml(v.model) + (v.year ? ' (' + escapeHtml(v.year) + ')' : '') + '</div>' +

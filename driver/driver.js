@@ -354,7 +354,7 @@
         var im = new Image();
         im.onload = async function () {
           try {
-            var s = 150;
+            var s = 120;
             var cv = document.createElement("canvas");
             cv.width = s; cv.height = s;
             var cx = cv.getContext("2d");
@@ -362,7 +362,7 @@
             var ms = Math.min(w, h);
             cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
             URL.revokeObjectURL(objU);
-            var dataUrl = cv.toDataURL("image/jpeg", 0.68);
+            var dataUrl = cv.toDataURL("image/jpeg", 0.60);
             if (!state.meta) state.meta = {};
             state.meta.avatar = dataUrl;
             try { localStorage.setItem(avatarStorageKey(state.phone), dataUrl); } catch (e) {}
@@ -372,10 +372,10 @@
             if (client && typeof client.rpc === "function") {
               var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl });
               if (res && !res.error && res.data === "ok") {
-                return toast("Profile photo updated & synced ✓");
+                return toast("Profile photo compressed & live synced ✓");
               }
             }
-            toast("Profile photo updated ✓");
+            toast("Local save hua — Supabase SQL setup run karne par live dikhega!", true);
           } catch (err) { URL.revokeObjectURL(objU); }
         };
         im.src = objU;

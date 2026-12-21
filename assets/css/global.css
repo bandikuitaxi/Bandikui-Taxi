@@ -1367,6 +1367,13 @@ body.bc-app-book #bc-pwa-banner {
   font-weight: 700;
   font-size: 20px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+.bc-davatar img, .bc-gd-avatar img, .drv-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .bc-dname {
   font-family: 'Space Grotesk', sans-serif;
@@ -2237,6 +2244,7 @@ body.bc-app-book #bc-pwa-banner {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
 }
 .bc-gd-name {
   font-weight: 800;
