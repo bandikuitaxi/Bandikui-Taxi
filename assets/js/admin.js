@@ -92,6 +92,21 @@
     return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", avatar: "", docs: null };
   }
 
+  function buildUpdatedLangs(v, patch) {
+    var raw = String((v && v.langs) || "");
+    var prefix = raw.indexOf("REQ:") === 0 ? "REQ:" : "APPROVED:";
+    var base = {};
+    if (raw.indexOf("REQ:") === 0 || raw.indexOf("APPROVED:") === 0) {
+      try { base = JSON.parse(raw.slice(raw.indexOf(":") + 1)) || {}; } catch (e) {}
+    } else if (raw.indexOf("PENDING") === 0) {
+      prefix = "REQ:";
+      base = { st: "pending", area: raw.replace(/^PENDING\|?/, "") };
+    } else {
+      base = { st: "approved", area: raw || "Bandikui" };
+    }
+    return prefix + JSON.stringify(Object.assign({}, base, patch || {}));
+  }
+
   function cleanPhone10(p) {
     return String(p || "").replace(/\D/g, "").slice(-10);
   }
@@ -571,26 +586,41 @@
                 (!isReq
                   ? '<button type="button" class="adm-btn-sm ' + (isVerified ? "adm-btn-del" : "adm-btn-call") + '" data-v-verify="' + esc(v.id) + '" data-v-verified="' + (isVerified ? "1" : "0") + '">' + (isVerified ? "Remove Blue Badge" : "Give Blue Badge ✓") + '</button>'
                   : '') +
+                '<label class="adm-btn-sm adm-btn-save" style="cursor:pointer;">' +
+                  '<input type="file" accept="image/*" data-ve-photo-inp="' + esc(v.id) + '" style="display:none;" />' +
+                  '<span>' + (meta.avatar ? 'Change Photo' : '+ Photo') + '</span>' +
+                '</label>' +
                 (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy App Link</button>' : '') +
               '</div>' +
               '<div class="adm-edit-grid">' +
-                '<input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" />' +
-                '<input type="text" data-ve-model="' + esc(v.id) + '" value="' + esc(v.model || "") + '" placeholder="Car Model" />' +
-                '<select data-ve-type="' + esc(v.id) + '">' +
-                  '<option value="other"' + (v.type === "other" ? " selected" : "") + '>Eeco / Van</option>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">DRIVER NAME *</label><input type="text" data-ve-driver="' + esc(v.id) + '" value="' + esc(v.driver || "") + '" placeholder="Driver Name" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">MOBILE NO. (LOGIN ID) *</label><input type="tel" maxlength="13" data-ve-phone="' + esc(v.id) + '" value="' + esc(phoneClean) + '" placeholder="10-digit mobile" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">CAR MODEL &amp; PLATE</label><input type="text" data-ve-model="' + esc(v.id) + '" value="' + esc(v.model || "") + '" placeholder="Car Model" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">VEHICLE CLASS</label><select data-ve-type="' + esc(v.id) + '">' +
+                  '<option value="other"' + (v.type === "other" || v.type === "Van" ? " selected" : "") + '>Eeco / Van</option>' +
                   '<option value="hatchback"' + (v.type === "hatchback" ? " selected" : "") + '>Hatchback</option>' +
-                  '<option value="sedan"' + (v.type === "sedan" ? " selected" : "") + '>Sedan</option>' +
-                  '<option value="suv"' + (v.type === "suv" ? " selected" : "") + '>SUV / Ertiga</option>' +
-                  '<option value="tempo"' + (v.type === "tempo" ? " selected" : "") + '>Tempo</option>' +
-                '</select>' +
-                '<input type="number" data-ve-seats="' + esc(v.id) + '" value="' + esc(v.seats || 4) + '" placeholder="Seats" />' +
-                '<input type="number" step="0.1" data-ve-rating="' + esc(v.id) + '" value="' + esc(v.rating || 5.0) + '" placeholder="Rating" />' +
-                '<input type="number" data-ve-trips="' + esc(v.id) + '" value="' + esc(v.trips || 0) + '" placeholder="Trips" />' +
+                  '<option value="sedan"' + (v.type === "sedan" || v.type === "Sedan" ? " selected" : "") + '>Sedan</option>' +
+                  '<option value="suv"' + (v.type === "suv" || v.type === "SUV" ? " selected" : "") + '>SUV / Ertiga</option>' +
+                  '<option value="tempo"' + (v.type === "tempo" || v.type === "Tempo" ? " selected" : "") + '>Tempo</option>' +
+                '</select></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">YEAR</label><input type="number" min="2005" max="2030" data-ve-year="' + esc(v.id) + '" value="' + esc(v.year || 2023) + '" placeholder="Year" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">SEATS</label><input type="number" min="2" max="30" data-ve-seats="' + esc(v.id) + '" value="' + esc(v.seats || 4) + '" placeholder="Seats" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">BASE RATE (&#8377;/KM)</label><input type="number" min="0" step="0.5" data-ve-basekm="' + esc(v.id) + '" value="' + esc(v.base_km != null ? v.base_km : 11) + '" placeholder="Base ₹/km" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">AC RATE (&#8377;/KM)</label><input type="number" min="0" step="0.5" data-ve-ackm="' + esc(v.id) + '" value="' + esc(v.ac_km != null ? v.ac_km : 13) + '" placeholder="AC ₹/km" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">RATING</label><input type="number" min="1" max="5" step="0.1" data-ve-rating="' + esc(v.id) + '" value="' + esc(v.rating || 5.0) + '" placeholder="Rating" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">COMPLETED TRIPS</label><input type="number" min="0" data-ve-trips="' + esc(v.id) + '" value="' + esc(v.trips || 0) + '" placeholder="Trips" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">STAND / AREA / EXP</label><input type="text" data-ve-area="' + esc(v.id) + '" value="' + esc(meta.area || "") + '" placeholder="Bandikui / Exp" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">DL NUMBER</label><input type="text" data-ve-dlno="' + esc(v.id) + '" value="' + esc(meta.dl_no || "") + '" placeholder="DL Number" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">APP DUTY STATUS</label><select data-ve-duty="' + esc(v.id) + '">' +
+                  '<option value="on"' + (meta.duty !== "off" ? " selected" : "") + '>App Duty: ON</option>' +
+                  '<option value="off"' + (meta.duty === "off" ? " selected" : "") + '>App Duty: OFF</option>' +
+                '</select></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">OWNER NOTE</label><input type="text" data-ve-note="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Note for driver" /></div>' +
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-badge="' + esc(v.id) + '"' + (isVerified ? " checked" : "") + ' /> Verified</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-ac="' + esc(v.id) + '"' + (v.has_ac !== false ? " checked" : "") + ' /> AC</label>' +
               '</div>' +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
-                '<button type="button" class="adm-btn-sm adm-btn-save" style="flex:1;" data-v-save="' + esc(v.id) + '">Save Profile</button>' +
+                '<button type="button" class="adm-btn-sm adm-btn-save" style="flex:1;" data-v-save="' + esc(v.id) + '">Save Full Profile</button>' +
                 '<button type="button" class="adm-btn-sm adm-btn-del" data-v-del="' + esc(v.id) + '">Remove Driver</button>' +
               '</div>' +
             '</details>' +
@@ -1012,6 +1042,39 @@
       if (assignBid) {
         return assignBookingDriver(client, assignBid, target.value, "");
       }
+
+      var photoVid = target.getAttribute("data-ve-photo-inp");
+      if (photoVid && target.files && target.files[0]) {
+        var pv = state.vehicles.find(function (x) { return String(x.id) === String(photoVid); });
+        if (!pv) return;
+        var f = target.files[0];
+        var objUrl = URL.createObjectURL(f);
+        var im = new Image();
+        im.onload = async function () {
+          try {
+            var s = 120;
+            var cv = document.createElement("canvas");
+            cv.width = s; cv.height = s;
+            var cx = cv.getContext("2d");
+            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+            var ms = Math.min(w, h);
+            cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
+            URL.revokeObjectURL(objUrl);
+            var dataUrl = cv.toDataURL("image/jpeg", 0.60);
+            var nextLangs = buildUpdatedLangs(pv, { avatar: dataUrl });
+            var pRes = await client.from("vehicles").update({ langs: nextLangs }).eq("id", pv.id).select();
+            if (pRes.error) return toast("Photo save failed: " + pRes.error.message, true);
+            if (!pRes.data || !pRes.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
+            pv.langs = nextLangs;
+            renderVehicles();
+            toast("Driver profile photo updated ✓");
+          } catch (err) {
+            URL.revokeObjectURL(objUrl);
+            toast("Photo upload error", true);
+          }
+        };
+        im.src = objUrl;
+      }
     });
 
     document.addEventListener("click", async function (e) {
@@ -1316,23 +1379,73 @@
 
       var vSave = t.getAttribute("data-v-save");
       if (vSave) {
+        var curV = state.vehicles.find(function (x) { return String(x.id) === String(vSave); });
+        if (!curV) return;
+        var driverName = document.querySelector('[data-ve-driver="' + vSave + '"]').value.trim();
+        var rawPhone = document.querySelector('[data-ve-phone="' + vSave + '"]').value;
+        var newPhone = cleanPhone10(rawPhone);
+        var oldPhone = cleanPhone10(curV.phone);
+        if (!driverName || driverName.length < 2) return toast("Driver ka naam kam se kam 2 letters ka daalein!", true);
+        if (!/^[6-9]\d{9}$/.test(newPhone)) return toast("Valid 10-digit Indian mobile number daalein (6-9 se start)!", true);
+
+        var dup = state.vehicles.find(function (x) {
+          return String(x.id) !== String(vSave) && cleanPhone10(x.phone) === newPhone;
+        });
+        if (dup) {
+          return toast("Ye number (" + newPhone + ") pehle se " + (dup.driver || "doosre driver") + " ke paas registered hai!", true);
+        }
+
+        var nextLangs = buildUpdatedLangs(curV, {
+          area: (document.querySelector('[data-ve-area="' + vSave + '"]').value || "").trim(),
+          dl_no: (document.querySelector('[data-ve-dlno="' + vSave + '"]').value || "").trim().toUpperCase(),
+          duty: document.querySelector('[data-ve-duty="' + vSave + '"]').value || "on",
+          note: (document.querySelector('[data-ve-note="' + vSave + '"]').value || "").trim()
+        });
+
         var payload = {
-          driver: document.querySelector('[data-ve-driver="' + vSave + '"]').value.trim(),
+          driver: driverName,
+          phone: newPhone,
           model: document.querySelector('[data-ve-model="' + vSave + '"]').value.trim(),
           type: document.querySelector('[data-ve-type="' + vSave + '"]').value,
+          year: Number(document.querySelector('[data-ve-year="' + vSave + '"]').value || 2023),
           seats: Number(document.querySelector('[data-ve-seats="' + vSave + '"]').value || 4),
+          base_km: Number(document.querySelector('[data-ve-basekm="' + vSave + '"]').value || 0),
+          ac_km: Number(document.querySelector('[data-ve-ackm="' + vSave + '"]').value || 0),
           rating: Number(document.querySelector('[data-ve-rating="' + vSave + '"]').value || 5.0),
           trips: Number(document.querySelector('[data-ve-trips="' + vSave + '"]').value || 0),
           badge: document.querySelector('[data-ve-badge="' + vSave + '"]').checked,
-          has_ac: document.querySelector('[data-ve-ac="' + vSave + '"]').checked
+          has_ac: document.querySelector('[data-ve-ac="' + vSave + '"]').checked,
+          langs: nextLangs
         };
         var res = await client.from("vehicles").update(payload).eq("id", vSave).select();
         if (res.error) return toast("Profile save failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
-        var v = state.vehicles.find(function (x) { return String(x.id) === String(vSave); });
-        if (v) Object.assign(v, payload);
+        Object.assign(curV, res.data[0]);
+
+        if (oldPhone && oldPhone !== newPhone) {
+          if (state.sessionPins[oldPhone]) {
+            state.sessionPins[newPhone] = state.sessionPins[oldPhone];
+            delete state.sessionPins[oldPhone];
+            saveSessionPins();
+          }
+          try {
+            await client.from("bookings")
+              .update({ driver_phone: newPhone, driver_name: driverName })
+              .eq("vehicle_id", curV.id)
+              .eq("driver_phone", oldPhone)
+              .in("status", ["pending", "confirmed"]);
+            state.bookings.forEach(function (bk) {
+              if (String(bk.vehicle_id) === String(curV.id) && cleanPhone10(bk.driver_phone) === oldPhone && (bk.status === "pending" || bk.status === "confirmed")) {
+                bk.driver_phone = newPhone;
+                bk.driver_name = driverName;
+              }
+            });
+          } catch (eUpd) {}
+        }
+
         renderVehicles();
-        return toast("Driver profile saved!");
+        renderBookings();
+        return toast("Driver full profile & mobile saved ✓");
       }
 
       var vDel = t.getAttribute("data-v-del");
