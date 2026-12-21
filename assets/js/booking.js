@@ -953,23 +953,7 @@
     switchTab("track");
   });
 
-  // Track Booking Status & Final Fare Lock
-  window.bcSaveFinalFare = async function (bookingId) {
-    if (!sb) return;
-    var input = document.getElementById("bk-fare-input-" + bookingId);
-    var val = input ? parseInt(input.value.trim(), 10) : 0;
-    if (!val || val <= 0) {
-      showToast("Please enter a valid fare amount.");
-      return;
-    }
-    var res = await sb.from("bookings").update({ final_fare: val }).eq("id", bookingId);
-    if (res.error) {
-      showToast("Could not save fare online: " + res.error.message);
-      return;
-    }
-    renderTrackedBookings();
-  };
-
+  // Track Booking Status & Driver Final Fare Lock Display
   async function renderTrackedBookings() {
     var filterPhone = (elTrackPhone.value || "").replace(/\D/g, "").slice(-10);
     elTrackResults.innerHTML = '<div style="padding:20px;text-align:center;color:#64748b;">Loading bookings...</div>';
@@ -979,29 +963,31 @@
         var res = await sb.from("bookings").select("*").eq("customer_phone", filterPhone).order("created_at", { ascending: false });
         if (!res.error && res.data && res.data.length) {
           elTrackResults.innerHTML = res.data.map(function (x) {
-            var statusColor = x.status === "confirmed" ? "#16a34a" : (x.status === "cancelled" ? "#e11d48" : "#2563eb");
+            var st = String(x.status || "pending").toLowerCase();
+            var isLocked = (st === "confirmed" || st === "completed") && Number(x.final_fare) > 0;
+            var statusLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
+            var statusColor = st === "completed" || isLocked ? "#16a34a" : (st === "confirmed" ? "#2563eb" : (st === "cancelled" ? "#e11d48" : "#d97706"));
+            var drvPhone = String(x.driver_phone || "").replace(/\D/g, "").slice(-10);
             var waMsg = "Namaste Bandikui Taxi, checking status for Booking #" + x.id + " (" + x.pickup + " to " + x.destination + ").";
             var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waMsg);
             var fareLockHtml = x.final_fare
-              ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#16a34a;font-weight:700;">Agreed Final Fare Locked: Rs.' + Number(x.final_fare).toLocaleString("en-IN") + '</div>'
-              : (x.status !== "cancelled"
-                  ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' +
-                      '<input type="number" id="bk-fare-input-' + x.id + '" class="bc-soft-input" placeholder="Lock agreed fare (Rs.)" style="max-width:190px;padding:9px 12px;font-size:13.5px;" />' +
-                      '<button type="button" class="bc-btn bc-btn-cobalt" onclick="bcSaveFinalFare(' + x.id + ')" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Save Agreed Fare</button>' +
-                    '</div>'
-                  : "");
+              ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#15803d;font-weight:700;">Final Agreed Fare Locked: &#8377;' + Number(x.final_fare).toLocaleString("en-IN") + ' &#10003;</div>'
+              : '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;font-weight:600;">Driver / Owner Team aapko call karke final fare confirm karegi.</div>';
 
             return (
               '<div class="bc-booking-slip">' +
                 '<div class="bc-slip-head">' +
                   '<strong>' + esc(x.pickup) + ' &rarr; ' + esc(x.destination) + '</strong>' +
-                  '<span class="bc-slip-id">#' + esc(x.id) + ' &bull; <span style="color:' + statusColor + ';text-transform:uppercase;">' + esc(x.status) + '</span></span>' +
+                  '<span class="bc-slip-id">#' + esc(x.id) + ' &bull; <span style="color:' + statusColor + ';font-weight:800;">' + esc(statusLabel) + '</span></span>' +
                 '</div>' +
                 '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
-                  '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name) + ' &bull; ' + esc(x.vehicle_model) + ' (' + (x.ac_preference ? 'AC' : 'Non-AC') + ')</div>' +
-                  '<div><strong>Schedule:</strong> ' + esc(x.travel_datetime) + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
+                  '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name || "Assigning soon") + ' &bull; ' + esc(x.vehicle_model || "-") + ' (' + esc(x.ac_preference || "AC") + ')</div>' +
+                  '<div><strong>Schedule:</strong> ' + esc(x.travel_datetime || "Immediate") + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
                 '</div>' +
-                '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Update</a>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  (drvPhone ? '<a class="bc-btn bc-btn-outline" href="tel:+91' + esc(drvPhone) + '" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Call Driver</a>' : '') +
+                  '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Help</a>' +
+                '</div>' +
                 fareLockHtml +
               '</div>'
             );

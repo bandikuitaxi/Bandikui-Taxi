@@ -124,7 +124,13 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.driver_update_ride(p_booking_id bigint, p_phone text, p_status text)
+DROP FUNCTION IF EXISTS public.driver_update_ride(bigint, text, text);
+CREATE OR REPLACE FUNCTION public.driver_update_ride(
+  p_booking_id bigint,
+  p_phone text,
+  p_status text,
+  p_final_fare numeric DEFAULT NULL
+)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -132,9 +138,10 @@ SET search_path = public
 AS $$
 DECLARE
   v_clean text := right(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 10);
+  v_st text := lower(coalesce(p_status, ''));
   v_driver text;
 BEGIN
-  IF length(v_clean) <> 10 OR lower(coalesce(p_status, '')) <> 'completed' THEN
+  IF length(v_clean) <> 10 OR v_st NOT IN ('confirmed', 'rejected', 'completed') THEN
     RETURN false;
   END IF;
 
@@ -142,22 +149,49 @@ BEGIN
   FROM public.vehicles
   WHERE right(regexp_replace(coalesce(phone, ''), '\D', '', 'g'), 10) = v_clean
     AND coalesce(langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(langs, '') NOT LIKE 'PENDING%'
   ORDER BY id DESC
   LIMIT 1;
 
-  UPDATE public.bookings
-  SET status = 'completed'
-  WHERE id = p_booking_id
-    AND status = 'confirmed'
-    AND (
-      right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean
-      OR (v_driver IS NOT NULL AND lower(trim(coalesce(driver_name, ''))) = lower(trim(v_driver)))
-    );
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  IF v_st = 'confirmed' THEN
+    IF p_final_fare IS NULL OR p_final_fare < 50 THEN RETURN false; END IF;
+    UPDATE public.bookings
+    SET status = 'confirmed',
+        final_fare = p_final_fare
+    WHERE id = p_booking_id
+      AND status IN ('pending', 'confirmed')
+      AND (
+        right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean
+        OR (v_driver IS NOT NULL AND lower(trim(coalesce(driver_name, ''))) = lower(trim(v_driver)))
+      );
+  ELSIF v_st = 'rejected' THEN
+    UPDATE public.bookings
+    SET status = 'pending',
+        driver_name = '',
+        driver_phone = ''
+    WHERE id = p_booking_id
+      AND status IN ('pending', 'confirmed')
+      AND (
+        right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean
+        OR (v_driver IS NOT NULL AND lower(trim(coalesce(driver_name, ''))) = lower(trim(v_driver)))
+      );
+  ELSE
+    UPDATE public.bookings
+    SET status = 'completed'
+    WHERE id = p_booking_id
+      AND status = 'confirmed'
+      AND (
+        right(regexp_replace(coalesce(driver_phone, ''), '\D', '', 'g'), 10) = v_clean
+        OR (v_driver IS NOT NULL AND lower(trim(coalesce(driver_name, ''))) = lower(trim(v_driver)))
+      );
+  END IF;
 
   RETURN FOUND;
 END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.driver_set_duty(text, text) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.driver_update_ride(bigint, text, text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.driver_update_ride(bigint, text, text, numeric) TO anon, authenticated;
 ```

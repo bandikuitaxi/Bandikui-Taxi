@@ -2245,19 +2245,23 @@
               return;
             }
             trackResults.innerHTML = rows.map(function (b) {
-              var st = String(b.status || "pending").toLowerCase();
-              var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
-              var fare = b.final_fare || b.fare || b.estimated_fare || "";
-              return (
-                '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-                    '<strong style="font-size:14px;">#' + escapeHtml(b.id) + ' &bull; ' + escapeHtml(b.customer_name || "Rider") + '</strong>' +
-                    '<span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:9999px;background:' + bg + ';">' + escapeHtml(st.toUpperCase()) + '</span>' +
-                  '</div>' +
-                  '<div style="font-size:13px;color:#334155;margin-bottom:4px;"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-                  '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_name || b.vehicle_model || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + (fare ? " &bull; <b>Fare:</b> ₹" + escapeHtml(fare) : "") + '</div>' +
-                '</div>'
-              );
+            var st = String(b.status || "pending").toLowerCase();
+            var isLocked = (st === "confirmed" || st === "completed") && Number(b.final_fare) > 0;
+            var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
+            var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
+            var fare = b.final_fare || b.fare || b.estimated_fare || "";
+            var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
+            return (
+              '<div style="border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+                  '<strong style="font-size:14px;">#' + escapeHtml(b.id) + ' &bull; ' + escapeHtml(b.customer_name || "Rider") + '</strong>' +
+                  '<span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:9999px;background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
+                '</div>' +
+                '<div style="font-size:13px;color:#334155;margin-bottom:4px;"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
+                '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> ₹" + escapeHtml(fare) : "") + '</div>' +
+                (drvPhone ? '<div style="margin-top:8px;"><a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:6px 12px;font-size:12px;border-radius:9999px;">Call Driver (+91 ' + escapeHtml(drvPhone) + ')</a></div>' : '') +
+              '</div>'
+            );
             }).join("");
           } catch (err) {
             trackResults.innerHTML = '<div style="padding:12px;color:#b91c1c;font-size:13px;">Error: ' + escapeHtml(err.message || "failed") + '</div>';
@@ -2343,19 +2347,24 @@
         var liveHeader = hasActive ? '<div class="trk-live-pill"><span class="trk-live-dot"></span>Live &bull; Auto-updating every 15s</div>' : '';
         out.innerHTML = liveHeader + rows.map(function (b) {
           var st = String(b.status || "pending").toLowerCase();
+          var isLocked = (st === "confirmed" || st === "completed") && Number(b.final_fare) > 0;
+          var stLabel = st === "confirmed" ? (isLocked ? "DRIVER APPROVED ✓" : "CONFIRMED") : st.toUpperCase();
           var bg = st === "completed" ? "#dcfce7;color:#15803d" : st === "confirmed" ? "#dbeafe;color:#1d4ed8" : st === "cancelled" ? "#fee2e2;color:#b91c1c" : "#fef9c3;color:#a16207";
           var fare = b.final_fare || b.fare || b.estimated_fare || "";
+          var drvPhone = String(b.driver_phone || "").replace(/\D/g, "").slice(-10);
           var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
           return (
             '<div class="trk-item">' +
               '<div class="trk-item-top">' +
                 '<div><strong style="font-size:15px;">#' + escapeHtml(b.id) + ' &bull; ' + escapeHtml(b.customer_name || "Rider") + '</strong> <span style="font-size:12px;color:#64748b;">' + escapeHtml(dt) + '</span></div>' +
-                '<span class="trk-badge" style="background:' + bg + ';">' + escapeHtml(st.toUpperCase()) + '</span>' +
+                '<span class="trk-badge" style="background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
               '</div>' +
               '<div class="trk-row"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-              '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_name || b.vehicle_model || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + '</div>' +
-              '<div class="trk-row"><b>Trip:</b> ' + escapeHtml(b.trip_type || "-") + ' &bull; ' + escapeHtml(b.ac_pref || "AC") + (fare ? ' &bull; <b>Fare:</b> ₹' + escapeHtml(fare) : "") + '</div>' +
-              '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;">' +
+              '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : "") + '</div>' +
+              '<div class="trk-row"><b>Trip:</b> ' + escapeHtml(b.trip_type || "-") + ' &bull; ' + escapeHtml(b.ac_preference || b.ac_pref || "AC") + (fare ? ' &bull; <b>' + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">₹' + escapeHtml(fare) + '</strong>' : "") + '</div>' +
+              (b.final_fare && st === "confirmed" ? '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;color:#15803d;font-weight:700;">Driver Approved &amp; Final Fare Locked: &#8377;' + escapeHtml(b.final_fare) + '</div>' : '') +
+              '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap;">' +
+                (drvPhone ? '<a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">Call Driver</a>' : '') +
                 '<a href="https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent("Namaste Bandikui Taxi, Booking #" + b.id + " (" + digits + ") ka update chahiye.") + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">WhatsApp Help</a>' +
               '</div>' +
             '</div>'
@@ -3013,7 +3022,8 @@
           if (!key || !file) return;
           var badge = document.getElementById("jd-badge-" + key);
           var prev = document.getElementById("jd-prev-" + key);
-          var card = inp.closest(".jd-doc-card");
+          var card = inp.closest(".jd-sub-slot") || inp.closest(".jd-doc-card");
+          var parentCard = inp.closest(".jd-doc-card");
           if (badge) badge.textContent = "Optimizing...";
           try {
             var blob = await compressDocImage(file, 1200, 0.75);
@@ -3021,6 +3031,12 @@
             var kb = Math.max(1, Math.round(blob.size / 1024));
             if (badge) badge.textContent = "\u2713 " + kb + " KB";
             if (card) card.classList.add("is-ready");
+            if (key === "aadhaar" || key === "aadhaar_back") {
+              var bothReady = Boolean(compressedDocs.aadhaar && compressedDocs.aadhaar_back);
+              var combBadge = document.getElementById("jd-aadhaar-combined-badge");
+              if (combBadge) combBadge.textContent = bothReady ? "\u2713 Front & Back Ready" : "1/2 Ready";
+              if (parentCard) parentCard.classList.toggle("is-ready", bothReady);
+            }
             if (prev) {
               var pUrl = URL.createObjectURL(blob);
               prev.innerHTML = '<img src="' + pUrl + '" alt="' + escapeHtml(key) + ' preview" />';
@@ -3029,6 +3045,11 @@
             compressedDocs[key] = null;
             if (badge) badge.textContent = "Retry";
             if (card) card.classList.remove("is-ready");
+            if (key === "aadhaar" || key === "aadhaar_back") {
+              if (parentCard) parentCard.classList.remove("is-ready");
+              var combBadge2 = document.getElementById("jd-aadhaar-combined-badge");
+              if (combBadge2) combBadge2.textContent = "2 Sides Required";
+            }
             showJdStatus(err.message || "Invalid photo", true);
           }
         });

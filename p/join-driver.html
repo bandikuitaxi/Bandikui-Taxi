@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=16.3" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=16.4" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -184,13 +184,13 @@
           </div>
         </div>
 
-        <!-- Section 3: 5 KYC Document Uploads (including Aadhaar Front & Back!) -->
+        <!-- Section 3: 4 KYC Document Cards (Aadhaar Front + Back combined in Card 3) -->
         <div class="jd-sec">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <div class="jd-sec-title" style="margin-bottom:0;"><span class="jd-step-num">3</span> Upload KYC Photos (All 5 Required) *</div>
+            <div class="jd-sec-title" style="margin-bottom:0;"><span class="jd-step-num">3</span> Upload KYC Documents (4 Cards) *</div>
             <span class="jd-enc-pill"><i data-lucide="lock" style="width:12px;height:12px;"></i> Private Encrypted Storage</span>
           </div>
-          <p style="font-size:12.5px;color:#64748b;margin:0 0 12px;">Photos auto-compress to ~120 KB before upload. Aadhaar card ki <strong>Front aur Back dono side</strong> clear photo upload karein.</p>
+          <p style="font-size:12.5px;color:#64748b;margin:0 0 12px;">Photos auto-compress before upload. <strong>Aadhaar Card (#3)</strong> ke andar hi Front aur <strong>+ Back Side</strong> dono upload karein.</p>
 
           <div class="jd-doc-grid">
             <label class="jd-doc-card" for="jd-file-dl">
@@ -205,21 +205,28 @@
               <div class="jd-doc-preview" id="jd-prev-rc"><span>RC Card Photo</span></div>
             </label>
 
-            <label class="jd-doc-card" for="jd-file-aadhaar">
-              <input type="file" id="jd-file-aadhaar" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar" />
-              <div class="jd-doc-head"><strong>3. Aadhaar Front</strong><span id="jd-badge-aadhaar" class="jd-doc-badge">Tap to Upload</span></div>
-              <div class="jd-doc-preview" id="jd-prev-aadhaar"><span>Photo &amp; Aadhaar No. Side</span></div>
-            </label>
-
-            <label class="jd-doc-card" for="jd-file-aadhaar-back">
-              <input type="file" id="jd-file-aadhaar-back" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar_back" />
-              <div class="jd-doc-head"><strong>4. Aadhaar Back</strong><span id="jd-badge-aadhaar_back" class="jd-doc-badge">Tap to Upload</span></div>
-              <div class="jd-doc-preview" id="jd-prev-aadhaar_back"><span>Address Side Photo</span></div>
-            </label>
+            <div class="jd-doc-card jd-doc-wide">
+              <div class="jd-doc-head">
+                <strong>3. Aadhaar Card (Front + Back Side)</strong>
+                <span class="jd-doc-badge" id="jd-aadhaar-combined-badge">2 Sides Required</span>
+              </div>
+              <div class="jd-aadhaar-split">
+                <label class="jd-sub-slot" for="jd-file-aadhaar">
+                  <input type="file" id="jd-file-aadhaar" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar" />
+                  <div class="jd-sub-head"><span>Front Side</span><span id="jd-badge-aadhaar" class="jd-doc-badge">Upload</span></div>
+                  <div class="jd-doc-preview" id="jd-prev-aadhaar"><span>Photo Side</span></div>
+                </label>
+                <label class="jd-sub-slot" for="jd-file-aadhaar-back">
+                  <input type="file" id="jd-file-aadhaar-back" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar_back" />
+                  <div class="jd-sub-head"><span>+ Back Side</span><span id="jd-badge-aadhaar_back" class="jd-doc-badge">Add Back</span></div>
+                  <div class="jd-doc-preview" id="jd-prev-aadhaar_back"><span>Address Side</span></div>
+                </label>
+              </div>
+            </div>
 
             <label class="jd-doc-card jd-doc-wide" for="jd-file-car">
               <input type="file" id="jd-file-car" accept="image/*" class="jd-file-inp" data-doc-key="car" />
-              <div class="jd-doc-head"><strong>5. Vehicle Photo (Car Front + Number Plate)</strong><span id="jd-badge-car" class="jd-doc-badge">Tap to Upload</span></div>
+              <div class="jd-doc-head"><strong>4. Vehicle Photo (Car Front + Number Plate)</strong><span id="jd-badge-car" class="jd-doc-badge">Tap to Upload</span></div>
               <div class="jd-doc-preview" id="jd-prev-car"><span>Clear Car Photo with RC Plate Visible</span></div>
             </label>
           </div>
@@ -274,6 +281,6 @@
 <script defer src="../assets/js/data.js?v=10.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=16.3"></script>
+<script defer src="../assets/js/global.js?v=16.4"></script>
 </body>
 </html>

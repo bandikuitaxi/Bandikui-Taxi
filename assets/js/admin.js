@@ -20,12 +20,29 @@
     vFilter: "all",
     sbAuthed: false,
     sbAuthErr: "",
-    soundOn: true
+    soundOn: true,
+    sessionPins: {}
   };
 
   try {
     state.soundOn = localStorage.getItem("bt_adm_sound") !== "0";
+    var savedPins = JSON.parse(sessionStorage.getItem("bt_adm_pins") || "{}");
+    if (savedPins && typeof savedPins === "object") state.sessionPins = savedPins;
   } catch (e) {}
+
+  function saveSessionPin(phone10, pin) {
+    if (!phone10 || !pin) return;
+    state.sessionPins[phone10] = pin;
+    try { sessionStorage.setItem("bt_adm_pins", JSON.stringify(state.sessionPins)); } catch (e) {}
+  }
+
+  function makeRandomPin() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  function makeSalt() {
+    return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  }
 
   function parseReqMeta(v) {
     var raw = String((v && v.langs) || "");
@@ -40,14 +57,16 @@
           note: obj.note || "",
           dl_no: obj.dl_no || "",
           duty: obj.duty || "",
+          pin_salt: obj.pin_salt || "",
+          pin_hash: obj.pin_hash || "",
           docs: obj.docs || null
         };
       } catch (e) {}
     }
     if (raw.indexOf("PENDING") === 0) {
-      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", docs: null };
+      return { isReq: true, hasMeta: true, st: "pending", area: raw.replace(/^PENDING\|?/, ""), note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
     }
-    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", docs: null };
+    return { isReq: false, hasMeta: false, st: "approved", area: "", note: "", dl_no: "", duty: "", pin_salt: "", pin_hash: "", docs: null };
   }
 
   function cleanPhone10(p) {
@@ -380,14 +399,22 @@
       var isVerified = v.badge === true || /verified|true/i.test(String(v.badge || ""));
       var phoneClean = cleanPhone10(v.phone);
       var drvAppUrl = phoneClean ? getDriverAppUrl(phoneClean) : "";
+      var knownPin = phoneClean ? (state.sessionPins[phoneClean] || "") : "";
+      var hasPass = Boolean(meta.pin_hash && meta.pin_salt);
       var waMsg = encodeURIComponent(
         isReq
           ? ("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.")
-          : ("Namaste " + (v.driver || "Driver") + " ji! Aapka Bandikui Taxi Driver Account APPROVE ho gaya hai. Apne assigned rides, profile aur On/Off duty status dekhne ke liye apna BT Driver App open & install karein: " + drvAppUrl)
+          : ("Namaste " + (v.driver || "Driver") + " ji! Aapka Bandikui Taxi Driver Account APPROVE ho gaya hai.\n" +
+             "Login ID (Mobile): " + phoneClean + "\n" +
+             (knownPin ? ("Password: " + knownPin + "\n") : "") +
+             "BT Driver App: " + drvAppUrl)
       );
       var dutyPill = meta.duty === "on"
         ? '<span class="adm-badge adm-b-ok">App Duty: ON</span>'
         : (meta.duty === "off" ? '<span class="adm-badge adm-b-warn">App Duty: OFF</span>' : '');
+      var passPill = !isReq
+        ? (hasPass ? '<span class="adm-badge adm-b-ok">Pass Set &#10003;</span>' : '<span class="adm-badge adm-b-err">No Password</span>')
+        : '';
       return (
         '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
           '<div>' +
@@ -398,8 +425,10 @@
                   ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>'
                   : (isVerified ? '<span class="adm-badge adm-b-info">Verified ✓</span>' : '<span class="adm-badge adm-b-warn">Unverified</span>')) +
                 (dutyPill ? ' ' + dutyPill : '') +
+                (passPill ? ' ' + passPill : '') +
                 '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
                 ((meta.area || meta.dl_no) ? '<div style="font-size:12px;color:#92400e;margin-top:3px;">' + (meta.area ? 'Stand/Exp: ' + esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? '<b>DL:</b> ' + esc(meta.dl_no) : '') + '</div>' : '') +
+                (knownPin ? '<div style="margin-top:5px;display:inline-block;padding:4px 9px;border-radius:8px;background:#fefce8;border:1px solid #fde047;font-size:11.5px;font-weight:800;color:#854d0e;">Login ID: ' + esc(phoneClean) + ' &bull; Pass: ' + esc(knownPin) + '</div>' : '') +
               '</div>' +
               '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
                 (isReq
@@ -409,10 +438,11 @@
                     '</button>' +
                     '<button type="button" class="adm-btn-sm ' + (avail ? "adm-btn-wa" : "adm-btn-del") + '" data-v-toggle="' + esc(v.id) + '" data-v-avail="' + (avail ? "1" : "0") + '">' +
                       (avail ? "Site: Online" : "Site: Offline") +
-                    '</button>') +
+                    '</button>' +
+                    '<button type="button" class="adm-btn-sm adm-btn-save" data-v-setpin="' + esc(v.id) + '">' + (hasPass ? "Reset Pass" : "Set Pass") + '</button>') +
                 (phoneClean ? '<a class="adm-btn-sm adm-btn-call" href="tel:+91' + esc(phoneClean) + '">Call</a>' : '') +
-                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">' + (isReq ? 'WA' : 'WA App Link') + '</a>' : '') +
-                (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy App Link</button>' : '') +
+                (phoneClean ? '<a class="adm-btn-sm adm-btn-wa" href="https://wa.me/91' + esc(phoneClean) + '?text=' + waMsg + '" target="_blank" rel="noopener">' + (isReq ? 'WA' : 'WA Login') + '</a>' : '') +
+                (!isReq && drvAppUrl ? '<button type="button" class="adm-btn-sm" data-v-copylink="' + esc(drvAppUrl) + '">Copy Link</button>' : '') +
               '</div>' +
             '</div>' +
             (meta.docs
@@ -832,8 +862,40 @@
     document.addEventListener("click", async function (e) {
       var rawTarget = e.target;
       if (!rawTarget || !rawTarget.closest) return;
-      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
+
+      var vPin = t.getAttribute("data-v-setpin");
+      if (vPin) {
+        var pinV = state.vehicles.find(function (x) { return String(x.id) === String(vPin); });
+        if (!pinV) return;
+        var suggested = makeRandomPin();
+        var entered = window.prompt("Set Driver Login Password / PIN for " + (pinV.driver || "Driver") + " (min 4 chars):", suggested);
+        if (entered === null) return;
+        var cleanPass = String(entered).trim() || suggested;
+        if (cleanPass.length < 4) return toast("Password kam se kam 4 characters ka rakhein!", true);
+        var pSalt = makeSalt();
+        var pHash = await sha256Hex("bt_drv_pin_v1:" + pSalt + ":" + cleanPass);
+        var pMeta = parseReqMeta(pinV);
+        var newLangs = "APPROVED:" + JSON.stringify({
+          st: "approved",
+          area: pMeta.area || (pMeta.hasMeta ? "" : String(pinV.langs || "")),
+          note: pMeta.note || "",
+          dl_no: pMeta.dl_no || "",
+          duty: pMeta.duty || "on",
+          pin_salt: pSalt,
+          pin_hash: pHash,
+          docs: pMeta.docs || undefined
+        });
+        var pRes = await client.from("vehicles").update({ langs: newLangs }).eq("id", vPin).select();
+        if (pRes.error) return toast("Password save failed: " + pRes.error.message, true);
+        if (!pRes.data || !pRes.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
+        pinV.langs = newLangs;
+        var ph10 = cleanPhone10(pinV.phone);
+        if (ph10) saveSessionPin(ph10, cleanPass);
+        renderVehicles();
+        return toast("Driver Password set: " + cleanPass + " (ab 'WA Login' se bhej dein)");
+      }
 
       var vCopy = t.getAttribute("data-v-copylink");
       if (vCopy) {
@@ -1032,6 +1094,8 @@
             note: newNote,
             dl_no: oldMeta.dl_no || "",
             duty: oldMeta.duty || undefined,
+            pin_salt: oldMeta.pin_salt || undefined,
+            pin_hash: oldMeta.pin_hash || undefined,
             docs: oldMeta.docs || undefined
           }),
           available: isApp,
@@ -1055,6 +1119,9 @@
         var oldMeta = parseReqMeta(curV);
         var noteEl = document.querySelector('[data-ve-reqnote="' + vApp + '"]');
         var appNote = noteEl ? noteEl.value.trim() : (oldMeta.note || "");
+        var genPin = oldMeta.pin_hash ? "" : makeRandomPin();
+        var appSalt = oldMeta.pin_salt || (genPin ? makeSalt() : "");
+        var appHash = oldMeta.pin_hash || (genPin ? await sha256Hex("bt_drv_pin_v1:" + appSalt + ":" + genPin) : "");
         var appPayload = {
           langs: "APPROVED:" + JSON.stringify({
             st: "approved",
@@ -1062,6 +1129,8 @@
             note: appNote,
             dl_no: oldMeta.dl_no || "",
             duty: oldMeta.duty || "on",
+            pin_salt: appSalt || undefined,
+            pin_hash: appHash || undefined,
             docs: oldMeta.docs || undefined
           }),
           available: true,
@@ -1071,12 +1140,14 @@
         if (res.error) return toast("Approve failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on vehicles!", true);
         Object.assign(curV, appPayload);
+        var appPh10 = cleanPhone10(curV.phone);
+        if (genPin && appPh10) saveSessionPin(appPh10, genPin);
         renderStats();
         renderVehicles();
         if (document.getElementById("adm-doc-modal")) {
           document.getElementById("adm-doc-modal").style.display = "none";
         }
-        return toast("Driver approved & live on site ✓");
+        return toast(genPin ? ("Approved ✓ Pass: " + genPin + " ('WA Login' se bhejein)") : "Driver approved & live on site ✓");
       }
 
       var vTog = t.getAttribute("data-v-toggle");
