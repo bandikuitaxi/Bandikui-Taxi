@@ -615,20 +615,35 @@
         var stText = authData.app_status === "rejected"
           ? "Your application is currently on hold/rejected. " + (authData.note ? ("Note: " + authData.note) : "Please contact Dispatch Team.")
           : "Your KYC application is under Review. You will receive your Password once Admin approves it.";
+        if (silent) {
+          document.getElementById("drv-app").style.display = "none";
+          document.getElementById("drv-gate").style.display = "flex";
+        }
         showGateMsg(stText, "#fef9c3", "#92400e", "#fde047");
         return false;
       }
       if (authData.status === "no_pin") {
-        if (!silent) showGateMsg("Your Driver Password is not set yet. Contact Dispatch Team (+91 8094006019).");
+        if (silent) {
+          try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
+          document.getElementById("drv-app").style.display = "none";
+          document.getElementById("drv-gate").style.display = "flex";
+        }
+        showGateMsg("Your Driver Password is not set yet. Contact Dispatch Team (+91 8094006019).");
         return false;
       }
       if (authData.status === "bad_pin") {
         if (!silent) showGateMsg("Incorrect Driver Password / PIN. Please try again or contact Dispatch Team.");
         return false;
       }
-      if (authData.status !== "ok" || !authData.driver) {
-        if (!silent) showGateMsg("Session expired. Please enter your Driver Password again.");
+      if (authData.status === "bad_session") {
         try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
+        document.getElementById("drv-app").style.display = "none";
+        document.getElementById("drv-gate").style.display = "flex";
+        showGateMsg("Password changed or session reset. Please sign in again.");
+        return false;
+      }
+      if (authData.status !== "ok" || !authData.driver) {
+        if (!silent) showGateMsg("Temporary connection issue. Please try again.");
         return false;
       }
 
@@ -649,7 +664,14 @@
       state.sig = expectedSig;
       state.driver = match;
       state.meta = meta;
-      try { localStorage.setItem(STORAGE_AUTH, JSON.stringify({ phone: phone10, sig: expectedSig })); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_AUTH, JSON.stringify({
+          phone: phone10,
+          sig: expectedSig,
+          driver: match,
+          meta: meta
+        }));
+      } catch (e) {}
 
       if (meta.duty === "on" || meta.duty === "off") {
         state.duty = meta.duty;
@@ -722,6 +744,21 @@
     else if (savedAuth && savedAuth.phone && phoneInp) phoneInp.value = savedAuth.phone;
 
     if (savedAuth && /^[6-9]\d{9}$/.test(savedAuth.phone) && savedAuth.sig && (!urlPhone || urlPhone === savedAuth.phone)) {
+      state.phone = savedAuth.phone;
+      state.sig = savedAuth.sig;
+      if (savedAuth.driver) {
+        state.driver = savedAuth.driver;
+        state.meta = savedAuth.meta || {};
+        if (state.meta.duty === "on" || state.meta.duty === "off") state.duty = state.meta.duty;
+        else { try { state.duty = localStorage.getItem(dutyStorageKey(savedAuth.phone)) === "off" ? "off" : "on"; } catch (e) {} }
+        document.getElementById("drv-gate").style.display = "none";
+        document.getElementById("drv-app").style.display = "block";
+        renderTopDriverHeader();
+        var carSub0 = document.getElementById("drv-car-sub");
+        if (carSub0) carSub0.textContent = (savedAuth.driver.model || "Cab") + " • +91 " + savedAuth.phone;
+        renderDutyCard();
+        renderTab();
+      }
       authenticateAndSync(savedAuth.phone, "", savedAuth.sig, true);
     }
 

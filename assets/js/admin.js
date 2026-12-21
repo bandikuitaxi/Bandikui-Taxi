@@ -4,7 +4,29 @@
   var AUTH_SALT = "bc_admin_2026_salt_v2";
   var AUTH_HASH = "ddb42cd96b983a8841e1a857fc5329d8296c7e9ff3270fc1b1a06bc14e1cfd22";
   var AUTH_KEY = "bc_admin_auth_v2";
+  var PERSIST_AUTH_KEY = "bc_admin_persist_v2";
   var REVIEWS_KEY = "bandikuicabs_reviews_v1";
+
+  function isAdminUnlocked() {
+    try {
+      if (localStorage.getItem(PERSIST_AUTH_KEY) === "1") return true;
+    } catch (e) {}
+    try {
+      if (sessionStorage.getItem(AUTH_KEY) === "1") return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function setAdminUnlocked(val) {
+    try {
+      if (val) localStorage.setItem(PERSIST_AUTH_KEY, "1");
+      else localStorage.removeItem(PERSIST_AUTH_KEY);
+    } catch (e) {}
+    try {
+      if (val) sessionStorage.setItem(AUTH_KEY, "1");
+      else sessionStorage.removeItem(AUTH_KEY);
+    } catch (e) {}
+  }
 
   var state = {
     tab: "bookings",
@@ -167,6 +189,10 @@
   async function checkAuth() {
     var gate = document.getElementById("adm-gate");
     var app = document.getElementById("adm-app");
+    if (isAdminUnlocked()) {
+      if (gate) gate.style.display = "none";
+      if (app) app.style.display = "block";
+    }
     var client = sb();
     state.sbAuthed = false;
     if (client && client.auth && client.auth.getSession) {
@@ -174,11 +200,11 @@
         var sessRes = await client.auth.getSession();
         if (sessRes && sessRes.data && sessRes.data.session) {
           state.sbAuthed = true;
-          sessionStorage.setItem(AUTH_KEY, "1");
+          setAdminUnlocked(true);
         }
       } catch (e) {}
     }
-    var authed = state.sbAuthed || sessionStorage.getItem(AUTH_KEY) === "1";
+    var authed = state.sbAuthed || isAdminUnlocked();
     if (gate) gate.style.display = authed ? "none" : "flex";
     if (app) app.style.display = authed ? "block" : "none";
     updateAuthPill();
@@ -760,7 +786,7 @@
   }
 
   async function pollNewBookings() {
-    if (sessionStorage.getItem(AUTH_KEY) !== "1") return;
+    if (!isAdminUnlocked() && !state.sbAuthed) return;
     if (document.visibilityState !== "visible") return;
     var client = sb();
     if (!client) return;
@@ -826,7 +852,7 @@
         }
 
         if (authedOk) {
-          sessionStorage.setItem(AUTH_KEY, "1");
+          setAdminUnlocked(true);
           document.getElementById("adm-pass-inp").value = "";
           checkAuth();
         } else {
@@ -843,7 +869,7 @@
           try { await client.auth.signOut(); } catch (err) {}
         }
         state.sbAuthed = false;
-        sessionStorage.removeItem(AUTH_KEY);
+        setAdminUnlocked(false);
         checkAuth();
       });
     }
