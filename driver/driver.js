@@ -601,45 +601,49 @@
     var refBtn = document.getElementById("drv-refresh-btn");
     if (refBtn) refBtn.style.opacity = "0.55";
     try {
-      var [vRes, feedRes] = await Promise.all([
-        client.from("vehicles").select("*").order("id", { ascending: false }),
-        typeof client.rpc === "function"
-          ? client.rpc("driver_get_feed", { p_phone: phone10 })
-          : client.from("bookings").select("*").order("created_at", { ascending: false }).limit(200)
+      var [loginRes, feedRes] = await Promise.all([
+        client.rpc("driver_login_verify", { p_phone: phone10, p_pin: pinPlain || "", p_sig: savedSig || "" }),
+        client.rpc("driver_get_feed", { p_phone: phone10 })
       ]);
-      if (vRes.error) throw new Error(vRes.error.message || "Vehicles query error");
-      var rows = vRes.data || [];
-      var match = rows.find(function (r) { return cleanPhone10(r.phone) === phone10; });
-      if (!match) {
+      if (loginRes.error) throw new Error(loginRes.error.message || "Auth check failed");
+      var authData = loginRes.data || {};
+      if (authData.status === "not_found" || authData.status === "invalid_phone") {
         if (!silent) showGateMsg("No registered driver profile found for +91 " + phone10 + ".");
         return false;
       }
-      var meta = parseDriverMeta(match);
-      if (meta.isReq && meta.st !== "approved") {
-        var stText = meta.st === "rejected"
-          ? "Your application is currently on hold/rejected. " + (meta.note ? ("Note: " + meta.note) : "Please contact Dispatch Team.")
+      if (authData.status === "pending_review") {
+        var stText = authData.app_status === "rejected"
+          ? "Your application is currently on hold/rejected. " + (authData.note ? ("Note: " + authData.note) : "Please contact Dispatch Team.")
           : "Your KYC application is under Review. You will receive your Password once Admin approves it.";
         showGateMsg(stText, "#fef9c3", "#92400e", "#fde047");
         return false;
       }
-
-      if (!meta.pin_hash || !meta.pin_salt) {
+      if (authData.status === "no_pin") {
         if (!silent) showGateMsg("Your Driver Password is not set yet. Contact Dispatch Team (+91 8094006019).");
         return false;
       }
-
-      var expectedSig = meta.pin_hash;
-      if (pinPlain) {
-        var computed = await sha256Hex("bt_drv_pin_v1:" + meta.pin_salt + ":" + pinPlain);
-        if (computed !== expectedSig) {
-          if (!silent) showGateMsg("Incorrect Driver Password / PIN. Please try again or contact Dispatch Team.");
-          return false;
-        }
-      } else if (!savedSig || savedSig !== expectedSig) {
+      if (authData.status === "bad_pin") {
+        if (!silent) showGateMsg("Incorrect Driver Password / PIN. Please try again or contact Dispatch Team.");
+        return false;
+      }
+      if (authData.status !== "ok" || !authData.driver) {
         if (!silent) showGateMsg("Session expired. Please enter your Driver Password again.");
         try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
         return false;
       }
+
+      var expectedSig = authData.sig;
+      var match = authData.driver;
+      var meta = {
+        isReq: false,
+        st: "approved",
+        area: match.area || "",
+        note: match.note || "",
+        dl_no: match.dl_no || "",
+        duty: match.duty || "",
+        avatar: match.avatar || "",
+        docs: match.kyc_flags || {}
+      };
 
       state.phone = phone10;
       state.sig = expectedSig;
@@ -908,7 +912,10 @@
               p_status: "completed",
               p_final_fare: rObj && rObj.final_fare ? Number(rObj.final_fare) : null
             });
-            if (res && !res.error && res.data === true) return toast("Ride #" + doneId + " Completed ✓");
+            if (res && !res.error && res.data === true) {
+              if (state.driver) state.driver.trips = (Number(state.driver.trips) || 0) + 1;
+              return toast("Ride #" + doneId + " Completed (+1 trip) ✓");
+            }
           } catch (err) {}
         }
         toast("Ride #" + doneId + " marked Completed ✓");

@@ -1003,8 +1003,8 @@
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
         var item = state.bookings.find(function (x) { return String(x.id) === String(bid); });
         if (item) item.status = target.value;
-        renderStats();
-        renderBookings();
+        if (target.value === "completed") loadAll();
+        else { renderStats(); renderBookings(); }
         return toast("Booking #" + bid + " -> " + target.value);
       }
 
@@ -1106,8 +1106,8 @@
         if (!qRes.data || !qRes.data.length) return toast("Supabase RLS blocked UPDATE on bookings!", true);
         var qItem = state.bookings.find(function (x) { return String(x.id) === String(bQuick); });
         if (qItem) qItem.status = nextSt;
-        renderStats();
-        renderBookings();
+        if (nextSt === "completed") loadAll();
+        else { renderStats(); renderBookings(); }
         return toast("Booking #" + bQuick + " -> " + nextSt + " ✓");
       }
 

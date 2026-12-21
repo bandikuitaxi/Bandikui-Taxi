@@ -585,25 +585,27 @@
           localStorage.setItem("bc_last_phone", phone);
         } catch (err) {}
 
-        if (sb) {
+        if (sb && typeof sb.rpc === "function") {
+          if (qcWaSend.dataset.busy === "1") return;
+          qcWaSend.dataset.busy = "1";
+          setTimeout(function () { qcWaSend.dataset.busy = ""; }, 2000);
           try {
-            sb.from("bookings").insert([{
-              customer_name: name.slice(0, 60),
-              customer_phone: phone,
-              pickup: pickup,
-              destination: drop,
-              vehicle_id: 1,
-              driver_name: "",
-              driver_phone: "",
-              requested_driver: "",
-              vehicle_model: info.cabObj.shortName,
-              passengers: total,
-              trip_type: note ? "schedule" : "instant",
-              ac_preference: acSel.value === "ac",
-              travel_datetime: scheduleText.slice(0, 120),
-              estimated_fare: info.estNum,
-              status: "pending"
-            }]).then(function () {}, function () {});
+            sb.rpc("customer_create_booking", {
+              p_payload: {
+                customer_name: name.slice(0, 60),
+                customer_phone: phone,
+                pickup: pickup,
+                destination: drop,
+                vehicle_id: 1,
+                requested_driver: "",
+                vehicle_model: info.cabObj.shortName,
+                passengers: total,
+                trip_type: note ? "schedule" : "instant",
+                ac_preference: acSel.value === "ac",
+                travel_datetime: scheduleText.slice(0, 120),
+                estimated_fare: info.estNum
+              }
+            }).then(function () {}, function () {});
           } catch (err2) {}
         }
 
@@ -827,14 +829,16 @@
         var cls = classifyGarageVehicle(v);
         var init = (v.driver || "D").charAt(0).toUpperCase();
         var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
-        var drvAvatar = "";
-        try {
-          var lStr = String(v.langs || "");
-          if (lStr.indexOf("APPROVED:") === 0 || lStr.indexOf("REQ:") === 0) {
-            var lObj = JSON.parse(lStr.slice(lStr.indexOf(":") + 1));
-            if (lObj && lObj.avatar && /^(data:image\/|https?:)/i.test(String(lObj.avatar))) drvAvatar = lObj.avatar;
-          }
-        } catch (e) {}
+        var drvAvatar = (v.avatar && /^(data:image\/|https?:)/i.test(String(v.avatar))) ? String(v.avatar) : "";
+        if (!drvAvatar) {
+          try {
+            var lStr = String(v.langs || "");
+            if (lStr.indexOf("APPROVED:") === 0 || lStr.indexOf("REQ:") === 0) {
+              var lObj = JSON.parse(lStr.slice(lStr.indexOf(":") + 1));
+              if (lObj && lObj.avatar && /^(data:image\/|https?:)/i.test(String(lObj.avatar))) drvAvatar = lObj.avatar;
+            }
+          } catch (e) {}
+        }
         var avHtml = drvAvatar
           ? '<div class="bc-gd-avatar" style="background:' + bg + ';"><img src="' + escapeHtml(drvAvatar) + '" alt="' + escapeHtml(v.driver || "Driver") + '" /></div>'
           : '<div class="bc-gd-avatar" style="background:' + bg + ';">' + escapeHtml(init) + '</div>';
@@ -895,9 +899,8 @@
     renderGarageVehicles();
     setGarageMode("vehicle");
 
-    if (sb) {
-      sb.from("vehicles")
-        .select("id,driver,model,year,type,has_ac,seats,base_km,ac_km,available,rating,trips,badge,langs")
+    if (sb && typeof sb.rpc === "function") {
+      sb.rpc("public_get_vehicles", {})
         .then(function (res) {
           if (res.error || !res.data || !res.data.length) return;
           garageVehicles = res.data
@@ -1921,16 +1924,11 @@
         }
       } catch (e1) {}
 
-      if (!found && sb) {
+      if (!found && sb && typeof sb.rpc === "function") {
         try {
-          var q = await sb.from("bookings")
-            .select("id,customer_name,destination,status,created_at")
-            .eq("customer_phone", phone10)
-            .neq("status", "cancelled")
-            .order("created_at", { ascending: false })
-            .limit(1);
-          if (!q.error && q.data && q.data.length) {
-            found = { name: q.data[0].customer_name, destination: q.data[0].destination };
+          var q = await sb.rpc("customer_booking_stats", { p_phone: phone10 });
+          if (!q.error && q.data && Number(q.data.count) > 0) {
+            found = { name: q.data.customer_name, destination: q.data.destination };
           }
         } catch (e2) {}
       }
@@ -2249,7 +2247,7 @@
           }
           try {
             try { localStorage.setItem("bc_last_phone", digits); } catch (e) {}
-            var res = await sbLive.from("bookings").select("*").eq("customer_phone", digits).order("created_at", { ascending: false }).limit(10);
+            var res = await sbLive.rpc("customer_track_bookings", { p_phone: digits });
             if (res && res.error) throw new Error(res.error.message || "Connection error");
             var rows = (res && res.data) || [];
             if (!rows.length) {
@@ -2353,7 +2351,7 @@
         return;
       }
       try {
-        var res = await sbLive.from("bookings").select("*").eq("customer_phone", digits).order("created_at", { ascending: false }).limit(15);
+        var res = await sbLive.rpc("customer_track_bookings", { p_phone: digits });
         if (res && res.error) throw new Error(res.error.message || "Server error");
         var rows = (res && res.data) || [];
         if (!rows.length) {
@@ -3128,6 +3126,15 @@
       });
 
       function parseDriverMeta(v) {
+        if (v && v.st) {
+          return {
+            st: v.st,
+            area: v.area || "",
+            note: v.note || "",
+            dl_no: v.dl_no || "",
+            docs: v.has_docs ? { selfie: true, dl: true, rc: true, aadhaar: true, aadhaar_back: true, car: true } : null
+          };
+        }
         var raw = String((v && v.langs) || "");
         if (raw.indexOf("REQ:") === 0 || raw.indexOf("APPROVED:") === 0) {
           try {
@@ -3230,14 +3237,9 @@
           return;
         }
         try {
-          var res = await window.BC_SB.from("vehicles")
-            .select("id,driver,phone,model,year,type,has_ac,seats,available,badge,langs,created_at")
-            .order("id", { ascending: false });
+          var res = await window.BC_SB.rpc("driver_check_application", { p_phone: phone10 });
           if (res.error) throw new Error(res.error.message || "Lookup error");
-          var rows = (res.data || []).filter(function (r) {
-            return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone10;
-          });
-          var match = rows[0] || null;
+          var match = (res.data && res.data.found) ? res.data : null;
           updateOwnerHelpLink(phone10, match && match.driver);
           out.innerHTML = renderDriverStatusHtml(match, phone10);
         } catch (err) {
@@ -3324,10 +3326,8 @@
         }
 
         try {
-          var checkRes = await window.BC_SB.from("vehicles").select("id,driver,phone,model,year,type,has_ac,seats,available,badge,langs,created_at").order("id", { ascending: false });
-          var existing = (checkRes.data || []).find(function (r) {
-            return String(r.phone || "").replace(/\D/g, "").slice(-10) === phone;
-          });
+          var checkRes = await window.BC_SB.rpc("driver_check_application", { p_phone: phone });
+          var existing = (checkRes.data && checkRes.data.found) ? checkRes.data : null;
           var exMeta = existing ? parseDriverMeta(existing) : null;
           var needsDocsUpgrade = Boolean(existing && exMeta && !exMeta.docs && exMeta.st !== "approved");
           var savedRow = existing || null;
@@ -3352,25 +3352,33 @@
             }
 
             if (elSubmit) elSubmit.textContent = "Saving Request...";
-            var payload = {
+            var reqLangs = "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "", dl_no: dlNo, avatar: selfieAvatarData || undefined, docs: uploadedPaths });
+            var insRes = await window.BC_SB.rpc("driver_submit_application", {
+              p_driver: name,
+              p_phone: phone,
+              p_model: fullModel,
+              p_year: year,
+              p_type: type,
+              p_seats: seats,
+              p_base_km: rates[0],
+              p_ac_km: rates[1],
+              p_langs: reqLangs,
+              p_has_ac: hasAc
+            });
+            if (insRes.error || !insRes.data || !insRes.data.ok) throw new Error((insRes.error && insRes.error.message) || "Insert rejected");
+            savedRow = {
+              id: insRes.data.id,
               driver: name,
-              phone: phone,
               model: fullModel,
               year: year,
-              type: type,
               seats: seats,
-              base_km: rates[0],
-              ac_km: rates[1],
-              langs: "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "", dl_no: dlNo, avatar: selfieAvatarData || undefined, docs: uploadedPaths }),
               has_ac: hasAc,
-              available: false,
-              rating: 5.0,
-              trips: 0,
-              badge: false
+              badge: false,
+              st: "pending",
+              area: area || "Bandikui",
+              dl_no: dlNo,
+              has_docs: true
             };
-            var insRes = await window.BC_SB.from("vehicles").insert([payload]).select();
-            if (insRes.error) throw new Error(insRes.error.message || "Insert rejected");
-            savedRow = (insRes.data && insRes.data[0]) || payload;
           }
 
           form.style.display = "none";
@@ -3712,16 +3720,12 @@
   }
 
   function checkActiveRideBadge() {
-    if (isBookingAppPage() || !window.BC_SB) return;
+    if (isBookingAppPage() || !window.BC_SB || typeof window.BC_SB.rpc !== "function") return;
     try {
       var saved = (localStorage.getItem("bc_last_phone") || "").replace(/\D/g, "").slice(-10);
       if (saved.length !== 10) return;
-      window.BC_SB.from("bookings").select("id,status").eq("customer_phone", saved).order("created_at", { ascending: false }).limit(5).then(function (res) {
-        var rows = (res && res.data) || [];
-        var active = rows.some(function (b) {
-          var s = String(b.status || "pending").toLowerCase();
-          return s === "pending" || s === "confirmed";
-        });
+      window.BC_SB.rpc("customer_booking_stats", { p_phone: saved }).then(function (res) {
+        var active = Boolean(res && res.data && Number(res.data.active) > 0);
         document.querySelectorAll('.bc-mobile-bottom-nav .bc-bottom-item[href*="track"]').forEach(function (el) {
           el.classList.toggle("has-active-ride", active);
         });

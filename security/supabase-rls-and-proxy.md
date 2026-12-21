@@ -392,3 +392,15 @@ CREATE TRIGGER trg_02_booking_dispatch_history
 GRANT EXECUTE ON FUNCTION public.driver_get_feed(text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.driver_request_booking(bigint, text) TO anon, authenticated;
 ```
+
+## 8) Production PII Isolation & Auto-Trips Trigger
+
+- Direct `anon` `SELECT` is blocked on `public.bookings` and `public.vehicles`; `reviews.phone` is revoked from `anon`.
+- Website, Track Ride, and Driver App read/write exclusively through scoped `SECURITY DEFINER` RPCs:
+  - `public_get_vehicles()`: approved fleet without `phone`, `pin_hash`, or `docs`.
+  - `driver_login_verify(p_phone, p_pin, p_sig)`: verifies SHA-256 PIN server-side using `extensions.digest`.
+  - `driver_check_application(p_phone)` & `driver_submit_application(...)`: scoped KYC check/submission without reading other drivers.
+  - `customer_create_booking(p_payload)`, `customer_track_bookings(p_phone)`, `customer_booking_stats(p_phone)`: phone-scoped booking access with 90s duplicate-submit debounce & max 5 active booking limit.
+  - `is_verified_rider_phone(p_phone)`: used in `reviews` `INSERT` RLS check so verified riders can review without `anon` `SELECT` on `bookings`.
+  - `trg_03_booking_complete_trips`: increments `vehicles.trips` by `+1` whenever a booking transitions to `completed`.
+- Admin write policies on all tables require `(auth.jwt() ->> 'email') = 'nkspandit063@gmail.com'`.
