@@ -2936,7 +2936,22 @@
         });
       }
 
-      var compressedDocs = { dl: null, rc: null, aadhaar: null, car: null };
+      var cabPicker = document.getElementById("jd-cab-picker");
+      if (cabPicker) {
+        var cabTiles = cabPicker.querySelectorAll("[data-jd-cab]");
+        cabTiles.forEach(function (tile) {
+          tile.addEventListener("click", function () {
+            var val = tile.getAttribute("data-jd-cab") || "other";
+            cabTiles.forEach(function (t) { t.classList.toggle("active", t === tile); });
+            if (elType) {
+              elType.value = val;
+              elType.dispatchEvent(new Event("change"));
+            }
+          });
+        });
+      }
+
+      var compressedDocs = { dl: null, rc: null, aadhaar: null, aadhaar_back: null, car: null };
 
       function compressDocImage(file, maxDim, quality) {
         return new Promise(function (resolve, reject) {
@@ -3062,19 +3077,30 @@
           rejected: { label: "Action Needed / Rejected", bg: "#fef2f2", fg: "#b91c1c", bd: "#fecaca", msg: "Request abhi approve nahi hui hai — kripya niche Owner Team se baat karein." }
         }[st] || { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Request review me hai." };
 
+        var docCount = meta.docs ? Object.keys(meta.docs).filter(function (k) { return Boolean(meta.docs[k]); }).length : 0;
+        var docTotal = (meta.docs && Object.prototype.hasOwnProperty.call(meta.docs, "aadhaar_back")) ? 5 : Math.max(4, docCount);
+        var step2Cls = st === "approved" ? "done" : (st === "rejected" ? "" : "cur");
+        var step3Cls = st === "approved" ? "done" : (st === "rejected" ? "cur" : "");
+        var step3Txt = st === "rejected" ? "3. Action Needed" : "3. Approved &#10003;";
+
         return (
           '<div class="bc-card" style="padding:18px;border:1.5px solid ' + badgeCfg.bd + ';border-radius:16px;background:#ffffff;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">' +
               '<div>' +
                 '<div style="font-size:12px;font-weight:700;color:#64748b;">Request #DRV-' + escapeHtml(row.id) + '</div>' +
                 '<div style="font-size:16.5px;font-weight:800;color:#0f172a;">' + escapeHtml(row.driver) + ' &bull; +91 ' + escapeHtml(phone10) + '</div>' +
               '</div>' +
               '<span style="font-size:12px;font-weight:800;padding:5px 12px;border-radius:9999px;background:' + badgeCfg.bg + ';color:' + badgeCfg.fg + ';border:1px solid ' + badgeCfg.bd + ';">' + badgeCfg.label + '</span>' +
             '</div>' +
+            '<div class="jd-timeline">' +
+              '<div class="jd-tl-step done">1. Submitted</div>' +
+              '<div class="jd-tl-step ' + step2Cls + '">2. KYC Review</div>' +
+              '<div class="jd-tl-step ' + step3Cls + '">' + step3Txt + '</div>' +
+            '</div>' +
             '<div style="font-size:13px;color:#334155;line-height:1.55;margin-bottom:10px;">' +
               '<div><b>Vehicle:</b> ' + escapeHtml(row.model || "-") + ' (' + escapeHtml(row.seats || 4) + ' Seats, ' + (row.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
               (meta.dl_no ? '<div><b>DL No:</b> ' + escapeHtml(meta.dl_no) + '</div>' : '') +
-              (meta.docs ? '<div><b>KYC Docs:</b> ' + Object.keys(meta.docs).filter(function (k) { return Boolean(meta.docs[k]); }).length + '/4 Uploaded Privately &#10003;</div>' : '') +
+              (meta.docs ? '<div><b>KYC Docs:</b> ' + docCount + '/' + docTotal + ' Uploaded Privately &#10003;</div>' : '') +
               (meta.area ? '<div><b>Stand / Exp:</b> ' + escapeHtml(meta.area) + '</div>' : '') +
               '<div style="margin-top:6px;color:#0f172a;">' + badgeCfg.msg + '</div>' +
             '</div>' +
@@ -3170,8 +3196,8 @@
         if (!model) { showJdStatus("Please enter car model name.", true); if (elModel) elModel.focus(); return; }
         if (!plate || plate.length < 4) { showJdStatus("Please enter valid vehicle RC number.", true); if (elPlate) elPlate.focus(); return; }
         if (!dlNo || dlNo.length < 6) { showJdStatus("Please enter valid Driving License (DL) number.", true); if (elDlNo) elDlNo.focus(); return; }
-        if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.car) {
-          showJdStatus("Please upload all 4 photos: Driving License, Vehicle RC, Aadhaar Card & Vehicle Photo.", true);
+        if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.aadhaar_back || !compressedDocs.car) {
+          showJdStatus("Please upload all 5 photos: Driving License, Vehicle RC, Aadhaar Front, Aadhaar Back & Vehicle Photo.", true);
           return;
         }
         if (elDocs && !elDocs.checked) { showJdStatus("Please confirm all uploaded documents are genuine.", true); return; }
@@ -3205,10 +3231,11 @@
           if (!existing || needsDocsUpgrade) {
             var ts = Date.now();
             var docOrder = [
-              ["dl", "Driving License (1/4)"],
-              ["rc", "Vehicle RC (2/4)"],
-              ["aadhaar", "Aadhaar Card (3/4)"],
-              ["car", "Vehicle Photo (4/4)"]
+              ["dl", "Driving License (1/5)"],
+              ["rc", "Vehicle RC (2/5)"],
+              ["aadhaar", "Aadhaar Front (3/5)"],
+              ["aadhaar_back", "Aadhaar Back (4/5)"],
+              ["car", "Vehicle Photo (5/5)"]
             ];
             var uploadedPaths = {};
             for (var i = 0; i < docOrder.length; i++) {
@@ -3245,11 +3272,11 @@
           if (elSuccessMsg) {
             elSuccessMsg.textContent = alreadyExists
               ? "Is mobile number par aapki request pehle se registered hai! Niche aapka live Admin status dikh raha hai:"
-              : "Aapki driver request aur 4 KYC documents (DL, RC, Aadhaar & Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
+              : "Aapki driver request aur 5 KYC documents (DL, RC, Aadhaar Front & Back, Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
           }
           if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
           if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
-          showToast(alreadyExists ? "Existing request status loaded" : "Request & 4 KYC docs submitted!");
+          showToast(alreadyExists ? "Existing request status loaded" : "Request & 5 KYC docs submitted!");
         } catch (err) {
           showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Owner Team se baat karein.", true);
           if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Upload Documents & Submit Request \u2192"; }

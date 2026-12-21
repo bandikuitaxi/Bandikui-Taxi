@@ -378,9 +378,10 @@
                   '<strong style="font-size:11.5px;color:#1e3a8a;">KYC:</strong>' +
                   (meta.docs.dl ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="dl">DL</button>' : '') +
                   (meta.docs.rc ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="rc">RC</button>' : '') +
-                  (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">Aadhaar</button>' : '') +
+                  (meta.docs.aadhaar ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar">Aadhaar F</button>' : '') +
+                  (meta.docs.aadhaar_back ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="aadhaar_back">Aadhaar B</button>' : '') +
                   (meta.docs.car ? '<button type="button" class="adm-btn-sm adm-btn-call" data-v-viewdoc="' + esc(v.id) + '" data-doc-type="car">Car</button>' : '') +
-                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All 4</button>' +
+                  '<button type="button" class="adm-btn-sm adm-btn-dark" data-v-viewall="' + esc(v.id) + '">View All ' + ["dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length + '</button>' +
                 '</div>'
               : '') +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;padding:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;align-items:center;">' +
@@ -825,8 +826,10 @@
         var subEl = document.getElementById("adm-doc-sub");
         if (!modal || !bodyEl) return;
 
-        var labels = { dl: "Driving License (DL)", rc: "Vehicle RC", aadhaar: "Aadhaar Card", car: "Vehicle Photo" };
-        var keys = vViewDoc ? [t.getAttribute("data-doc-type")] : ["dl", "rc", "aadhaar", "car"];
+        var labels = { dl: "Driving License (DL)", rc: "Vehicle RC", aadhaar: "Aadhaar Card (Front)", aadhaar_back: "Aadhaar Card (Back)", car: "Vehicle Photo" };
+        var keys = vViewDoc
+          ? [t.getAttribute("data-doc-type")]
+          : ["dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(docMeta.docs[k]); });
         if (titleEl) titleEl.textContent = (docV.driver || "Driver") + " — KYC Documents";
         if (subEl) subEl.textContent = (docV.model || "") + (docMeta.dl_no ? " • DL: " + docMeta.dl_no : "");
         bodyEl.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:#64748b;font-weight:700;">Generating secure 5-min Signed URL(s)...</div>';

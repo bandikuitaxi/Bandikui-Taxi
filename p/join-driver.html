@@ -7,12 +7,12 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
-  <title>Join as Driver &amp; Upload Documents | Bandikui Taxi</title>
-  <meta name="description" content="Attach your cab with Bandikui Taxi. Upload DL, RC, Aadhaar & Vehicle photo securely and track live admin verification status by mobile number." />
+  <title>Join as Driver &amp; Upload KYC | Bandikui Taxi</title>
+  <meta name="description" content="Attach your cab with Bandikui Taxi. Upload DL, RC, Aadhaar Front & Back & Vehicle photo securely and track live admin approval status." />
   <link rel="canonical" href="https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html" />
-  <meta property="og:title" content="Join as Driver &amp; Upload Documents | Bandikui Taxi" />
+  <meta property="og:title" content="Join as Driver &amp; Upload KYC | Bandikui Taxi" />
   <meta property="og:description" content="Attach your vehicle with Bandikui Taxi, upload KYC documents privately & track live verification status online." />
   <meta property="og:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=16.1" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=16.2" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -63,103 +63,134 @@
   <a class="bc-mobile-cta" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%20Owner%20Team%21%20Mujhe%20apni%20driver%20request%20ke%20baare%20me%20help%20chahiye." target="_blank" rel="noopener noreferrer">WhatsApp Message / WA Call</a>
 </div>
 <main>
-<section class="bc-page-hero">
-  <span class="bc-eyebrow">Verified Driver Onboarding</span>
-  <h1>Attach Your Cab &amp; Upload KYC Docs</h1>
-  <p>Submit vehicle details with DL, RC, Aadhaar &amp; Vehicle photo securely. Track live approval status online using your mobile number.</p>
+<section class="jd-hero-shell">
+  <div class="bc-container" style="max-width:860px;">
+    <div class="jd-hero-card">
+      <div class="jd-hero-pill"><span class="bc-dot-live"></span>Partner Onboarding &bull; 0% App Commission</div>
+      <h1>Attach Your Cab &amp; Drive with Bandikui Taxi</h1>
+      <p>Direct Railway Station pickups, Balaji yatras &amp; airport rides — submit your cab &amp; KYC documents privately in 2 minutes.</p>
+      <div class="jd-perks-row">
+        <div class="jd-perk"><i data-lucide="indian-rupee"></i><span>100% Direct Fare (UPI/Cash)</span></div>
+        <div class="jd-perk"><i data-lucide="shield-check"></i><span>Encrypted Private KYC</span></div>
+        <div class="jd-perk"><i data-lucide="radio"></i><span>Live Status Tracker</span></div>
+      </div>
+    </div>
+  </div>
 </section>
 
-<div class="bc-prose-wrap" style="max-width:780px;">
-  <div class="bc-seg-tabs" style="margin-bottom:18px;">
-    <button type="button" class="bc-seg-btn active" id="jd-tab-apply">Apply as Driver</button>
-    <button type="button" class="bc-seg-btn" id="jd-tab-status">Check Request Status</button>
+<div class="bc-prose-wrap" style="max-width:820px;padding-top:18px;">
+  <div class="bc-seg-tabs jd-seg-wrap" style="margin-bottom:18px;">
+    <button type="button" class="bc-seg-btn active" id="jd-tab-apply">
+      <i data-lucide="file-plus-2" style="width:16px;height:16px;"></i>
+      <span>New Driver Request</span>
+    </button>
+    <button type="button" class="bc-seg-btn" id="jd-tab-status">
+      <i data-lucide="search-check" style="width:16px;height:16px;"></i>
+      <span>Check Request Status</span>
+    </button>
   </div>
 
   <div id="jd-pane-apply">
-    <div class="bc-grid-3" style="margin-bottom:18px;gap:12px;">
-      <div class="bc-card" style="padding:14px;text-align:center;">
-        <strong style="display:block;font-size:14.5px;color:#0f172a;margin-bottom:3px;">Direct Bookings</strong>
-        <span style="font-size:12px;color:#475569;">Station, Balaji &amp; Jaipur Airport rides.</span>
-      </div>
-      <div class="bc-card" style="padding:14px;text-align:center;">
-        <strong style="display:block;font-size:14.5px;color:#0f172a;margin-bottom:3px;">Private Encrypted KYC</strong>
-        <span style="font-size:12px;color:#475569;">Docs are visible only to Bandikui Taxi Admin.</span>
-      </div>
-      <div class="bc-card" style="padding:14px;text-align:center;">
-        <strong style="display:block;font-size:14.5px;color:#0f172a;margin-bottom:3px;">Live Status Track</strong>
-        <span style="font-size:12px;color:#475569;">Check approval online by mobile number.</span>
-      </div>
-    </div>
-
-    <div class="bc-prose-card">
-      <h2 style="margin-top:0;">Driver &amp; Vehicle Registration</h2>
-      <p style="font-size:13.5px;color:#475569;margin-bottom:18px;">Photos are automatically compressed before upload (~120 KB each) for fast submission on mobile internet.</p>
-
-      <form id="bc-join-driver-form" style="display:flex;flex-direction:column;gap:14px;">
-        <div class="bc-grid-2" style="gap:14px;">
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-name">Driver Full Name *</label>
-            <input class="bc-input" id="jd-name" type="text" placeholder="e.g. Rajesh Sharma" maxlength="60" required />
-          </div>
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-phone">WhatsApp / Mobile Number *</label>
-            <input class="bc-input" id="jd-phone" type="tel" maxlength="13" placeholder="10-digit mobile number" required />
-          </div>
-        </div>
-
-        <div class="bc-grid-2" style="gap:14px;">
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-type">Vehicle Class *</label>
-            <select class="bc-select" id="jd-type" required>
-              <option value="other" selected>Maruti Eeco / Van (7–8 Seat)</option>
-              <option value="hatchback">Hatchback (Swift / WagonR)</option>
-              <option value="sedan">Comfort Sedan (Dzire / Amaze)</option>
-              <option value="suv">Family SUV (Ertiga / Innova)</option>
-              <option value="tempo">Tempo Traveller (12–17 Seat)</option>
-            </select>
-          </div>
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-model">Car Model Name *</label>
-            <input class="bc-input" id="jd-model" type="text" placeholder="e.g. Maruti Ertiga ZXi / Swift Dzire" maxlength="60" required />
+    <div class="jd-app-card">
+      <form id="bc-join-driver-form" style="display:flex;flex-direction:column;gap:20px;">
+        <!-- Section 1: Select Vehicle Class visually -->
+        <div class="jd-sec">
+          <div class="jd-sec-title"><span class="jd-step-num">1</span> Select Your Vehicle Category *</div>
+          <select id="jd-type" required style="display:none;">
+            <option value="other" selected>Maruti Eeco / Van (7–8 Seat)</option>
+            <option value="hatchback">Hatchback (Swift / WagonR)</option>
+            <option value="sedan">Comfort Sedan (Dzire / Amaze)</option>
+            <option value="suv">Family SUV (Ertiga / Innova)</option>
+            <option value="tempo">Tempo Traveller (12–17 Seat)</option>
+          </select>
+          <div class="jd-cab-grid" id="jd-cab-picker">
+            <button type="button" class="jd-cab-tile active" data-jd-cab="other">
+              <img src="../assets/img/fleet-eeco.jpg" alt="Maruti Eeco" loading="lazy" />
+              <strong>Eeco / Van</strong>
+              <small>7–8 Seats</small>
+            </button>
+            <button type="button" class="jd-cab-tile" data-jd-cab="hatchback">
+              <img src="../assets/img/fleet-hatchback.jpg" alt="Hatchback" loading="lazy" />
+              <strong>Hatchback</strong>
+              <small>4 Seats</small>
+            </button>
+            <button type="button" class="jd-cab-tile" data-jd-cab="sedan">
+              <img src="../assets/img/fleet-sedan.jpg" alt="Sedan" loading="lazy" />
+              <strong>Sedan</strong>
+              <small>Dzire / Amaze</small>
+            </button>
+            <button type="button" class="jd-cab-tile" data-jd-cab="suv">
+              <img src="../assets/img/fleet-suv.jpg" alt="Family SUV" loading="lazy" />
+              <strong>SUV</strong>
+              <small>Ertiga / Innova</small>
+            </button>
+            <button type="button" class="jd-cab-tile" data-jd-cab="tempo">
+              <img src="../assets/img/fleet-tempo.jpg" alt="Tempo Traveller" loading="lazy" />
+              <strong>Tempo</strong>
+              <small>12–17 Seats</small>
+            </button>
           </div>
         </div>
 
-        <div class="bc-grid-3" style="gap:14px;">
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-plate">Vehicle Number (RC) *</label>
-            <input class="bc-input" id="jd-plate" type="text" placeholder="e.g. RJ29 TA 1234" maxlength="20" style="text-transform:uppercase;" required />
+        <!-- Section 2: Driver & Car Information -->
+        <div class="jd-sec">
+          <div class="jd-sec-title"><span class="jd-step-num">2</span> Driver &amp; Vehicle Details</div>
+          <div class="bc-grid-2" style="gap:12px;">
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-name">Driver Full Name *</label>
+              <input class="bc-input" id="jd-name" type="text" placeholder="e.g. Rajesh Sharma" maxlength="60" required />
+            </div>
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-phone">WhatsApp / Mobile Number *</label>
+              <input class="bc-input" id="jd-phone" type="tel" maxlength="13" placeholder="10-digit mobile number" required />
+            </div>
           </div>
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-year">Model Year</label>
-            <input class="bc-input" id="jd-year" type="number" min="2012" max="2028" value="2023" />
+
+          <div class="bc-grid-2" style="gap:12px;margin-top:12px;">
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-model">Car Model Name *</label>
+              <input class="bc-input" id="jd-model" type="text" placeholder="e.g. Maruti Ertiga ZXi / Swift Dzire" maxlength="60" required />
+            </div>
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-plate">Vehicle RC Number *</label>
+              <input class="bc-input" id="jd-plate" type="text" placeholder="e.g. RJ29 TA 1234" maxlength="20" style="text-transform:uppercase;" required />
+            </div>
           </div>
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-seats">Passenger Seats</label>
-            <input class="bc-input" id="jd-seats" type="number" min="3" max="26" value="7" required />
+
+          <div class="bc-grid-3" style="gap:12px;margin-top:12px;">
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-dl-no">Driving License (DL) No. *</label>
+              <input class="bc-input" id="jd-dl-no" type="text" placeholder="e.g. RJ29 20190012345" maxlength="25" style="text-transform:uppercase;" required />
+            </div>
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-year">Model Year</label>
+              <input class="bc-input" id="jd-year" type="number" min="2012" max="2028" value="2023" />
+            </div>
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-seats">Seats</label>
+              <input class="bc-input" id="jd-seats" type="number" min="3" max="26" value="7" required />
+            </div>
+          </div>
+
+          <div class="bc-grid-2" style="gap:12px;margin-top:12px;align-items:center;">
+            <div class="bc-form-group" style="margin-bottom:0;">
+              <label for="jd-area">Base Stand / Experience</label>
+              <input class="bc-input" id="jd-area" type="text" placeholder="e.g. Bandikui Station, 6 yrs experience" maxlength="80" />
+            </div>
+            <label class="jd-ac-toggle">
+              <input id="jd-ac" type="checkbox" checked />
+              <span>Working AC Cab Available</span>
+            </label>
           </div>
         </div>
 
-        <div class="bc-grid-2" style="gap:14px;">
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-dl-no">Driving License (DL) No. *</label>
-            <input class="bc-input" id="jd-dl-no" type="text" placeholder="e.g. RJ29 20190012345" maxlength="25" style="text-transform:uppercase;" required />
-          </div>
-          <div class="bc-form-group" style="margin-bottom:0;">
-            <label for="jd-area">Base Stand / Experience</label>
-            <input class="bc-input" id="jd-area" type="text" placeholder="e.g. Bandikui Station, 6 yrs experience" maxlength="80" />
-          </div>
-        </div>
-
-        <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#0f172a;cursor:pointer;">
-          <input id="jd-ac" type="checkbox" checked style="width:18px;height:18px;" />
-          Working AC Cab Available
-        </label>
-
-        <div style="border-top:1px solid #e2e8f0;padding-top:14px;margin-top:2px;">
+        <!-- Section 3: 5 KYC Document Uploads (including Aadhaar Front & Back!) -->
+        <div class="jd-sec">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <strong style="font-size:14.5px;color:#0f172a;">Upload Verification Photos (All 4 Required) *</strong>
-            <span style="font-size:11.5px;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 10px;border-radius:9999px;">Encrypted Private Upload</span>
+            <div class="jd-sec-title" style="margin-bottom:0;"><span class="jd-step-num">3</span> Upload KYC Photos (All 5 Required) *</div>
+            <span class="jd-enc-pill"><i data-lucide="lock" style="width:12px;height:12px;"></i> Private Encrypted Storage</span>
           </div>
+          <p style="font-size:12.5px;color:#64748b;margin:0 0 12px;">Photos auto-compress to ~120 KB before upload. Aadhaar card ki <strong>Front aur Back dono side</strong> clear photo upload karein.</p>
 
           <div class="jd-doc-grid">
             <label class="jd-doc-card" for="jd-file-dl">
@@ -176,34 +207,40 @@
 
             <label class="jd-doc-card" for="jd-file-aadhaar">
               <input type="file" id="jd-file-aadhaar" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar" />
-              <div class="jd-doc-head"><strong>3. Aadhaar Card</strong><span id="jd-badge-aadhaar" class="jd-doc-badge">Tap to Upload</span></div>
-              <div class="jd-doc-preview" id="jd-prev-aadhaar"><span>Aadhaar Front Photo</span></div>
+              <div class="jd-doc-head"><strong>3. Aadhaar Front</strong><span id="jd-badge-aadhaar" class="jd-doc-badge">Tap to Upload</span></div>
+              <div class="jd-doc-preview" id="jd-prev-aadhaar"><span>Photo &amp; Aadhaar No. Side</span></div>
             </label>
 
-            <label class="jd-doc-card" for="jd-file-car">
+            <label class="jd-doc-card" for="jd-file-aadhaar-back">
+              <input type="file" id="jd-file-aadhaar-back" accept="image/*" class="jd-file-inp" data-doc-key="aadhaar_back" />
+              <div class="jd-doc-head"><strong>4. Aadhaar Back</strong><span id="jd-badge-aadhaar_back" class="jd-doc-badge">Tap to Upload</span></div>
+              <div class="jd-doc-preview" id="jd-prev-aadhaar_back"><span>Address Side Photo</span></div>
+            </label>
+
+            <label class="jd-doc-card jd-doc-wide" for="jd-file-car">
               <input type="file" id="jd-file-car" accept="image/*" class="jd-file-inp" data-doc-key="car" />
-              <div class="jd-doc-head"><strong>4. Vehicle Photo</strong><span id="jd-badge-car" class="jd-doc-badge">Tap to Upload</span></div>
-              <div class="jd-doc-preview" id="jd-prev-car"><span>Car + Number Plate</span></div>
+              <div class="jd-doc-head"><strong>5. Vehicle Photo (Car Front + Number Plate)</strong><span id="jd-badge-car" class="jd-doc-badge">Tap to Upload</span></div>
+              <div class="jd-doc-preview" id="jd-prev-car"><span>Clear Car Photo with RC Plate Visible</span></div>
             </label>
           </div>
         </div>
 
-        <label style="display:flex;align-items:flex-start;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:13px;color:#334155;cursor:pointer;">
-          <input id="jd-docs" type="checkbox" required style="width:18px;height:18px;margin-top:2px;flex-shrink:0;" />
-          <span>I confirm all uploaded documents (DL, RC, Aadhaar &amp; Vehicle Photo) are genuine and authorize Bandikui Taxi Admin Team to verify them.</span>
+        <label class="jd-consent-box">
+          <input id="jd-docs" type="checkbox" required />
+          <span>I confirm all 5 uploaded documents (DL, RC, Aadhaar Front &amp; Back, Vehicle Photo) are genuine and authorize Bandikui Taxi Admin Team to verify them.</span>
         </label>
 
-        <div id="jd-status" style="display:none;font-size:13px;font-weight:700;padding:10px 14px;border-radius:12px;"></div>
+        <div id="jd-status" style="display:none;font-size:13px;font-weight:700;padding:11px 14px;border-radius:12px;"></div>
 
-        <button type="submit" id="jd-submit" class="bc-btn bc-btn-volt bc-btn-shine" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
-          Upload Documents &amp; Submit Request &rarr;
+        <button type="submit" id="jd-submit" class="bc-btn bc-btn-volt bc-btn-shine" style="width:100%;padding:15px;border-radius:9999px;font-size:15.5px;font-weight:800;">
+          Upload 5 KYC Docs &amp; Submit Request &rarr;
         </button>
       </form>
 
-      <div id="jd-success" style="display:none;margin-top:6px;">
-        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:16px;padding:20px;margin-bottom:14px;">
-          <strong style="display:block;font-size:17px;color:#15803d;margin-bottom:4px;">Request &amp; Documents Submitted Successfully!</strong>
-          <p id="jd-success-msg" style="font-size:13.5px;color:#166534;line-height:1.6;margin:0;">Aapki application aur KYC documents Bandikui Taxi Admin Panel me pahuch gaye hain. Niche apna live status dekhein:</p>
+      <div id="jd-success" style="display:none;">
+        <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;border-radius:18px;padding:20px;margin-bottom:14px;">
+          <strong style="display:block;font-size:17px;color:#15803d;margin-bottom:4px;">Request &amp; KYC Documents Submitted!</strong>
+          <p id="jd-success-msg" style="font-size:13.5px;color:#166534;line-height:1.6;margin:0;">Aapki application aur 5 KYC photos Bandikui Taxi Admin Panel me pahuch gayi hain. Niche apna live status dekhein:</p>
         </div>
         <div id="jd-live-card"></div>
       </div>
@@ -211,21 +248,21 @@
   </div>
 
   <div id="jd-pane-status" style="display:none;">
-    <div class="bc-prose-card">
-      <h2 style="margin-top:0;">Check Your Driver Request Status</h2>
-      <p style="font-size:13.5px;color:#475569;margin-bottom:14px;">Apna registered 10-digit mobile number daalein aur live Admin approval status + team message dekhein:</p>
+    <div class="jd-app-card">
+      <div class="jd-sec-title" style="margin-bottom:6px;"><span class="jd-step-num"><i data-lucide="search" style="width:13px;height:13px;"></i></span> Check Your Driver Request Status</div>
+      <p style="font-size:13.5px;color:#475569;margin-bottom:14px;">Apna registered 10-digit mobile number daalein aur live Admin approval status + Owner Team message dekhein:</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
         <input class="bc-input" id="jd-lookup-phone" type="tel" maxlength="13" placeholder="Enter 10-digit mobile number..." style="flex:1;min-width:210px;" />
-        <button type="button" id="jd-lookup-btn" class="bc-btn bc-btn-volt" style="border-radius:9999px;padding:12px 22px;">Check Status</button>
+        <button type="button" id="jd-lookup-btn" class="bc-btn bc-btn-volt" style="border-radius:9999px;padding:12px 24px;font-weight:800;">Check Status</button>
       </div>
       <div id="jd-lookup-result"></div>
     </div>
   </div>
 
-  <div class="bc-card" style="margin-top:16px;padding:20px;border-radius:18px;background:#eff6ff;border:1px solid #bfdbfe;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+  <div class="jd-help-banner">
     <div style="flex:1;min-width:220px;">
-      <strong style="display:block;font-size:15.5px;color:#1e3a8a;margin-bottom:4px;">Request ke liye help chahiye?</strong>
-      <p style="font-size:13px;color:#1e40af;line-height:1.5;margin:0;">Request verification ya kisi bhi help ke liye aap <strong>Bandikui Taxi Owner Team</strong> se seedha baat kar sakte hain.</p>
+      <strong style="display:block;font-size:15.5px;color:#1e3a8a;margin-bottom:3px;">Request ke liye help chahiye?</strong>
+      <p style="font-size:13px;color:#1e40af;line-height:1.5;margin:0;">Verification ya kisi bhi madad ke liye aap <strong>Bandikui Taxi Owner Team</strong> se seedha WhatsApp par baat kar sakte hain.</p>
     </div>
     <a id="jd-owner-chat-btn" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%20Owner%20Team%21%20Mujhe%20apni%20driver%20request%20ke%20baare%20me%20help%20chahiye." target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="border-radius:9999px;white-space:nowrap;">
       <i data-lucide="message-circle" style="width:17px;height:17px;"></i>
@@ -237,6 +274,6 @@
 <script defer src="../assets/js/data.js?v=10.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=16.1"></script>
+<script defer src="../assets/js/global.js?v=16.2"></script>
 </body>
 </html>
