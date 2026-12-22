@@ -211,14 +211,14 @@
 
     /* Partner ID Card & Sliding ON/OFF Switch */
     .drv-duty-card {
-      background: linear-gradient(180deg, #fffdf5 0%, #ffffff 42%);
+      background: #ffffff;
       color: #0f172a;
       border: 1.5px solid #cbd5e1;
-      border-top: 4px solid #f59e0b;
+      border-top: 3px solid #1d4ed8;
       border-radius: 18px;
-      padding: 12px 13px;
+      padding: 13px;
       margin-bottom: 12px;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -241,19 +241,20 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.45px;
-      color: #92400e;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-      padding: 3px 9px 3px 5px;
+      letter-spacing: 0.4px;
+      color: #1e40af;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 3px 10px 3px 5px;
       border-radius: 9999px;
+      white-space: nowrap;
     }
     .drv-id-specs {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: 1.35fr 0.8fr 0.85fr;
       gap: 7px;
     }
     .drv-id-spec {
@@ -1105,16 +1106,10 @@
               <img src="../assets/img/logo.svg" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover;display:block;" />
               <span id="drv-id-badge-txt">DRIVER ID CARD</span>
             </span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
-              <button type="button" id="drv-share-id-btn" class="drv-id-share-btn" title="Share My Partner ID Card" aria-label="Share My Partner ID Card">
-                <i data-lucide="share-2" style="width:15px;height:15px;"></i>
-                <span>Share ID</span>
-              </button>
-            </div>
+            <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
           </div>
           <div class="drv-partner-row">
-            <div class="drv-av" id="drv-card-avatar" style="width:58px;height:58px;font-size:19px;border-width:2.5px;">BT</div>
+            <div class="drv-av" id="drv-card-avatar" style="width:56px;height:56px;font-size:19px;border-width:2.5px;">BT</div>
             <div class="drv-partner-info">
               <div class="drv-partner-name-row">
                 <span class="drv-partner-name" id="drv-card-name">Partner Driver</span>
@@ -1123,6 +1118,11 @@
               <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-top:2px;" id="drv-card-phone">+91 -</div>
               <div style="font-size:12px;font-weight:700;color:#475569;margin-top:2px;" id="drv-car-sub">Bandikui Taxi Partner</div>
             </div>
+            <label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;padding:7px 10px;min-height:38px;font-size:12px;flex-shrink:0;" title="Change Profile Photo">
+              <input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />
+              <i data-lucide="camera" style="width:15px;height:15px;"></i>
+              <span>Photo</span>
+            </label>
           </div>
           <div class="drv-id-specs">
             <div class="drv-id-spec"><span>Cab &amp; Model</span><strong id="drv-spec-cab">-</strong></div>
@@ -1145,23 +1145,23 @@
           </div>
         </section>
         <div id="drv-profile-card"></div>
-        <div class="drv-card" id="drv-share-card" style="background:linear-gradient(135deg,#fffbeb 0%,#ffffff 100%);color:#0f172a;border:1.5px solid #fcd34d;border-top:4px solid #f59e0b;">
+        <div class="drv-card" id="drv-share-card" style="background:#ffffff;color:#0f172a;border:1.5px solid #cbd5e1;border-top:3px solid #1d4ed8;">
           <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px;">
             <img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" class="drv-brand-logo" style="width:40px;height:40px;" />
             <div>
-              <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a;">Share Partner ID &amp; App &bull; शेयर करें</h3>
-              <div style="font-size:12px;color:#92400e;font-weight:700;">Share on WhatsApp Status &amp; invite riders/drivers</div>
+              <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;">Share Partner ID &amp; App &bull; शेयर करें</h3>
+              <div style="font-size:12px;color:#475569;font-weight:700;">Share on WhatsApp Status &amp; invite riders/drivers</div>
             </div>
           </div>
-          <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.55;">अपना आधिकारिक <strong>Partner ID Card</strong>, राइड बुकिंग लिंक और नया ड्राइवर जॉइनिंग लिंक एक क्लिक में शेयर करें।</p>
+          <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.5;">अपना आधिकारिक <strong>Partner ID Card</strong>, बुकिंग लिंक और ड्राइवर जॉइनिंग लिंक एक क्लिक में शेयर करें।</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" id="drv-share-native" class="drv-btn drv-btn-volt" style="min-height:46px;"><i data-lucide="share-2" style="width:18px;height:18px;"></i><span>Share ID Card</span></button>
+            <button type="button" id="drv-share-native" class="drv-btn drv-btn-cobalt" style="min-height:48px;"><i data-lucide="share-2" style="width:18px;height:18px;"></i><span>Share ID Card</span></button>
             <a id="drv-share-wa" href="#" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="min-height:48px;"><svg style="width:24px;height:24px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#25D366"/><path fill="#ffffff" d="M16 5.5c-5.79 0-10.5 4.71-10.5 10.5 0 1.98.55 3.84 1.52 5.42L5.5 26.5l5.26-1.45A10.45 10.45 0 0 0 16 26.5c5.79 0 10.5-4.71 10.5-10.5S21.79 5.5 16 5.5zm5.87 14.87c-.25.71-1.47 1.35-2.04 1.44-.53.08-1.2.12-1.94-.12-.45-.14-1.02-.34-1.76-.66-3.09-1.33-5.11-4.46-5.26-4.66-.15-.21-1.26-1.67-1.26-3.19s.8-2.26 1.08-2.57c.28-.31.62-.38.82-.38.2 0 .41 0 .59.01.19.01.45-.07.7.54.26.62.88 2.13.95 2.28.08.15.13.33.03.54-.1.2-.16.33-.31.51-.15.18-.32.4-.46.53-.15.15-.31.32-.13.63.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.54.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.41-.26.7-.15.29.1 1.81.85 2.12 1.01.31.15.52.23.59.36.08.13.08.75-.17 1.46z"/></svg><span>WhatsApp</span></a>
           </div>
         </div>
         <div class="drv-card" id="drv-profile-support">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-            <div style="width:42px;height:42px;border-radius:12px;background:#fffbeb;color:#d97706;border:1px solid #fde68a;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="headphones" style="width:20px;height:20px;"></i></div>
+            <div style="width:42px;height:42px;border-radius:12px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="headphones" style="width:20px;height:20px;"></i></div>
             <div>
               <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a;">Dispatch Support &bull; सहायता केंद्र</h3>
               <div style="font-size:12px;color:#64748b;font-weight:600;">Ride allotments, fare locks, or password help</div>
@@ -1201,7 +1201,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=4.8"></script>
+  <script src="./driver.js?v=4.9"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

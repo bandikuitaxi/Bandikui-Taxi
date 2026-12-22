@@ -260,7 +260,7 @@
     if (cardName) cardName.textContent = v.driver || "Partner Driver";
     var cardVer = document.getElementById("drv-card-ver");
     if (cardVer) {
-      cardVer.innerHTML = isVer ? VERIFIED_TICK_SVG : '<span class="drv-ver-pill unver">Unverified Driver</span>';
+      cardVer.innerHTML = isVer ? VERIFIED_TICK_SVG : '<span class="drv-ver-pill unver">Unverified</span>';
     }
     var cardPh = document.getElementById("drv-card-phone");
     if (cardPh) cardPh.textContent = "+91 " + (state.phone || "-");
@@ -269,7 +269,7 @@
     var carSub = document.getElementById("drv-car-sub");
     if (carSub) carSub.textContent = (v.model || "Partner Cab") + (v.year ? (" (" + v.year + ")") : "") + " \u2022 " + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + (m.area ? (" \u2022 " + m.area) : "");
     var specCab = document.getElementById("drv-spec-cab");
-    if (specCab) specCab.textContent = (v.model || "Cab") + (v.year ? (" " + v.year) : "");
+    if (specCab) specCab.textContent = (v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "");
     var specRate = document.getElementById("drv-spec-rate");
     if (specRate) specRate.textContent = Number(v.rating || 5.0).toFixed(1) + " \u2605";
     var specTrips = document.getElementById("drv-spec-trips");
@@ -1347,14 +1347,14 @@
         "I saw Booking #" + b.id + " was allotted to another driver. I want to get the Verified Blue Badge (✓) to boost my booking allotment priority. Please share the details."
       );
       var upsellBox = isVer ? "" : (
-        '<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;">' +
-          '<div style="font-size:12px;font-weight:800;color:#92400e;line-height:1.45;margin-bottom:8px;">' +
-            'Not allotted to you? Get the Verified Blue Badge (&#10003;) next to your name to boost allotment priority.<br />' +
-            '<span style="font-weight:700;">\u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0906\u092A\u0915\u094B \u0905\u0932\u0949\u091F \u0928\u0939\u0940\u0902 \u0939\u0941\u0908 \u0939\u0948 &mdash; \u0905\u0917\u0932\u0940 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u0947\u0902 \u0905\u092A\u0928\u093E \u091A\u093E\u0902\u0938 \u092C\u0922\u093C\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0905\u092A\u0928\u0947 \u0928\u093E\u092E \u0915\u0947 \u0906\u0917\u0947 Verified Blue Badge (&#10003;) \u0932\u0917\u0935\u093E\u090F\u0901 \u0914\u0930 \u091F\u0940\u092E \u0938\u0947 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
+        '<div style="margin-top:9px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;">' +
+          '<div style="font-size:12.5px;font-weight:700;color:#334155;line-height:1.45;margin-bottom:8px;">' +
+            'Boost allotment priority with Verified Blue Badge (&#10003;)<br />' +
+            '<span style="color:#475569;font-weight:600;">\u0905\u0917\u0932\u0940 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u0947\u0902 \u092A\u094D\u0930\u093E\u0925\u092E\u093F\u0915\u0924\u093E \u0915\u0947 \u0932\u093F\u090F \u092C\u094D\u0932\u0942 \u092C\u0948\u091C (&#10003;) \u0932\u0917\u0935\u093E\u090F\u0901\u0964</span>' +
           '</div>' +
-          '<a href="https://wa.me/' + OWNER_WA + '?text=' + badgeWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:48px;font-size:13.5px;border-radius:12px;">' +
+          '<a href="https://wa.me/' + OWNER_WA + '?text=' + badgeWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:46px;font-size:13.5px;border-radius:11px;white-space:nowrap;">' +
             ICON_WA_SVG +
-            '<span>Get Verified Badge on WhatsApp &bull; \u092C\u0948\u091C \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F WhatsApp \u0915\u0930\u0947\u0902</span>' +
+            '<span>Get Verified Badge &bull; \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u090F\u0901</span>' +
           '</a>' +
         '</div>'
       );
@@ -1615,72 +1615,6 @@
     im.src = objU;
   }
 
-  async function saveDriverProfileUpdate(nextNameRaw, nextPhoneRaw, btnEl, origLabel) {
-    var currName = String((state.driver && state.driver.driver) || "").trim();
-    var nextName = String(nextNameRaw != null ? nextNameRaw : currName).trim().replace(/\s+/g, " ");
-    var nextPh = cleanPhone10(nextPhoneRaw != null ? nextPhoneRaw : state.phone);
-    var nameChanged = nextName !== currName;
-    var phoneChanged = nextPh !== state.phone;
-
-    if (nameChanged && nextName.length < 2) {
-      return toast("Please enter at least 2 characters for your name.", true);
-    }
-    if (!/^[6-9]\d{9}$/.test(nextPh)) {
-      return toast("Please enter a valid 10-digit mobile number.", true);
-    }
-    if (!nameChanged && !phoneChanged) {
-      return toast("No changes detected to save.", true);
-    }
-    var client = sb();
-    if (!client || typeof client.rpc !== "function") {
-      return toast("Server update unavailable \u2014 contact Dispatch Team.", true);
-    }
-    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Saving..."; }
-    try {
-      var res = await client.rpc("driver_update_profile", {
-        p_phone: state.phone,
-        p_new_phone: phoneChanged ? nextPh : null,
-        p_avatar: null,
-        p_sig: state.sig,
-        p_new_name: nameChanged ? nextName : null
-      });
-      if (res && res.error) throw new Error(res.error.message || "Update failed");
-      if (res && res.data === "duplicate_phone") {
-        toast("This mobile number is already registered with another driver.", true);
-        return false;
-      }
-      if (res && res.data === "invalid_name") {
-        toast("Please enter a valid name (min 2 characters).", true);
-        return false;
-      }
-      if (!res || res.data !== "ok") {
-        toast("Unable to update profile \u2014 please contact Dispatch Team.", true);
-        return false;
-      }
-      if (phoneChanged) {
-        try {
-          var oldAv = localStorage.getItem(avatarStorageKey(state.phone));
-          if (oldAv) localStorage.setItem(avatarStorageKey(nextPh), oldAv);
-          localStorage.setItem(STORAGE_AUTH, JSON.stringify({ phone: nextPh, sig: state.sig }));
-        } catch (e) {}
-        state.phone = nextPh;
-        if (state.driver) state.driver.phone = nextPh;
-      }
-      if (nameChanged && state.driver) state.driver.driver = nextName;
-      state.lastSigs.top = "";
-      await authenticateAndSync(state.phone, "", state.sig, true);
-      toast(phoneChanged && nameChanged
-        ? "Name & mobile updated \u2713"
-        : (nameChanged ? "Driver name updated \u2713" : ("Mobile number updated: +91 " + nextPh + " \u2713")));
-      return true;
-    } catch (err) {
-      toast("Error: " + (err.message || "failed"), true);
-      return false;
-    } finally {
-      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origLabel; }
-    }
-  }
-
   function renderProfile() {
     var el = document.getElementById("drv-profile-card");
     if (!el || !state.driver) return;
@@ -1699,96 +1633,45 @@
       "I am sending my KYC documents as requested."
     );
 
-    var isLangOnly = /^(hindi|english|rajasthani|marwari|hinglish|urdu)(\s*[,\/&]\s*(hindi|english|rajasthani|marwari|hinglish|urdu))*$/i.test(String(m.area || "").trim());
-
     el.innerHTML =
-      '<div class="drv-card">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-          '<div style="min-width:0;">' +
-            '<div style="font-size:13.5px;font-weight:800;color:#0f172a;">Profile Photo &amp; Badge</div>' +
-            '<div style="font-size:12px;font-weight:700;color:#64748b;margin-top:2px;">Update ID photo or request blue badge</div>' +
-          '</div>' +
-          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;padding:8px 12px;min-height:40px;font-size:13px;flex-shrink:0;">' +
-            '<input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />' +
-            '<i data-lucide="camera" style="width:16px;height:16px;"></i>' +
-            '<span>Change Photo</span>' +
-          '</label>' +
-        '</div>' +
-        (isVer
-          ? '<div style="margin-top:12px;padding:11px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#15803d;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px;">' +
-              VERIFIED_TICK_SVG +
-              '<span>Verified Driver Active &#10003; &mdash; Blue Verified Badge is visible to customers.</span>' +
-            '</div>'
-          : '<div class="drv-badge-upsell" style="background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">' +
-                '<strong style="font-size:13.5px;color:#92400e;">Get Verified Blue Badge (&#10003;)</strong>' +
-                '<span class="drv-badge drv-b-warn">Unverified</span>' +
-              '</div>' +
-              '<div style="font-size:12px;color:#78350f;font-weight:700;line-height:1.45;margin-bottom:9px;">' +
-                'Verified Blue Badge (&#10003;) drivers get top booking allotment priority.<br />' +
-                '<span style="font-weight:600;">\u0905\u092A\u0928\u0947 \u0928\u093E\u092E \u0915\u0947 \u0906\u0917\u0947 Verified Blue Badge (&#10003;) \u0932\u0917\u0935\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u091F\u0940\u092E \u0938\u0947 WhatsApp \u092A\u0930 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
-              '</div>' +
-              '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:48px;font-size:13.5px;border-radius:12px;">' +
-                ICON_WA_SVG +
-                '<span>Get Verified Badge on WhatsApp &bull; \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u090F\u0901</span>' +
-              '</a>' +
-            '</div>') +
-        '<div class="drv-route-box" style="margin-top:12px;">' +
-          '<div><b>Vehicle:</b> ' + esc(v.model || "-") + ' (' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
-          (m.dl_no ? '<div><b>DL No:</b> ' + esc(m.dl_no) + '</div>' : '') +
-          (m.area ? '<div><b>' + (isLangOnly ? 'Languages' : 'Base Stand / Exp') + ':</b> ' + esc(m.area) + '</div>' : '') +
-          '<div><b>Completed Trips:</b> ' + esc(v.trips || 0) + ' &bull; <b>Rating:</b> ' + esc(v.rating || 5.0) + ' &#9733;</div>' +
-        '</div>' +
-        (!isKycAction && cleanNote ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(cleanNote) + '</div>' : '') +
-        '<div style="margin-top:12px;padding:12px;border-radius:14px;background:' + (isKycAction ? '#fffbeb;border:1.5px solid #f59e0b;' : '#ecfdf5;border:1.5px solid #86efac;') + '">' +
+      '<div class="drv-card" style="padding:13px;">' +
+        '<div style="padding:12px;border-radius:14px;background:' + (isKycAction ? '#fef2f2;border:1.5px solid #fca5a5;' : '#f0fdf4;border:1.5px solid #86efac;') + '">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<span style="font-size:13.5px;font-weight:800;color:#0f172a;">KYC Status</span>' +
+            '<span style="font-size:14px;font-weight:800;color:#0f172a;">KYC Status</span>' +
             (isKycAction
               ? '<span class="drv-badge drv-b-err">Unverified &bull; Action Needed</span>'
               : '<span class="drv-badge drv-b-ok">KYC Verified &#10003;</span>') +
           '</div>' +
           (isKycAction
-            ? '<div style="margin-top:8px;font-size:13px;font-weight:700;color:#92400e;line-height:1.5;">' +
+            ? '<div style="margin-top:8px;font-size:13px;font-weight:700;color:#991b1b;line-height:1.45;">' +
                 esc(cleanNote || "Documents needed \u2014 please submit your KYC documents to Admin Team.") +
               '</div>' +
-              '<a href="https://wa.me/' + OWNER_WA + '?text=' + docWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:46px;margin-top:9px;font-size:13.5px;border-radius:11px;">' +
+              '<a href="https://wa.me/' + OWNER_WA + '?text=' + docWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:46px;margin-top:9px;font-size:13.5px;border-radius:11px;white-space:nowrap;">' +
                 ICON_WA_SVG +
-                '<span>Submit Documents on WhatsApp &bull; \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092D\u0947\u091C\u0947\u0902</span>' +
+                '<span>Submit Docs on WhatsApp &bull; \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092D\u0947\u091C\u0947\u0902</span>' +
               '</a>'
-            : '<div style="margin-top:6px;font-size:12.5px;font-weight:700;color:#166534;line-height:1.45;">&#10003; \u0906\u092A\u0915\u093E KYC \u0938\u0924\u094D\u092F\u093E\u092A\u093F\u0924 \u0939\u0948\u0964 \u0915\u094B\u0908 \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092C\u093E\u0915\u0940 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964</div>') +
+            : '<div style="margin-top:5px;font-size:12.5px;font-weight:700;color:#166534;line-height:1.4;">&#10003; \u0906\u092A\u0915\u093E KYC \u0938\u0924\u094D\u092F\u093E\u092A\u093F\u0924 \u0939\u0948\u0964 \u0915\u094B\u0908 \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092C\u093E\u0915\u0940 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964</div>') +
         '</div>' +
-        '<form id="drv-phone-edit-form" style="margin-top:12px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-          '<div style="margin-bottom:8px;">' +
-            '<div style="font-size:13px;font-weight:800;color:#0f172a;">Update Driver Name &amp; Mobile Number</div>' +
-            '<div style="font-size:11.5px;font-weight:700;color:#64748b;margin-top:2px;">\u0928\u093E\u092E \u0935 \u092E\u094B\u092C\u093E\u0907\u0932 \u0928\u0902\u092C\u0930 \u092C\u0926\u0932\u0947\u0902</div>' +
-          '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr;gap:8px;">' +
-            '<input id="drv-new-name" class="drv-input" type="text" maxlength="60" value="' + esc(v.driver || "") + '" placeholder="Driver full name" style="padding:10px 12px;font-size:14px;" required />' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<input id="drv-new-phone" class="drv-input" type="tel" inputmode="numeric" maxlength="13" value="' + esc(state.phone) + '" placeholder="New 10-digit number" style="flex:1;min-width:150px;padding:10px 12px;font-size:14px;" required />' +
-              '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#1d4ed8;color:#ffffff;border-color:#1e40af;">Save Profile</button>' +
-            '</div>' +
-          '</div>' +
-        '</form>' +
+        (isVer
+          ? '<div style="margin-top:10px;padding:11px 12px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;">' +
+              VERIFIED_TICK_SVG +
+              '<span>Verified Blue Badge Active &#10003;</span>' +
+            '</div>'
+          : '<div style="margin-top:10px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #2563eb;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+                '<strong style="font-size:13.5px;color:#0f172a;">Verified Blue Badge (&#10003;)</strong>' +
+                '<span class="drv-badge drv-b-info">Unverified</span>' +
+              '</div>' +
+              '<div style="font-size:12.5px;color:#475569;font-weight:600;margin-bottom:9px;">Boost booking priority &bull; \u092C\u094D\u0932\u0942 \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u0947\u0902</div>' +
+              '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:46px;font-size:13.5px;border-radius:11px;white-space:nowrap;">' +
+                ICON_WA_SVG +
+                '<span>Get Verified Badge &bull; \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u090F\u0901</span>' +
+              '</a>' +
+            '</div>') +
+        (!isKycAction && cleanNote ? '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12.5px;color:#334155;"><b>Dispatch Note:</b> ' + esc(cleanNote) + '</div>' : '') +
       '</div>';
 
     if (window.lucide) lucide.createIcons({ nodes: [el] });
-
-    var avInp = document.getElementById("drv-avatar-file");
-    if (avInp) {
-      avInp.addEventListener("change", function () { compressAndSaveAvatar(avInp); });
-    }
-
-    var phForm = document.getElementById("drv-phone-edit-form");
-    if (phForm) {
-      phForm.addEventListener("submit", async function (ev) {
-        ev.preventDefault();
-        var nEl = document.getElementById("drv-new-name");
-        var pEl = document.getElementById("drv-new-phone");
-        var btn = document.getElementById("drv-save-phone-btn");
-        await saveDriverProfileUpdate(nEl ? nEl.value : "", pEl ? pEl.value : "", btn, "Save Profile");
-      });
-    }
   }
 
   function renderTab(silentMode) {
@@ -2091,8 +1974,10 @@
       });
     }
 
-    var shareIdBtn = document.getElementById("drv-share-id-btn");
-    if (shareIdBtn) shareIdBtn.addEventListener("click", sharePartnerIdCard);
+    var avInp = document.getElementById("drv-avatar-file");
+    if (avInp) {
+      avInp.addEventListener("change", function () { compressAndSaveAvatar(avInp); });
+    }
     var shareNativeBtn = document.getElementById("drv-share-native");
     if (shareNativeBtn) shareNativeBtn.addEventListener("click", sharePartnerIdCard);
 
@@ -2496,6 +2381,9 @@
     }
 
     var deferredPrompt = null;
+    var isStandalonePwa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    var supInstallBtn = document.getElementById("drv-support-install");
+    if (supInstallBtn && isStandalonePwa) supInstallBtn.style.display = "none";
     var installBtns = ["drv-install-btn", "drv-gate-install", "drv-support-install"]
       .map(function (id) { return document.getElementById(id); })
       .filter(Boolean);
