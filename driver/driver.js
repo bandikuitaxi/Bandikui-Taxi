@@ -1782,9 +1782,22 @@
     else if (state.tab === "profile" && (!silentMode || !document.getElementById("drv-profile-card").hasChildNodes())) renderProfile();
   }
 
+  var syncInFlightPromise = null;
+
   async function authenticateAndSync(phone10, pinPlain, savedSig, silent) {
     var client = sb();
     if (!client || !phone10) return false;
+    if (!pinPlain && syncInFlightPromise) return syncInFlightPromise;
+    var work = runAuthenticateAndSync(client, phone10, pinPlain, savedSig, silent);
+    if (!pinPlain) syncInFlightPromise = work;
+    try {
+      return await work;
+    } finally {
+      if (!pinPlain && syncInFlightPromise === work) syncInFlightPromise = null;
+    }
+  }
+
+  async function runAuthenticateAndSync(client, phone10, pinPlain, savedSig, silent) {
     var refBtn = document.getElementById("drv-refresh-btn");
     if (refBtn) { refBtn.style.opacity = "0.6"; refBtn.classList.add("drv-spin"); }
     updateSyncPill(true);
@@ -1839,6 +1852,7 @@
         return false;
       }
       if (authData.status !== "ok" || !authData.driver) {
+        state.syncError = true;
         if (!silent) showGateMsg("Temporary connection issue. Please try again.");
         return false;
       }
@@ -1864,8 +1878,6 @@
       state.driver = match;
       state.meta = meta;
       state.isLoadingFeed = false;
-      state.lastSyncedAt = Date.now();
-      state.syncError = false;
       try {
         localStorage.setItem(STORAGE_AUTH, JSON.stringify({
           phone: phone10,
@@ -1884,6 +1896,27 @@
         } catch (e) { state.duty = "on"; }
       }
 
+      if (!feedRes || feedRes.error || !Array.isArray(feedRes.data)) {
+        state.syncError = true;
+        renderTopDriverHeader();
+        var waFallbackEl = document.getElementById("drv-owner-wa");
+        if (waFallbackEl) {
+          waFallbackEl.href = "https://wa.me/" + OWNER_WA + "?text=" + encodeURIComponent(
+            "Hello Bandikui Taxi Dispatch Team, this is " + (match.driver || "Driver") + " (+91 " + phone10 + ")."
+          );
+        }
+        document.getElementById("drv-gate").style.display = "none";
+        document.getElementById("drv-app").style.display = "block";
+        renderDutyCard();
+        renderStats();
+        renderTab(Boolean(silent));
+        if (!silent) toast("Network slow \u2014 showing last saved rides.", true, "Sync Delayed", 2600);
+        return false;
+      }
+
+      state.lastSyncedAt = Date.now();
+      state.syncError = false;
+
       var prevActiveMap = {};
       (state.rides || []).forEach(function (r) {
         if ((r.feed_kind || "assigned") === "assigned" && !isBackDatedBooking(r)) {
@@ -1892,7 +1925,7 @@
         }
       });
 
-      var rawFeed = (feedRes && !feedRes.error && Array.isArray(feedRes.data)) ? feedRes.data : [];
+      var rawFeed = feedRes.data;
       state.rides = rawFeed;
       state.broadcasts = rawFeed.filter(function (b) {
         return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted" || (b.feed_kind === "history" && b.is_allotted);
