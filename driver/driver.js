@@ -1135,27 +1135,37 @@
     var photoShared = Boolean(state.receiptPhotoShared[String(b.id)]);
     var s1Primary = !chatOpened;
     var s2Primary = chatOpened && !photoShared;
+    var b1Style = s1Primary
+      ? "background:#059669;color:#ffffff;border:1px solid #047857;box-shadow:0 3px 10px rgba(5,150,105,0.22);"
+      : "background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;";
+    var b2Style = s2Primary
+      ? "background:#059669;color:#ffffff;border:1px solid #047857;box-shadow:0 3px 10px rgba(5,150,105,0.22);"
+      : (photoShared
+          ? "background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;"
+          : "background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;");
     warmReceiptPng(b);
     return (
-      '<div class="drv-offer-box" style="background:#f0fdf4;border:2px solid #16a34a;">' +
-        '<div style="font-size:13.5px;font-weight:800;color:#166534;margin-bottom:8px;line-height:1.4;">' +
-          '&#10003; \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915! \u0938\u092B\u0930 \u0936\u0941\u0930\u0942 \u0915\u0930\u0928\u0947 \u0938\u0947 \u092A\u0939\u0932\u0947 \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u094B Send 1 \u0935 Send 2 \u092D\u0947\u091C\u0947\u0902:' +
-          '<span style="display:block;font-size:11px;font-weight:700;color:#15803d;margin-top:2px;">Send 1 = Text Details + Fare &bull; Send 2 = Fare Receipt Photo</span>' +
+      '<div class="drv-offer-box" style="background:#f8fafc;border:1px solid #cbd5e1;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">' +
+          '<span style="font-size:13.5px;font-weight:800;color:#0f172a;letter-spacing:-0.01em;">Send Details to Customer</span>' +
+          '<span style="font-size:11px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:3px 9px;border-radius:999px;white-space:nowrap;">&#10003; &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' Locked</span>' +
         '</div>' +
-        (directWaHref
-          ? '<a class="drv-btn ' + (s1Primary ? 'drv-btn-wa-primary' : '') + '" href="' + directWaHref + '" target="_blank" rel="noopener" data-share-receipt="' + esc(b.id) + '" style="width:100%;min-height:46px;border-radius:12px;margin-bottom:7px;text-decoration:none;font-size:13.5px;' + (s1Primary ? '' : 'background:#ffffff;color:#15803d;border:1.5px solid #22c55e;') + '">' +
-              (s1Primary ? ICON_WA_RING_SVG : ICON_WA_SVG) +
-              '<span>' + (chatOpened ? '&#10003; Send 1 Done &bull; Details &amp; Fare (Resend)' : 'Send 1 &bull; Details &amp; Fare (Chat)') + '</span>' +
-            '</a>'
-          : '') +
-        '<button type="button" class="drv-btn ' + (s2Primary ? 'drv-btn-wa-primary' : '') + '" data-share-receipt-file="' + esc(b.id) + '" style="width:100%;min-height:46px;border-radius:12px;margin-bottom:8px;font-size:13.5px;' + (s2Primary ? '' : (photoShared ? 'background:#ffffff;color:#15803d;border:1.5px solid #22c55e;' : 'background:#ffffff;color:#0f172a;border:1.5px solid #86efac;')) + '">' +
-          (s2Primary ? ICON_WA_RING_SVG : ICON_WA_SVG) +
-          '<span>' + (photoShared ? '&#10003; Send 2 Done &bull; Receipt Photo (Resend)' : 'Send 2 &bull; Fare Receipt Photo') + '</span>' +
-        '</button>' +
-        '<div class="drv-actions" style="border-top:1px dashed #bbf7d0;padding-top:9px;margin-top:2px;">' +
-          (custPhone ? '<a class="drv-btn-sm drv-btn-call-solid" style="min-height:44px;font-size:13px;" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' : '') +
-          (mapsUrl ? '<a class="drv-btn-sm drv-map-btn' + (custPhone ? '' : ' full') + '" style="min-height:44px;font-size:13px;background:#ffffff;" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:18px;height:18px;color:#d97706;"></i><span>Google Maps</span></a>' : '') +
-          (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="min-height:44px;font-size:13.5px;background:#ffffff;color:#15803d;border:1.5px solid #86efac;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
+        '<div style="display:grid;grid-template-columns:' + (directWaHref ? '1fr 1fr' : '1fr') + ';gap:8px;margin-bottom:9px;">' +
+          (directWaHref
+            ? '<a class="drv-btn" href="' + directWaHref + '" target="_blank" rel="noopener" data-share-receipt="' + esc(b.id) + '" style="min-height:46px;padding:0 8px;border-radius:11px;font-size:12.5px;gap:6px;text-decoration:none;white-space:nowrap;' + b1Style + '">' +
+                (s1Primary ? ICON_WA_RING_SVG : ICON_WA_SVG) +
+                '<span>' + (chatOpened ? '&#10003; Booking Sent' : 'Booking Details') + '</span>' +
+              '</a>'
+            : '') +
+          '<button type="button" class="drv-btn" data-share-receipt-file="' + esc(b.id) + '" style="min-height:46px;padding:0 8px;border-radius:11px;font-size:12.5px;gap:6px;white-space:nowrap;' + b2Style + '">' +
+            (s2Primary ? ICON_WA_RING_SVG : ICON_WA_SVG) +
+            '<span>' + (photoShared ? '&#10003; Receipt Sent' : 'Official Receipt') + '</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="drv-actions" style="border-top:1px solid #e2e8f0;padding-top:9px;margin-top:0;">' +
+          (custPhone ? '<a class="drv-btn-sm" style="min-height:42px;font-size:13px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' : '') +
+          (mapsUrl ? '<a class="drv-btn-sm' + (custPhone ? '' : ' full') + '" style="min-height:42px;font-size:13px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:18px;height:18px;color:#d97706;"></i><span>Google Maps</span></a>' : '') +
+          (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="min-height:44px;font-size:13.5px;background:#0f172a;color:#ffffff;border:1px solid #0f172a;border-radius:11px;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
         '</div>' +
       '</div>'
     );
@@ -2264,7 +2274,7 @@
         renderStats();
         renderBroadcastBar(false);
         renderRides(false);
-        return toast("Fare \u20B9" + fVal + " locked! Ride shuru karne se pehle Send 1 aur Send 2 bhejein \u2713", false, "Fare Locked", 5200);
+        return toast("Fare \u20B9" + fVal + " locked! Customer ko Booking Details aur Official Receipt bhejein \u2713", false, "Fare Locked", 5200);
       }
 
       var rejId = t.getAttribute("data-ride-reject");
