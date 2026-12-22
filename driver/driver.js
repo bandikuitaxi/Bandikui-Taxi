@@ -3,6 +3,7 @@
 
   var STORAGE_AUTH = "bt_drv_auth_v2";
   var STORAGE_CONTACTED = "bt_drv_contacted_v1";
+  var STORAGE_SOUND = "bt_drv_sound_v1";
   var OWNER_WA = "918094006019";
 
   var VERIFIED_TICK_SVG = '<svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
@@ -17,12 +18,20 @@
     rFilter: "active",
     duty: "on",
     contacted: {},
-    broadcasts: []
+    broadcasts: [],
+    soundOn: true,
+    isLoadingFeed: false,
+    hasSyncedOnce: false,
+    seenWaitIds: {},
+    seenAssignedIds: {},
+    lastSyncedAt: null,
+    lastSigs: { top: "", stats: "", bcast: "", rides: "" }
   };
 
   try {
     var savedC = JSON.parse(localStorage.getItem(STORAGE_CONTACTED) || "{}");
     if (savedC && typeof savedC === "object") state.contacted = savedC;
+    state.soundOn = localStorage.getItem(STORAGE_SOUND) !== "0";
   } catch (e) {}
 
   function sb() {
@@ -105,18 +114,90 @@
     try { return localStorage.getItem(avatarStorageKey(state.phone)) || ""; } catch (e) { return ""; }
   }
 
+  function getInitials(name) {
+    return String(name || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+  }
+
+  function playAlertChime(kind) {
+    if (!state.soundOn) return;
+    try {
+      if (navigator && typeof navigator.vibrate === "function") {
+        navigator.vibrate(kind === "assigned" ? [140, 60, 140] : [90, 50, 90]);
+      }
+    } catch (e) {}
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var notes = kind === "assigned" ? [587.33, 880] : [523.25, 659.25];
+      notes.forEach(function (freq, idx) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var t0 = ctx.currentTime + idx * 0.13;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.24);
+      });
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 700);
+    } catch (e) {}
+  }
+
+  function updateSyncPill(isSyncing) {
+    var pill = document.getElementById("drv-sync-pill");
+    if (!pill) return;
+    if (isSyncing) {
+      pill.textContent = "Syncing...";
+      return;
+    }
+    if (state.lastSyncedAt) {
+      try {
+        var t = new Date(state.lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        pill.textContent = "Live \u2022 Synced " + t;
+        return;
+      } catch (e) {}
+    }
+    pill.textContent = state.duty === "off" ? "Paused" : "Live \u2022 Ready";
+  }
+
+  function renderSoundButton() {
+    var btn = document.getElementById("drv-sound-btn");
+    if (!btn) return;
+    btn.classList.toggle("is-muted", !state.soundOn);
+    btn.setAttribute("title", state.soundOn ? "Alert Sound ON (tap to mute)" : "Alert Sound Muted (tap to enable)");
+    btn.innerHTML = '<i data-lucide="' + (state.soundOn ? "volume-2" : "volume-x") + '" style="width:15px;height:15px;"></i>';
+    if (window.lucide) lucide.createIcons({ nodes: [btn] });
+  }
+
   function renderTopDriverHeader() {
     var v = state.driver;
     if (!v) return;
     var av = getActiveAvatar();
-    var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+    var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+    var sig = [
+      v.id || "", v.driver || "", v.model || "", state.phone || "",
+      isVer ? "1" : "0", av ? (av.length + ":" + av.slice(-16)) : "", state.soundOn ? "1" : "0"
+    ].join("|");
+    if (state.lastSigs.top === sig) return;
+    state.lastSigs.top = sig;
+
+    var initials = getInitials(v.driver);
     var topAv = document.getElementById("drv-top-avatar");
     if (topAv) topAv.innerHTML = av ? ('<img src="' + esc(av) + '" alt="Driver" />') : esc(initials);
     var headEl = document.getElementById("drv-head-name");
     if (headEl) headEl.textContent = v.driver || "BT Driver";
-    var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+    var subEl = document.getElementById("drv-head-sub");
+    if (subEl) subEl.textContent = (v.model || "Partner Cab") + " \u2022 +91 " + (state.phone || "");
     var verEl = document.getElementById("drv-head-ver");
     if (verEl) verEl.style.display = isVer ? "inline-flex" : "none";
+    var dotEl = document.getElementById("drv-acct-dot");
+    if (dotEl) dotEl.style.background = state.duty === "off" ? "#94a3b8" : "#16a34a";
+    renderSoundButton();
   }
 
   function dutyStorageKey(phone10) {
@@ -143,8 +224,11 @@
     if (txt) txt.textContent = isOn ? "ON DUTY" : "OFF DUTY";
     if (title) title.textContent = isOn ? "On Duty & Ready" : "Off Duty";
     if (sub) sub.textContent = isOn
-      ? "You are On Duty — live booking updates & allotted rides appear below. / आप ड्यूटी पर हैं।"
-      : "You are Off Duty — waiting booking alerts are paused. / आप ऑफ ड्यूटी हैं।";
+      ? "Live dispatch alerts active \u2022 \u0906\u092A \u0921\u094D\u092F\u0942\u091F\u0940 \u092A\u0930 \u0939\u0948\u0902"
+      : "Waiting alerts paused \u2022 \u0906\u092A \u0911\u092B \u0921\u094D\u092F\u0942\u091F\u0940 \u0939\u0948\u0902";
+    var dotEl = document.getElementById("drv-acct-dot");
+    if (dotEl) dotEl.style.background = isOn ? "#16a34a" : "#94a3b8";
+    updateSyncPill(false);
     renderBroadcastBar();
   }
 
@@ -189,22 +273,71 @@
     return "As scheduled";
   }
 
+  function buildDirectionsUrl(b) {
+    var p = String((b && b.pickup) || "").trim();
+    var d = String((b && b.destination) || "").trim();
+    if (!p && !d) return "";
+    if (!p) return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d);
+    if (!d) return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p);
+    return "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(p) + "&destination=" + encodeURIComponent(d);
+  }
+
+  function renderTimelineRoute(pickup, destination, timeStr) {
+    return (
+      '<div class="drv-tl-route">' +
+        '<div class="drv-tl-row">' +
+          '<span class="drv-tl-dot pick"></span>' +
+          '<div style="min-width:0;flex:1;"><span class="drv-tl-lbl">Pickup</span><strong>' + esc(pickup || "-") + '</strong></div>' +
+        '</div>' +
+        '<div class="drv-tl-row">' +
+          '<span class="drv-tl-dot drop"></span>' +
+          '<div style="min-width:0;flex:1;"><span class="drv-tl-lbl">Drop</span><strong>' + esc(destination || "-") + '</strong></div>' +
+        '</div>' +
+        (timeStr ? '<div style="font-size:12px;color:#475569;padding-top:4px;border-top:1px dashed #cbd5e1;"><b>When:</b> <strong style="color:#0f172a;">' + esc(timeStr) + '</strong></div>' : '') +
+      '</div>'
+    );
+  }
+
   function renderBroadcastBar() {
     var bar = document.getElementById("drv-broadcast-bar");
     if (!bar) return;
-    var items = (state.broadcasts || []).filter(function (b) {
-      if (b.feed_kind === "broadcast_waiting") return state.duty !== "off";
-      if (b.feed_kind === "broadcast_allotted") return isTodayIso(b.created_at);
-      return false;
+    var waitItems = (state.broadcasts || []).filter(function (b) {
+      return b.feed_kind === "broadcast_waiting" && state.duty !== "off";
     }).slice(0, 6);
-    if (!items.length) {
+    var allottedAll = (state.broadcasts || []).filter(function (b) {
+      return b.feed_kind === "broadcast_allotted" && isTodayIso(b.created_at);
+    });
+    var allottedSlim = allottedAll.slice(0, 2);
+
+    var sig = [
+      state.duty,
+      waitItems.map(function (b) {
+        return [b.id, b.my_requested ? 1 : 0, b.request_count || 0, b.estimated_fare || 0, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || ""].join("~");
+      }).join(";"),
+      allottedSlim.map(function (b) { return [b.id, b.pickup || "", b.destination || ""].join("~"); }).join(";"),
+      allottedAll.length
+    ].join("||");
+    if (state.lastSigs.bcast === sig) return;
+    state.lastSigs.bcast = sig;
+
+    if (!waitItems.length && !allottedSlim.length) {
       bar.style.display = "none";
       bar.innerHTML = "";
       return;
     }
-    bar.style.display = "flex";
-    bar.innerHTML = items.map(function (b) {
-      var isWait = b.feed_kind === "broadcast_waiting";
+
+    var headHtml =
+      '<div class="drv-bcast-head">' +
+        '<div class="drv-bcast-head-title">' +
+          '<span class="drv-live-dot" style="' + (waitItems.length ? "" : "background:#64748b;box-shadow:none;") + '"></span>' +
+          '<span>Live Dispatch Offers &bull; \u0932\u093E\u0907\u0935 \u092C\u0941\u0915\u093F\u0902\u0917</span>' +
+        '</div>' +
+        (waitItems.length
+          ? '<span class="drv-badge drv-b-warn">' + waitItems.length + ' Waiting</span>'
+          : '<span class="drv-badge drv-b-info">Today Updates</span>') +
+      '</div>';
+
+    var waitHtml = waitItems.map(function (b) {
       var rider = String(b.customer_name || "Customer").trim();
       var pax = Number(b.passengers || 1);
       var whenTxt = formatWhenLabel(b);
@@ -212,51 +345,53 @@
       var fareNum = Number(b.estimated_fare || 0);
       var reqCnt = Number(b.request_count || 0);
       var isReqd = Boolean(b.my_requested);
-
-      var actionHtml = "";
-      if (isWait) {
-        actionHtml = isReqd
-          ? '<div class="drv-req-sent">' +
-              '<span>&#10003; Request Sent &mdash; Waiting for Allotment / अनुरोध भेजा गया</span>' +
-              (reqCnt > 1 ? '<span style="font-size:11px;background:#dcfce7;padding:2px 8px;border-radius:9999px;">' + reqCnt + ' Drivers Ready</span>' : '') +
-            '</div>'
-          : '<button type="button" class="drv-req-btn" data-req-booking="' + esc(b.id) + '">' +
-              '<span>I Want This Booking &bull; मुझे यह बुकिंग चाहिए</span>' +
-            '</button>';
-      } else {
-        actionHtml =
-          '<div style="padding:9px 11px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:700;line-height:1.45;">' +
-            'Allotted to another driver (not allotted to you). / यह बुकिंग किसी अन्य ड्राइवर को आवंटित की गई है।' +
-          '</div>';
-      }
+      var actionHtml = isReqd
+        ? '<div class="drv-req-sent">' +
+            '<span>&#10003; Request Sent &mdash; Waiting for Allotment / \u0905\u0928\u0941\u0930\u094B\u0927 \u092D\u0947\u091C\u093E \u0917\u092F\u093E</span>' +
+            (reqCnt > 1 ? '<span style="font-size:11px;background:#dcfce7;padding:2px 8px;border-radius:9999px;">' + reqCnt + ' Drivers Ready</span>' : '') +
+          '</div>'
+        : '<button type="button" class="drv-req-btn" data-req-booking="' + esc(b.id) + '">' +
+            '<span>I Want This Booking &bull; \u092E\u0941\u091D\u0947 \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u091A\u093E\u0939\u093F\u090F</span>' +
+          '</button>';
 
       return (
-        '<div class="drv-bcast-chip ' + (isWait ? 'wait' : 'other') + '">' +
+        '<div class="drv-bcast-chip wait">' +
           '<div class="drv-bcast-top">' +
-            '<span class="drv-bcast-id">Booking #' + esc(b.id) + '</span>' +
-            '<span class="drv-badge ' + (isWait ? 'drv-b-warn' : 'drv-b-info') + '">' +
-              (isWait ? 'WAITING ALLOTMENT' : 'ALLOTTED TO OTHER') +
-            '</span>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span class="drv-bcast-id">Booking #' + esc(b.id) + '</span>' +
+              '<span class="drv-badge drv-b-warn">WAITING ALLOTMENT</span>' +
+            '</div>' +
+            (fareNum > 0 ? '<span class="drv-fare-pill">Est. &#8377;' + esc(fareNum.toLocaleString("en-IN")) + '</span>' : '') +
           '</div>' +
           '<div class="drv-bcast-pills">' +
             '<span class="drv-pill-info drv-pill-rider">Booked by: <strong>' + esc(rider) + '</strong></span>' +
             '<span class="drv-pill-info drv-pill-pax">' + esc(pax) + ' ' + (pax === 1 ? 'Passenger' : 'Passengers') + '</span>' +
             '<span class="drv-pill-info ' + tripInfo.cls + '">' + esc(tripInfo.pill) + '</span>' +
-            (fareNum > 0 ? '<span class="drv-pill-info drv-pill-fare">Est. &#8377;' + esc(fareNum.toLocaleString("en-IN")) + '</span>' : '') +
+            '<span class="drv-pill-info drv-pill-oneway">' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
           '</div>' +
-          '<div class="drv-bcast-routebox">' +
-            '<div class="drv-bcast-pt"><span class="drv-pt-dot" style="background:#16a34a;"></span><div><span style="font-size:11px;color:#64748b;font-weight:700;display:block;">PICKUP</span><strong>' + esc(b.pickup || "-") + '</strong></div></div>' +
-            '<div class="drv-bcast-pt"><span class="drv-pt-dot" style="background:#2563eb;"></span><div><span style="font-size:11px;color:#64748b;font-weight:700;display:block;">DROP</span><strong>' + esc(b.destination || "-") + '</strong></div></div>' +
-          '</div>' +
-          '<div class="drv-bcast-when">' +
-            '<span>When: <strong style="color:#0f172a;">' + esc(whenTxt) + '</strong></span>' +
-            '<span>' + esc(tripInfo.pill) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
-          '</div>' +
+          renderTimelineRoute(b.pickup, b.destination, whenTxt) +
           actionHtml +
-          (isWait ? '<div class="drv-bcast-foot">Customer contact stays hidden until Admin allots this booking.</div>' : '') +
+          '<div class="drv-bcast-foot">Customer contact stays hidden until Admin allots this booking.</div>' +
         '</div>'
       );
     }).join("");
+
+    var tickerHtml = allottedSlim.map(function (b) {
+      return (
+        '<div class="drv-bcast-ticker">' +
+          '<span class="drv-bcast-id" style="font-size:11px;padding:2px 7px;">#' + esc(b.id) + '</span>' +
+          '<div class="drv-bcast-ticker-route">' + esc(b.pickup || "-") + ' &rarr; ' + esc(b.destination || "-") + '</div>' +
+          '<button type="button" class="drv-badge drv-b-info" style="border:1px solid #93c5fd;cursor:pointer;" data-r-filter="history">ALLOTTED TO OTHER</button>' +
+        '</div>'
+      );
+    }).join("");
+
+    var moreTicker = allottedAll.length > 2
+      ? '<div style="text-align:right;font-size:11.5px;font-weight:700;"><button type="button" data-r-filter="history" style="border:0;background:none;color:#2563eb;font-weight:800;cursor:pointer;padding:2px 4px;">View all in Missed (' + allottedAll.length + ') &rarr;</button></div>'
+      : '';
+
+    bar.style.display = "flex";
+    bar.innerHTML = headHtml + waitHtml + tickerHtml + moreTicker;
   }
 
   function renderStats() {
@@ -273,6 +408,10 @@
         if (!isNaN(f)) earn += f;
       }
     });
+    var sig = [active, done, total, earn, state.rFilter, state.tab].join("|");
+    if (state.lastSigs.stats === sig) return;
+    state.lastSigs.stats = sig;
+
     var set = function (id, val) {
       var el = document.getElementById(id);
       if (el) el.textContent = String(val);
@@ -282,6 +421,11 @@
     set("ds-total", total);
     set("ds-earn", "\u20B9" + earn.toLocaleString("en-IN"));
 
+    document.querySelectorAll("[data-stat-filter]").forEach(function (btn) {
+      var f = btn.getAttribute("data-stat-filter");
+      btn.classList.toggle("is-selected", state.tab === "rides" && f === state.rFilter);
+    });
+
     var badge = document.getElementById("drv-tab-badge");
     if (badge) {
       badge.textContent = active > 99 ? "99+" : String(active);
@@ -289,13 +433,31 @@
     }
   }
 
-  function renderRides() {
+  function renderRides(silentMode) {
     var list = document.getElementById("drv-rides-list");
     if (!list) return;
     renderBroadcastBar();
     document.querySelectorAll("#drv-ride-chips [data-r-filter]").forEach(function (c) {
       c.classList.toggle("active", c.getAttribute("data-r-filter") === state.rFilter);
     });
+
+    if (state.isLoadingFeed && !state.rides.length) {
+      var skelSig = "SKEL|" + state.rFilter;
+      if (state.lastSigs.rides === skelSig) return;
+      state.lastSigs.rides = skelSig;
+      list.innerHTML = [1, 2].map(function () {
+        return (
+          '<div class="drv-skel-card">' +
+            '<div class="drv-skel-bar" style="width:48%;margin-bottom:10px;"></div>' +
+            '<div class="drv-skel-bar" style="width:82%;height:10px;margin-bottom:12px;"></div>' +
+            '<div class="drv-skel-bar" style="width:100%;height:52px;margin-bottom:10px;"></div>' +
+            '<div class="drv-skel-bar" style="width:65%;height:10px;"></div>' +
+          '</div>'
+        );
+      }).join("");
+      return;
+    }
+
     var filtered = state.rides.filter(function (b) {
       var fk = b.feed_kind || "assigned";
       var st = String(b.status || "pending").toLowerCase();
@@ -304,11 +466,33 @@
       if (state.rFilter === "history") return fk === "history" || fk === "broadcast_allotted";
       return fk === "assigned" || fk === "history" || fk === "broadcast_allotted";
     });
+
+    var ridesSig = [
+      state.rFilter,
+      filtered.map(function (b) {
+        return [
+          b.id, b.feed_kind || "assigned", b.driver_action || "", b.is_allotted ? 1 : 0,
+          b.status || "", b.final_fare || "", b.estimated_fare || "",
+          b.customer_name || "", b.customer_phone || "", b.pickup || "", b.destination || "",
+          b.travel_datetime || "", b.passengers || "", b.ac_preference ? 1 : 0, b.trip_type || "",
+          state.contacted[String(b.id)] ? 1 : 0
+        ].join("~");
+      }).join(";")
+    ].join("||");
+
+    if (state.lastSigs.rides === ridesSig) return;
+
+    var activeEl = document.activeElement;
+    if (silentMode && activeEl && activeEl.closest && activeEl.closest("#drv-rides-list") && activeEl.matches && activeEl.matches("[data-offer-fare]")) {
+      return;
+    }
+    state.lastSigs.rides = ridesSig;
+
     if (!filtered.length) {
       list.innerHTML = '<div class="drv-empty">' +
         (state.rFilter === "active"
-          ? "No active ride is allotted to you right now. New allotments will appear here. / अभी कोई सक्रिय राइड आवंटित नहीं है।"
-          : "No bookings found in this category. / इस श्रेणी में कोई बुकिंग नहीं है।") +
+          ? "No active ride is allotted to you right now. New allotments will appear here. / \u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0915\u094D\u0930\u093F\u092F \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964"
+          : "No bookings found in this category. / \u0907\u0938 \u0936\u094D\u0930\u0947\u0923\u0940 \u092E\u0947\u0902 \u0915\u094B\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964") +
       '</div>';
       return;
     }
@@ -317,16 +501,17 @@
       var st = String(b.status || "pending").toLowerCase();
       var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       var fare = b.final_fare || b.estimated_fare || "";
+      var fareLabel = fare ? ((b.final_fare ? "Locked " : "Est. ") + "\u20B9" + Number(fare).toLocaleString("en-IN")) : "";
 
       if (fk === "history" || fk === "broadcast_allotted") {
         var isRej = b.driver_action === "rejected";
         var hCls = isRej ? "drv-b-err" : "drv-b-info";
-        var hBadge = isRej ? "REJECTED BY YOU" : "ALLOTTED TO ANOTHER DRIVER";
+        var hBadge = isRej ? "REJECTED BY YOU" : "ALLOTTED TO OTHER";
         var hNote = isRej
           ? (b.is_allotted
-              ? "You rejected this booking — later allotted to another driver. / आपने यह बुकिंग अस्वीकार की थी — बाद में अन्य ड्राइवर को आवंटित हुई।"
-              : "You rejected this booking — returned to Dispatch. / आपने यह बुकिंग अस्वीकार कर दी थी।")
-          : "This booking was not allotted to you — allotted to another driver. / यह बुकिंग आपको नहीं मिली — किसी अन्य ड्राइवर को आवंटित की गई है।";
+              ? "You rejected this booking \u2014 later allotted to another driver. / \u0906\u092A\u0928\u0947 \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0905\u0938\u094D\u0935\u0940\u0915\u093E\u0930 \u0915\u0940 \u0925\u0940 \u2014 \u092C\u093E\u0926 \u092E\u0947\u0902 \u0905\u0928\u094D\u092F \u0921\u094D\u0930\u093E\u0907\u0935\u0930 \u0915\u094B \u0906\u0935\u0902\u091F\u093F\u0924 \u0939\u0941\u0908\u0964"
+              : "You rejected this booking \u2014 returned to Dispatch. / \u0906\u092A\u0928\u0947 \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0905\u0938\u094D\u0935\u0940\u0915\u093E\u0930 \u0915\u0930 \u0926\u0940 \u0925\u0940\u0964")
+          : "This booking was allotted to another driver. / \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u093F\u0938\u0940 \u0905\u0928\u094D\u092F \u0921\u094D\u0930\u093E\u0907\u0935\u0930 \u0915\u094B \u0906\u0935\u0902\u091F\u093F\u0924 \u0915\u0940 \u0917\u0908 \u0939\u0948\u0964";
         return (
           '<div class="drv-card">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
@@ -334,16 +519,14 @@
                 '<strong style="font-size:15px;color:#0f172a;">' + esc(b.customer_name || "Customer") + '</strong>' +
                 '<div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">Booking #' + esc(b.id) + (dt ? ' &bull; ' + esc(dt) : '') + ' &bull; ' + esc(b.passengers || 1) + ' Pax</div>' +
               '</div>' +
-              '<span class="drv-badge ' + hCls + '">' + esc(hBadge) + '</span>' +
+              '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+                '<span class="drv-badge ' + hCls + '">' + esc(hBadge) + '</span>' +
+                (fareLabel ? '<span class="drv-fare-pill" style="font-size:12px;padding:3px 8px;">' + esc(fareLabel) + '</span>' : '') +
+              '</div>' +
             '</div>' +
-            '<div class="drv-route-box">' +
-              '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
-              '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
-              '<div><b>When:</b> ' + esc(formatWhenLabel(b)) + '</div>' +
-            '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;margin-bottom:8px;">' +
-              '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).label) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
-              (fare ? '<span><b>Est. Fare:</b> <strong style="color:#0f172a;">&#8377;' + esc(fare) + '</strong></span>' : '') +
+            renderTimelineRoute(b.pickup, b.destination, formatWhenLabel(b)) +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#475569;margin-bottom:8px;">' +
+              '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).pill) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
             '</div>' +
             '<div style="padding:8px 11px;border-radius:10px;background:' + (isRej ? '#fef2f2;color:#991b1b;border:1px solid #fecaca;' : '#eff6ff;color:#1e3a8a;border:1px solid #bfdbfe;') + 'font-size:12px;font-weight:700;line-height:1.45;">' +
               esc(hNote) +
@@ -354,8 +537,9 @@
 
       var needsReview = st === "pending" || (st === "confirmed" && !(Number(b.final_fare) > 0));
       var bCls = st === "completed" ? "drv-b-ok" : (needsReview ? "drv-b-warn" : (st === "confirmed" ? "drv-b-info" : "drv-b-err"));
-      var badgeTxt = needsReview ? "ALLOTTED TO YOU • REVIEW" : (st === "confirmed" ? "APPROVED • LOCKED ✓" : st.toUpperCase());
+      var badgeTxt = needsReview ? "ALLOTTED \u2022 REVIEW" : (st === "confirmed" ? "APPROVED \u2022 LOCKED \u2713" : st.toUpperCase());
       var custPhone = cleanPhone10(b.customer_phone);
+      var mapsUrl = buildDirectionsUrl(b);
       var waMsg = encodeURIComponent(
         "Hello " + (b.customer_name || "Guest") + ", I am " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
         " (" + ((state.driver && state.driver.model) || "Cab") + ") calling regarding your Booking #" + b.id + " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") fare and timing."
@@ -366,10 +550,15 @@
       if (needsReview) {
         bodyActions =
           '<div class="drv-offer-box">' +
-            '<div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:8px;">' +
+            '<div class="drv-stepper">' +
+              '<span class="drv-step-pill ' + (isContacted ? 'done' : '') + '">' + (isContacted ? '&#10003; 1. Contacted' : '1. Contact Rider') + '</span>' +
+              '<span class="drv-step-line ' + (isContacted ? 'done' : '') + '"></span>' +
+              '<span class="drv-step-pill ' + (isContacted ? '' : 'muted') + '">2. Lock Fare &amp; Approve</span>' +
+            '</div>' +
+            '<div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;">' +
               (isContacted
-                ? '&#10003; Customer contacted — lock the final fare and Approve or Reject:'
-                : 'Step 1: Call or WhatsApp the customer to finalize the route &amp; fare: / पहले ग्राहक से किराया व समय तय करें:') +
+                ? 'Rider contacted &mdash; enter agreed amount and approve or reject:'
+                : 'Call or WhatsApp the customer to finalize fare &amp; time / \u092A\u0939\u0932\u0947 \u0917\u094D\u0930\u093E\u0939\u0915 \u0938\u0947 \u0915\u093F\u0930\u093E\u092F\u093E \u0935 \u0938\u092E\u092F \u0924\u092F \u0915\u0930\u0947\u0902:') +
             '</div>' +
             '<div class="drv-contact-grid">' +
               (custPhone ? '<a class="drv-btn-sm" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;" data-ride-contact="' + esc(b.id) + '" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:14px;height:14px;"></i><span>Call Customer</span></a>' : '') +
@@ -377,7 +566,7 @@
             '</div>' +
             '<div class="drv-fare-row">' +
               '<span>Final Fare &#8377;</span>' +
-              '<input type="number" min="50" data-offer-fare="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Agreed amount"' + (isContacted ? '' : ' disabled') + ' />' +
+              '<input type="number" inputmode="numeric" min="50" data-offer-fare="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Agreed amount"' + (isContacted ? '' : ' disabled') + ' />' +
             '</div>' +
             '<div class="drv-decision-grid">' +
               '<button type="button" class="drv-btn-sm" style="background:#16a34a;color:#fff;border-color:#15803d;" data-ride-accept="' + esc(b.id) + '"' + (isContacted ? '' : ' disabled') + '>Lock Fare &amp; Approve &#10003;</button>' +
@@ -389,6 +578,7 @@
           '<div class="drv-actions">' +
             (custPhone ? '<a class="drv-btn-sm" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:13px;height:13px;"></i><span>Call</span></a>' : '') +
             (custPhone ? '<a class="drv-btn-sm" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" href="https://wa.me/91' + esc(custPhone) + '?text=' + waMsg + '" target="_blank" rel="noopener"><i data-lucide="message-circle" style="width:13px;height:13px;"></i><span>WhatsApp</span></a>' : '') +
+            (st !== "completed" && mapsUrl ? '<a class="drv-btn-sm drv-map-btn full" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:13px;height:13px;color:#2563eb;"></i><span>Open Google Maps Directions</span></a>' : '') +
             (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#2563eb;color:#fff;border-color:#1d4ed8;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
           '</div>';
       }
@@ -396,27 +586,166 @@
       return (
         '<div class="drv-card' + (needsReview ? ' drv-card-offer' : '') + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-            '<div>' +
+            '<div style="min-width:0;">' +
               '<strong style="font-size:15.5px;color:#0f172a;">' + esc(b.customer_name || "Customer") + '</strong>' +
               '<div style="font-size:12px;color:#64748b;font-weight:600;margin-top:2px;">#' + esc(b.id) + (dt ? ' &bull; ' + esc(dt) : '') + (custPhone ? ' &bull; +91 ' + esc(custPhone) : '') + '</div>' +
             '</div>' +
-            '<span class="drv-badge ' + bCls + '">' + esc(badgeTxt) + '</span>' +
+            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">' +
+              '<span class="drv-badge ' + bCls + '">' + esc(badgeTxt) + '</span>' +
+              (fareLabel ? '<span class="drv-fare-pill" style="font-size:12px;padding:3px 9px;">' + esc(fareLabel) + '</span>' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="drv-route-box">' +
-            '<div><b>Pickup:</b> ' + esc(b.pickup || "-") + '</div>' +
-            '<div><b>Drop:</b> ' + esc(b.destination || "-") + '</div>' +
-            (b.travel_datetime ? '<div><b>Time:</b> ' + esc(b.travel_datetime) + '</div>' : '') +
-          '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:#475569;">' +
-            '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).label) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
-            (fare ? '<span><b>' + (b.final_fare ? "Locked Fare:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">&#8377;' + esc(fare) + '</strong></span>' : '') +
+          renderTimelineRoute(b.pickup, b.destination, b.travel_datetime || "") +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#475569;align-items:center;">' +
+            '<span><b>Trip:</b> ' + esc(getTripModeInfo(b).pill) + ' &bull; ' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
             (b.passengers ? '<span><b>Pax:</b> ' + esc(b.passengers) + '</span>' : '') +
+            (needsReview && mapsUrl ? '<a href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer" style="margin-left:auto;font-size:11.5px;font-weight:800;color:#2563eb;text-decoration:none;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="map-pin" style="width:12px;height:12px;"></i><span>Maps</span></a>' : '') +
           '</div>' +
           bodyActions +
         '</div>'
       );
     }).join("");
-    if (window.lucide) lucide.createIcons();
+    if (window.lucide) lucide.createIcons({ nodes: [list] });
+  }
+
+  async function compressAndSaveAvatar(fileInp) {
+    var f = fileInp && fileInp.files && fileInp.files[0];
+    if (!f) return;
+    var objU = URL.createObjectURL(f);
+    var im = new Image();
+    im.onload = async function () {
+      try {
+        var s = 120;
+        var cv = document.createElement("canvas");
+        cv.width = s; cv.height = s;
+        var cx = cv.getContext("2d");
+        var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+        var ms = Math.min(w, h);
+        cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
+        URL.revokeObjectURL(objU);
+        var dataUrl = cv.toDataURL("image/jpeg", 0.60);
+        if (!state.meta) state.meta = {};
+        state.meta.avatar = dataUrl;
+        try { localStorage.setItem(avatarStorageKey(state.phone), dataUrl); } catch (e) {}
+        renderTopDriverHeader();
+        renderProfile();
+        populateAccountModal();
+        var client = sb();
+        if (client && typeof client.rpc === "function") {
+          var res = await client.rpc("driver_update_profile", {
+            p_phone: state.phone,
+            p_new_phone: null,
+            p_avatar: dataUrl,
+            p_sig: state.sig,
+            p_new_name: null
+          });
+          if (res && !res.error && res.data === "ok") {
+            return toast("Profile photo compressed & synced \u2713");
+          }
+        }
+        toast("Saved locally \u2014 server sync pending", true);
+      } catch (err) { URL.revokeObjectURL(objU); }
+    };
+    im.src = objU;
+  }
+
+  async function saveDriverProfileUpdate(nextNameRaw, nextPhoneRaw, btnEl, origLabel) {
+    var currName = String((state.driver && state.driver.driver) || "").trim();
+    var nextName = String(nextNameRaw != null ? nextNameRaw : currName).trim().replace(/\s+/g, " ");
+    var nextPh = cleanPhone10(nextPhoneRaw != null ? nextPhoneRaw : state.phone);
+    var nameChanged = nextName !== currName;
+    var phoneChanged = nextPh !== state.phone;
+
+    if (nameChanged && nextName.length < 2) {
+      return toast("Please enter at least 2 characters for your name.", true);
+    }
+    if (!/^[6-9]\d{9}$/.test(nextPh)) {
+      return toast("Please enter a valid 10-digit mobile number.", true);
+    }
+    if (!nameChanged && !phoneChanged) {
+      return toast("No changes detected to save.", true);
+    }
+    var client = sb();
+    if (!client || typeof client.rpc !== "function") {
+      return toast("Server update unavailable \u2014 contact Dispatch Team.", true);
+    }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Saving..."; }
+    try {
+      var res = await client.rpc("driver_update_profile", {
+        p_phone: state.phone,
+        p_new_phone: phoneChanged ? nextPh : null,
+        p_avatar: null,
+        p_sig: state.sig,
+        p_new_name: nameChanged ? nextName : null
+      });
+      if (res && res.error) throw new Error(res.error.message || "Update failed");
+      if (res && res.data === "duplicate_phone") {
+        toast("This mobile number is already registered with another driver.", true);
+        return false;
+      }
+      if (res && res.data === "invalid_name") {
+        toast("Please enter a valid name (min 2 characters).", true);
+        return false;
+      }
+      if (!res || res.data !== "ok") {
+        toast("Unable to update profile \u2014 please contact Dispatch Team.", true);
+        return false;
+      }
+      if (phoneChanged) {
+        try {
+          var oldAv = localStorage.getItem(avatarStorageKey(state.phone));
+          if (oldAv) localStorage.setItem(avatarStorageKey(nextPh), oldAv);
+          localStorage.setItem(STORAGE_AUTH, JSON.stringify({ phone: nextPh, sig: state.sig }));
+        } catch (e) {}
+        state.phone = nextPh;
+        if (state.driver) state.driver.phone = nextPh;
+      }
+      if (nameChanged && state.driver) state.driver.driver = nextName;
+      state.lastSigs.top = "";
+      await authenticateAndSync(state.phone, "", state.sig, true);
+      populateAccountModal();
+      toast(phoneChanged && nameChanged
+        ? "Name & mobile updated \u2713"
+        : (nameChanged ? "Driver name updated \u2713" : ("Mobile number updated: +91 " + nextPh + " \u2713")));
+      return true;
+    } catch (err) {
+      toast("Error: " + (err.message || "failed"), true);
+      return false;
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = origLabel; }
+    }
+  }
+
+  function populateAccountModal() {
+    var v = state.driver;
+    if (!v) return;
+    var av = getActiveAvatar();
+    var mAv = document.getElementById("drv-modal-av");
+    if (mAv) mAv.innerHTML = av ? ('<img src="' + esc(av) + '" alt="Driver" />') : esc(getInitials(v.driver));
+    var pid = document.getElementById("drv-modal-pid");
+    if (pid) pid.textContent = "Partner #DRV-" + (v.id || "-") + ((v.badge === true || /verified|true/i.test(String(v.badge || ""))) ? " \u2022 Verified \u2713" : "");
+    var car = document.getElementById("drv-modal-car");
+    if (car) car.textContent = (v.model || "Cab") + " (" + (v.seats || 4) + " Seats)";
+    var nInp = document.getElementById("drv-acct-name");
+    if (nInp) nInp.value = v.driver || "";
+    var pInp = document.getElementById("drv-acct-phone");
+    if (pInp) pInp.value = state.phone || "";
+  }
+
+  function openAccountModal() {
+    var modal = document.getElementById("drv-acct-modal");
+    if (!modal) return;
+    populateAccountModal();
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    if (window.lucide) lucide.createIcons({ nodes: [modal] });
+  }
+
+  function closeAccountModal() {
+    var modal = document.getElementById("drv-acct-modal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
   }
 
   function renderProfile() {
@@ -435,7 +764,7 @@
     ];
     var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
     var av = getActiveAvatar();
-    var initials = String(v.driver || "D").trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "D";
+    var initials = getInitials(v.driver);
     var reqWaMsg = encodeURIComponent(
       "Hello Bandikui Taxi Owner Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ").\n" +
       "I would like to request the Verified Partner Badge ✓ on my BT Driver Profile. Please review and activate verification."
@@ -447,19 +776,19 @@
 
     el.innerHTML =
       '<div class="drv-card">' +
-        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
-          '<div class="drv-av" id="drv-prof-avatar" style="width:62px;height:62px;font-size:20px;border-width:2.5px;">' +
+        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border-radius:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;">' +
+          '<div class="drv-av" id="drv-prof-avatar" style="width:64px;height:64px;font-size:21px;border-width:2.5px;">' +
             (av ? ('<img src="' + esc(av) + '" alt="' + esc(v.driver || "Driver") + '" />') : esc(initials)) +
           '</div>' +
           '<div style="flex:1;min-width:170px;">' +
-            '<div style="font-size:11.5px;font-weight:700;color:#64748b;">Partner #DRV-' + esc(v.id) + '</div>' +
+            '<div style="font-size:11px;font-weight:800;color:#2563eb;text-transform:uppercase;letter-spacing:0.4px;">Partner ID #DRV-' + esc(v.id) + '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
               '<h3 style="margin:0;font-size:19px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
               (isVer ? VERIFIED_TICK_SVG : '') +
             '</div>' +
-            '<div style="font-size:13px;color:#475569;margin-top:2px;">+91 ' + esc(state.phone) + '</div>' +
+            '<div style="font-size:13px;color:#475569;font-weight:700;margin-top:2px;">+91 ' + esc(state.phone) + '</div>' +
           '</div>' +
-          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;">' +
+          '<label class="drv-btn-sm" style="cursor:pointer;background:#ffffff;color:#1d4ed8;border-color:#93c5fd;">' +
             '<input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />' +
             '<span>Change Photo</span>' +
           '</label>' +
@@ -487,11 +816,14 @@
           '<div><b>Completed Trips:</b> ' + esc(v.trips || 0) + ' &bull; <b>Rating:</b> ' + esc(v.rating || 5.0) + ' &#9733;</div>' +
         '</div>' +
         (m.note ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(m.note) + '</div>' : '') +
-        '<form id="drv-phone-edit-form" style="margin-top:12px;padding:11px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-          '<label for="drv-new-phone" style="display:block;font-size:12px;font-weight:800;color:#0f172a;margin-bottom:6px;">Change Registered Mobile Number</label>' +
-          '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
-            '<input id="drv-new-phone" class="drv-input" type="tel" maxlength="13" value="' + esc(state.phone) + '" placeholder="New 10-digit number" style="flex:1;min-width:160px;padding:9px 11px;font-size:13.5px;" required />' +
-            '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#0f172a;color:#fff;border-color:#0f172a;">Update No.</button>' +
+        '<form id="drv-phone-edit-form" style="margin-top:12px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+          '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">Update Driver Name &amp; Mobile Number</div>' +
+          '<div style="display:grid;grid-template-columns:1fr;gap:8px;">' +
+            '<input id="drv-new-name" class="drv-input" type="text" maxlength="60" value="' + esc(v.driver || "") + '" placeholder="Driver full name" style="padding:9px 11px;font-size:13.5px;" required />' +
+            '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+              '<input id="drv-new-phone" class="drv-input" type="tel" inputmode="numeric" maxlength="13" value="' + esc(state.phone) + '" placeholder="New 10-digit number" style="flex:1;min-width:150px;padding:9px 11px;font-size:13.5px;" required />' +
+              '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#0f172a;color:#fff;border-color:#0f172a;">Save Profile</button>' +
+            '</div>' +
           '</div>' +
         '</form>' +
         '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:14px;">KYC Documents Status</div>' +
@@ -505,84 +837,22 @@
 
     var avInp = document.getElementById("drv-avatar-file");
     if (avInp) {
-      avInp.addEventListener("change", function () {
-        var f = avInp.files && avInp.files[0];
-        if (!f) return;
-        var objU = URL.createObjectURL(f);
-        var im = new Image();
-        im.onload = async function () {
-          try {
-            var s = 120;
-            var cv = document.createElement("canvas");
-            cv.width = s; cv.height = s;
-            var cx = cv.getContext("2d");
-            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
-            var ms = Math.min(w, h);
-            cx.drawImage(im, Math.max(0, (w - ms) / 2), Math.max(0, (h - ms) / 2), ms, ms, 0, 0, s, s);
-            URL.revokeObjectURL(objU);
-            var dataUrl = cv.toDataURL("image/jpeg", 0.60);
-            if (!state.meta) state.meta = {};
-            state.meta.avatar = dataUrl;
-            try { localStorage.setItem(avatarStorageKey(state.phone), dataUrl); } catch (e) {}
-            renderTopDriverHeader();
-            renderProfile();
-            var client = sb();
-            if (client && typeof client.rpc === "function") {
-              var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: null, p_avatar: dataUrl, p_sig: state.sig });
-              if (res && !res.error && res.data === "ok") {
-                return toast("Profile photo compressed & synced ✓");
-              }
-            }
-            toast("Saved locally — server sync pending", true);
-          } catch (err) { URL.revokeObjectURL(objU); }
-        };
-        im.src = objU;
-      });
+      avInp.addEventListener("change", function () { compressAndSaveAvatar(avInp); });
     }
 
     var phForm = document.getElementById("drv-phone-edit-form");
     if (phForm) {
       phForm.addEventListener("submit", async function (ev) {
         ev.preventDefault();
-        var nextPh = cleanPhone10(document.getElementById("drv-new-phone").value);
-        if (!/^[6-9]\d{9}$/.test(nextPh)) return toast("Please enter a valid 10-digit mobile number.", true);
-        if (nextPh === state.phone) return toast("New number must be different from your current number.", true);
-        var client = sb();
-        if (!client || typeof client.rpc !== "function") {
-          return toast("Server update unavailable — contact Dispatch Team.", true);
-        }
+        var nEl = document.getElementById("drv-new-name");
+        var pEl = document.getElementById("drv-new-phone");
         var btn = document.getElementById("drv-save-phone-btn");
-        if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
-        try {
-          var res = await client.rpc("driver_update_profile", { p_phone: state.phone, p_new_phone: nextPh, p_avatar: null, p_sig: state.sig });
-          if (res && res.error) throw new Error(res.error.message || "Update failed");
-          if (res && res.data === "duplicate_phone") {
-            toast("This mobile number is already registered with another driver.", true);
-            return;
-          }
-          if (!res || res.data !== "ok") {
-            toast("Unable to update number — please contact Dispatch Team.", true);
-            return;
-          }
-          try {
-            var oldAv = localStorage.getItem(avatarStorageKey(state.phone));
-            if (oldAv) localStorage.setItem(avatarStorageKey(nextPh), oldAv);
-            localStorage.setItem(STORAGE_AUTH, JSON.stringify({ phone: nextPh, sig: state.sig }));
-          } catch (e) {}
-          state.phone = nextPh;
-          if (state.driver) state.driver.phone = nextPh;
-          await authenticateAndSync(nextPh, "", state.sig, true);
-          toast("Mobile number updated: +91 " + nextPh + " ✓");
-        } catch (err) {
-          toast("Error: " + (err.message || "failed"), true);
-        } finally {
-          if (btn) { btn.disabled = false; btn.textContent = "Update No."; }
-        }
+        await saveDriverProfileUpdate(nEl ? nEl.value : "", pEl ? pEl.value : "", btn, "Save Profile");
       });
     }
   }
 
-  function renderTab() {
+  function renderTab(silentMode) {
     ["rides", "profile", "support"].forEach(function (t) {
       var pane = document.getElementById("dpane-" + t);
       if (pane) pane.style.display = state.tab === t ? "block" : "none";
@@ -590,16 +860,18 @@
         btn.classList.toggle("active", state.tab === t);
       });
     });
-    if (state.tab === "rides") renderRides();
-    else if (state.tab === "profile") renderProfile();
-    if (window.lucide) lucide.createIcons();
+    if (state.tab === "rides") renderRides(silentMode);
+    else if (state.tab === "profile" && !silentMode) renderProfile();
+    else if (state.tab === "profile" && !document.getElementById("drv-profile-card").hasChildNodes()) renderProfile();
   }
 
   async function authenticateAndSync(phone10, pinPlain, savedSig, silent) {
     var client = sb();
     if (!client || !phone10) return false;
     var refBtn = document.getElementById("drv-refresh-btn");
-    if (refBtn) refBtn.style.opacity = "0.55";
+    if (refBtn) { refBtn.style.opacity = "0.6"; refBtn.classList.add("drv-spin"); }
+    updateSyncPill(true);
+    if (silent) document.body.classList.add("drv-no-anim");
     try {
       var loginRes, feedRes;
       if (pinPlain) {
@@ -674,6 +946,8 @@
       state.sig = expectedSig;
       state.driver = match;
       state.meta = meta;
+      state.isLoadingFeed = false;
+      state.lastSyncedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_AUTH, JSON.stringify({
           phone: phone10,
@@ -698,11 +972,31 @@
       state.broadcasts = rawFeed.filter(function (b) {
         return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted";
       });
-      var newAssignedCount = state.rides.filter(function (r) { return r.feed_kind === "assigned"; }).length;
+      var newAssigned = state.rides.filter(function (r) { return r.feed_kind === "assigned"; });
+      var newAssignedCount = newAssigned.length;
+      var waitingList = state.broadcasts.filter(function (b) { return b.feed_kind === "broadcast_waiting"; });
+
+      var foundNewAssigned = false;
+      var foundNewWaiting = false;
+      newAssigned.forEach(function (r) {
+        var idStr = String(r.id);
+        if (state.hasSyncedOnce && !state.seenAssignedIds[idStr] && String(r.status || "").toLowerCase() === "pending") {
+          foundNewAssigned = true;
+        }
+        state.seenAssignedIds[idStr] = true;
+      });
+      waitingList.forEach(function (b) {
+        var idStr = String(b.id);
+        if (state.hasSyncedOnce && !state.seenWaitIds[idStr] && state.duty !== "off") {
+          foundNewWaiting = true;
+        }
+        state.seenWaitIds[idStr] = true;
+      });
+      state.hasSyncedOnce = true;
 
       renderTopDriverHeader();
       var carSub = document.getElementById("drv-car-sub");
-      if (carSub) carSub.textContent = (match.model || "Cab") + " • +91 " + phone10;
+      if (carSub) carSub.textContent = (match.model || "Cab") + " \u2022 +91 " + phone10;
       var waEl = document.getElementById("drv-owner-wa");
       if (waEl) {
         waEl.href = "https://wa.me/" + OWNER_WA + "?text=" + encodeURIComponent(
@@ -714,16 +1008,29 @@
       document.getElementById("drv-app").style.display = "block";
       renderDutyCard();
       renderStats();
-      renderTab();
+      renderTab(Boolean(silent));
 
-      if (!silent) toast("Signed in & rides synced ✓");
-      else if (newAssignedCount > prevAssignedCount) toast("New ride allotted to you! / आपको नई राइड आवंटित हुई है।");
+      if (!silent) {
+        toast("Signed in & rides synced \u2713");
+      } else if (foundNewAssigned || newAssignedCount > prevAssignedCount) {
+        playAlertChime("assigned");
+        toast("New ride allotted to you! / \u0906\u092A\u0915\u094B \u0928\u0908 \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0939\u0941\u0908 \u0939\u0948\u0964");
+      } else if (foundNewWaiting) {
+        playAlertChime("waiting");
+        toast("New dispatch booking available! / \u0928\u0908 \u0932\u093E\u0907\u0935 \u092C\u0941\u0915\u093F\u0902\u0917 \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u0948\u0964");
+      }
       return true;
     } catch (err) {
+      state.isLoadingFeed = false;
       if (!silent) showGateMsg("Network error: " + (err.message || "Try again"));
       return false;
     } finally {
-      if (refBtn) refBtn.style.opacity = "1";
+      state.isLoadingFeed = false;
+      updateSyncPill(false);
+      if (refBtn) { refBtn.style.opacity = "1"; refBtn.classList.remove("drv-spin"); }
+      if (silent) {
+        setTimeout(function () { document.body.classList.remove("drv-no-anim"); }, 90);
+      }
     }
   }
 
@@ -759,17 +1066,67 @@
       if (savedAuth.driver) {
         state.driver = savedAuth.driver;
         state.meta = savedAuth.meta || {};
+        state.isLoadingFeed = true;
         if (state.meta.duty === "on" || state.meta.duty === "off") state.duty = state.meta.duty;
         else { try { state.duty = localStorage.getItem(dutyStorageKey(savedAuth.phone)) === "off" ? "off" : "on"; } catch (e) {} }
         document.getElementById("drv-gate").style.display = "none";
         document.getElementById("drv-app").style.display = "block";
         renderTopDriverHeader();
         var carSub0 = document.getElementById("drv-car-sub");
-        if (carSub0) carSub0.textContent = (savedAuth.driver.model || "Cab") + " • +91 " + savedAuth.phone;
+        if (carSub0) carSub0.textContent = (savedAuth.driver.model || "Cab") + " \u2022 +91 " + savedAuth.phone;
         renderDutyCard();
-        renderTab();
+        renderStats();
+        renderTab(false);
       }
       authenticateAndSync(savedAuth.phone, "", savedAuth.sig, true);
+    }
+
+    var soundBtn = document.getElementById("drv-sound-btn");
+    if (soundBtn) {
+      soundBtn.addEventListener("click", function () {
+        state.soundOn = !state.soundOn;
+        try { localStorage.setItem(STORAGE_SOUND, state.soundOn ? "1" : "0"); } catch (e) {}
+        state.lastSigs.top = "";
+        renderSoundButton();
+        if (state.soundOn) playAlertChime("waiting");
+        toast(state.soundOn ? "Sound & vibration alerts ON" : "Sound alerts muted");
+      });
+    }
+
+    var acctBtn = document.getElementById("drv-acct-btn");
+    if (acctBtn) acctBtn.addEventListener("click", openAccountModal);
+    var modalCloseBtn = document.getElementById("drv-modal-close");
+    if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeAccountModal);
+    var acctModalEl = document.getElementById("drv-acct-modal");
+    if (acctModalEl) {
+      acctModalEl.addEventListener("click", function (ev) {
+        if (ev.target === acctModalEl) closeAccountModal();
+      });
+    }
+    var modalKycBtn = document.getElementById("drv-modal-kyc-btn");
+    if (modalKycBtn) {
+      modalKycBtn.addEventListener("click", function () {
+        closeAccountModal();
+        state.tab = "profile";
+        renderStats();
+        renderTab(false);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    var modalAvInp = document.getElementById("drv-modal-avatar-file");
+    if (modalAvInp) {
+      modalAvInp.addEventListener("change", function () { compressAndSaveAvatar(modalAvInp); });
+    }
+    var modalForm = document.getElementById("drv-modal-form");
+    if (modalForm) {
+      modalForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var nEl = document.getElementById("drv-acct-name");
+        var pEl = document.getElementById("drv-acct-phone");
+        var btn = document.getElementById("drv-acct-save-btn");
+        var ok = await saveDriverProfileUpdate(nEl ? nEl.value : "", pEl ? pEl.value : "", btn, "Save Name & Number");
+        if (ok) closeAccountModal();
+      });
     }
 
     if (loginForm) {
@@ -824,21 +1181,35 @@
         return;
       }
 
-      var t = e.target && e.target.closest ? e.target.closest("[data-drv-tab],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
       if (!t) return;
+
+      var statF = t.getAttribute("data-stat-filter");
+      if (statF) {
+        state.tab = "rides";
+        state.rFilter = statF;
+        renderStats();
+        renderTab(false);
+        var chipsEl = document.getElementById("drv-ride-chips");
+        if (chipsEl && chipsEl.scrollIntoView) chipsEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
 
       var tab = t.getAttribute("data-drv-tab");
       if (tab) {
         state.tab = tab;
-        renderTab();
+        renderStats();
+        renderTab(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
 
       var rf = t.getAttribute("data-r-filter");
       if (rf) {
+        state.tab = "rides";
         state.rFilter = rf;
-        renderRides();
+        renderStats();
+        renderRides(false);
         return;
       }
 
@@ -981,12 +1352,17 @@
     var logoutBtn = document.getElementById("drv-logout-btn");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", function () {
+        closeAccountModal();
         try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
         state.driver = null;
         state.phone = "";
         state.sig = "";
         state.rides = [];
         state.broadcasts = [];
+        state.hasSyncedOnce = false;
+        state.seenWaitIds = {};
+        state.seenAssignedIds = {};
+        state.lastSigs = { top: "", stats: "", bcast: "", rides: "" };
         renderBroadcastBar();
         document.getElementById("drv-app").style.display = "none";
         document.getElementById("drv-gate").style.display = "flex";

@@ -399,7 +399,7 @@ GRANT EXECUTE ON FUNCTION public.driver_request_booking(bigint, text) TO anon, a
 - Website, Track Ride, and Driver App read/write exclusively through scoped `SECURITY DEFINER` RPCs:
   - `public_get_vehicles()`: approved fleet without `phone`, `pin_hash`, or `docs`.
   - `driver_login_verify(p_phone, p_pin, p_sig)`: verifies SHA-256 PIN server-side using `extensions.digest`.
-  - `driver_get_feed(p_phone, p_sig)`, `driver_set_duty(p_phone, p_duty, p_sig)`, `driver_request_booking(p_booking_id, p_phone, p_sig)`, `driver_update_ride(p_booking_id, p_phone, p_status, p_final_fare, p_sig)`, and `driver_update_profile(p_phone, p_new_phone, p_avatar, p_sig)`: all enforce mandatory `p_sig = pin_hash` verification.
+  - `driver_get_feed(p_phone, p_sig)`, `driver_set_duty(p_phone, p_duty, p_sig)`, `driver_request_booking(p_booking_id, p_phone, p_sig)`, `driver_update_ride(p_booking_id, p_phone, p_status, p_final_fare, p_sig)`, and `driver_update_profile(p_phone, p_new_phone, p_avatar, p_sig, p_new_name)`: all enforce mandatory `p_sig = pin_hash` verification and allow self-service name/phone/avatar updates.
   - `driver_check_application(p_phone)` (masks `dl_no` as `****XXXX`) & `driver_submit_application(...)`: scoped KYC check/submission without reading other drivers.
   - `customer_create_booking(p_payload)`, `customer_track_bookings(p_phone)`, `customer_booking_stats(p_phone)`: phone-scoped booking access with 90s duplicate-submit debounce & max 5 active booking limit.
   - `is_verified_rider_phone(p_phone)`: used in `reviews` `INSERT` RLS check so verified riders can review without `anon` `SELECT` on `bookings`.
