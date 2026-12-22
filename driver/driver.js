@@ -8,9 +8,11 @@
 
   var VERIFIED_TICK_SVG = '<svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
 
-  var ICON_CALL_SVG = '<svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>';
+  var ICON_CALL_SVG = '<svg style="width:24px;height:24px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2563eb"/><path fill="#ffffff" d="M11.62 12.79a12.05 12.05 0 0 0 5.59 5.59l1.86-1.86a.9.9 0 0 1 .92-.21c1 .33 2.08.51 3.19.51a.9.9 0 0 1 .9.9V21a.9.9 0 0 1-.9.9C13.91 21.9 8.1 16.09 8.1 8.82a.9.9 0 0 1 .9-.9h3.18a.9.9 0 0 1 .9.9c0 1.11.18 2.19.51 3.19a.9.9 0 0 1-.21.92l-1.76 1.86z"/></svg>';
 
-  var ICON_WA_SVG = '<svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41 0 .59.01.19.01.44-.07.69.53.24.6.82 2.09.89 2.24.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.32.39-.45.52-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.65-.08.18-.2.76-.89.96-1.19.2-.3.41-.25.69-.15.28.1 1.78.84 2.09.99.3.15.51.23.58.35.08.13.08.73-.16 1.41z"/></svg>';
+  var ICON_WA_SVG = '<svg style="width:24px;height:24px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#25D366"/><path fill="#ffffff" d="M16 5.5c-5.79 0-10.5 4.71-10.5 10.5 0 1.98.55 3.84 1.52 5.42L5.5 26.5l5.26-1.45A10.45 10.45 0 0 0 16 26.5c5.79 0 10.5-4.71 10.5-10.5S21.79 5.5 16 5.5zm5.87 14.87c-.25.71-1.47 1.35-2.04 1.44-.53.08-1.2.12-1.94-.12-.45-.14-1.02-.34-1.76-.66-3.09-1.33-5.11-4.46-5.26-4.66-.15-.21-1.26-1.67-1.26-3.19s.8-2.26 1.08-2.57c.28-.31.62-.38.82-.38.2 0 .41 0 .59.01.19.01.45-.07.7.54.26.62.88 2.13.95 2.28.08.15.13.33.03.54-.1.2-.16.33-.31.51-.15.18-.32.4-.46.53-.15.15-.31.32-.13.63.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.54.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.41-.26.7-.15.29.1 1.81.85 2.12 1.01.31.15.52.23.59.36.08.13.08.75-.17 1.46z"/></svg>';
+
+  var ICON_WA_RING_SVG = '<span style="width:26px;height:26px;border-radius:50%;background:#ffffff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">' + ICON_WA_SVG + '</span>';
 
   var state = {
     phone: "",
@@ -574,25 +576,30 @@
   function renderDutyCard() {
     var isOn = state.duty === "on";
     var card = document.getElementById("drv-duty-card");
-    var btn = document.getElementById("drv-duty-toggle");
-    var tag = document.getElementById("drv-duty-tag");
-    var onLbl = document.getElementById("drv-switch-on-lbl");
-    var offLbl = document.getElementById("drv-switch-off-lbl");
-    var title = document.getElementById("drv-duty-title");
-    var sub = document.getElementById("drv-duty-sub");
+    var mini = document.getElementById("drv-duty-mini");
     if (card) card.classList.toggle("is-off", !isOn);
-    if (btn) {
-      btn.classList.toggle("is-on", isOn);
-      btn.classList.toggle("is-off", !isOn);
-      btn.setAttribute("aria-checked", isOn ? "true" : "false");
-    }
-    if (onLbl) onLbl.style.opacity = isOn ? "1" : "0.45";
-    if (offLbl) offLbl.style.opacity = isOn ? "0.45" : "1";
-    if (tag) tag.textContent = isOn ? "ON DUTY" : "OFF DUTY";
-    if (title) title.textContent = isOn ? "Ready for Bookings" : "Duty Off";
-    if (sub) sub.textContent = isOn
-      ? "Ready to accept bookings \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964"
-      : "Duty paused \u2022 \u0905\u092D\u0940 \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948\u0964 \u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964";
+    if (mini) mini.classList.toggle("is-off", !isOn);
+    [
+      { btn: "drv-duty-toggle", on: "drv-switch-on-lbl", off: "drv-switch-off-lbl", tag: "drv-duty-tag", title: "drv-duty-title", sub: "drv-duty-sub", subOn: "Ready to accept bookings \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964", subOff: "Duty paused \u2022 \u0905\u092D\u0940 \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948\u0964 \u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964" },
+      { btn: "drv-duty-mini-toggle", on: "drv-mini-on-lbl", off: "drv-mini-off-lbl", tag: "drv-mini-tag", title: "drv-mini-title", sub: "drv-mini-sub", subOn: "\u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0915\u0930\u0947\u0902", subOff: "\u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948 \u2014 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u093E\u0902\u0917\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902" }
+    ].forEach(function (cfg) {
+      var btn = document.getElementById(cfg.btn);
+      var onLbl = document.getElementById(cfg.on);
+      var offLbl = document.getElementById(cfg.off);
+      var tag = document.getElementById(cfg.tag);
+      var title = document.getElementById(cfg.title);
+      var sub = document.getElementById(cfg.sub);
+      if (btn) {
+        btn.classList.toggle("is-on", isOn);
+        btn.classList.toggle("is-off", !isOn);
+        btn.setAttribute("aria-checked", isOn ? "true" : "false");
+      }
+      if (onLbl) onLbl.style.opacity = isOn ? "1" : "0.45";
+      if (offLbl) offLbl.style.opacity = isOn ? "0.45" : "1";
+      if (tag) tag.textContent = isOn ? "ON DUTY" : "OFF DUTY";
+      if (title) title.textContent = isOn ? "Ready for Bookings" : "Duty Off";
+      if (sub) sub.textContent = isOn ? cfg.subOn : cfg.subOff;
+    });
     updateSyncPill(false);
     renderBroadcastBar();
   }
@@ -775,8 +782,8 @@
           '&#10003; \u092B\u093E\u0907\u0928\u0932 \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u094B \u0921\u093F\u091F\u0947\u0932 \u092D\u0947\u091C\u0947\u0902:' +
         '</div>' +
         (custPhone
-          ? '<a class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:50px;border-radius:13px;margin-bottom:9px;" href="https://wa.me/91' + esc(custPhone) + '?text=' + confirmWaMsg + '" target="_blank" rel="noopener">' +
-              ICON_WA_SVG +
+          ? '<a class="drv-btn drv-btn-wa-primary" style="width:100%;min-height:50px;border-radius:13px;margin-bottom:9px;" href="https://wa.me/91' + esc(custPhone) + '?text=' + confirmWaMsg + '" target="_blank" rel="noopener">' +
+              ICON_WA_RING_SVG +
               '<span>Share Details &amp; Final Fare to Customer</span>' +
             '</a>'
           : '') +
@@ -1389,25 +1396,15 @@
 
     el.innerHTML =
       '<div class="drv-card">' +
-        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding:12px;border-radius:16px;background:linear-gradient(135deg,#f8fafc 0%,#fffbeb 100%);border:1px solid #fde68a;">' +
-          '<div class="drv-av" id="drv-prof-avatar" style="width:58px;height:58px;font-size:20px;border-width:2.5px;">' +
-            (av ? ('<img src="' + esc(av) + '" alt="' + esc(v.driver || "Driver") + '" />') : esc(initials)) +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:13.5px;font-weight:800;color:#0f172a;">Profile Photo &amp; Badge</div>' +
+            '<div style="font-size:12px;font-weight:700;color:#64748b;margin-top:2px;">Update ID photo or request blue badge</div>' +
           '</div>' +
-          '<div style="flex:1;min-width:0;">' +
-            '<div style="font-size:10.5px;font-weight:800;color:#d97706;text-transform:uppercase;letter-spacing:0.4px;">Partner ID #DRV-' + esc(v.id) + '</div>' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">' +
-              '<h3 style="margin:0;font-size:18px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
-              (isVer ? VERIFIED_TICK_SVG : '') +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">' +
-              '<span style="font-size:12.5px;color:#475569;font-weight:700;">+91 ' + esc(state.phone) + '</span>' +
-              '<span class="drv-ver-pill ' + (isVer ? '' : 'unver') + '">' + (isVer ? 'Verified Driver &#10003;' : 'Unverified') + '</span>' +
-            '</div>' +
-          '</div>' +
-          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;padding:7px 11px;min-height:38px;font-size:12px;flex-shrink:0;">' +
+          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;padding:8px 12px;min-height:40px;font-size:13px;flex-shrink:0;">' +
             '<input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />' +
-            '<i data-lucide="camera" style="width:15px;height:15px;"></i>' +
-            '<span>Photo</span>' +
+            '<i data-lucide="camera" style="width:16px;height:16px;"></i>' +
+            '<span>Change Photo</span>' +
           '</label>' +
         '</div>' +
         (isVer
@@ -1501,7 +1498,7 @@
       });
     });
     var dutyCard = document.getElementById("drv-duty-card");
-    if (dutyCard) dutyCard.style.display = state.tab === "today" ? "flex" : "none";
+    if (dutyCard) dutyCard.style.display = state.tab === "profile" ? "flex" : "none";
     renderStats();
     renderBroadcastBar(silentMode);
     if (state.tab === "rides") renderRides(silentMode);
@@ -1829,28 +1826,29 @@
       });
     }
 
-    var dutyBtn = document.getElementById("drv-duty-toggle");
-    if (dutyBtn) {
-      dutyBtn.addEventListener("click", async function () {
-        if (!state.phone) return;
-        var nextDuty = state.duty === "on" ? "off" : "on";
-        state.duty = nextDuty;
-        try { localStorage.setItem(dutyStorageKey(state.phone), nextDuty); } catch (e) {}
-        renderDutyCard();
-        var client = sb();
-        if (client && typeof client.rpc === "function") {
-          try {
-            var r = await client.rpc("driver_set_duty", { p_phone: state.phone, p_duty: nextDuty, p_sig: state.sig });
-            if (r && !r.error && r.data === true) {
-              toast(nextDuty === "on" ? "On Duty — Live alerts active ✓" : "Off Duty — Waiting alerts paused ✓");
-              await authenticateAndSync(state.phone, "", state.sig, true);
-              return;
-            }
-          } catch (err) {}
-        }
-        toast(nextDuty === "on" ? "Duty ON ✓" : "Duty OFF ✓");
-      });
+    async function toggleDriverDuty() {
+      if (!state.phone) return;
+      var nextDuty = state.duty === "on" ? "off" : "on";
+      state.duty = nextDuty;
+      try { localStorage.setItem(dutyStorageKey(state.phone), nextDuty); } catch (e) {}
+      renderDutyCard();
+      var client = sb();
+      if (client && typeof client.rpc === "function") {
+        try {
+          var r = await client.rpc("driver_set_duty", { p_phone: state.phone, p_duty: nextDuty, p_sig: state.sig });
+          if (r && !r.error && r.data === true) {
+            toast(nextDuty === "on" ? "On Duty \u2014 Live alerts active \u2713" : "Off Duty \u2014 Waiting alerts paused \u2713");
+            await authenticateAndSync(state.phone, "", state.sig, true);
+            return;
+          }
+        } catch (err) {}
+      }
+      toast(nextDuty === "on" ? "Duty ON \u2713" : "Duty OFF \u2713");
     }
+    var dutyBtn = document.getElementById("drv-duty-toggle");
+    if (dutyBtn) dutyBtn.addEventListener("click", toggleDriverDuty);
+    var dutyMiniBtn = document.getElementById("drv-duty-mini-toggle");
+    if (dutyMiniBtn) dutyMiniBtn.addEventListener("click", toggleDriverDuty);
 
     document.addEventListener("click", async function (e) {
       var contactLink = e.target && e.target.closest ? e.target.closest("[data-ride-contact]") : null;
