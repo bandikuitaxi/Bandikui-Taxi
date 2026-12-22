@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v25";
+const CACHE_NAME = "bandikuitaxi-v26";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -44,7 +44,15 @@ const CORE_ASSETS = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        CORE_ASSETS.map((u) =>
+          fetch(u, { cache: "no-store" })
+            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
 });
 
@@ -79,7 +87,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with fast 2.5s timeout fallback and ignoreSearch cache recovery for HTML/JSON/CSS/JS
+  // Network-first with no-cache shell revalidation and 4.5s timeout fallback
+  const isShell =
+    event.request.mode === "navigate" ||
+    reqUrl.pathname.endsWith(".html") ||
+    reqUrl.pathname.endsWith(".css") ||
+    reqUrl.pathname.endsWith(".js") ||
+    reqUrl.pathname.endsWith(".json");
+
   event.respondWith(
     new Promise((resolve) => {
       let settled = false;
@@ -90,9 +105,13 @@ self.addEventListener("fetch", (event) => {
             resolve(cached);
           }
         });
-      }, 2500);
+      }, 4500);
 
-      fetch(event.request)
+      const netFetch = isShell
+        ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin" })
+        : fetch(event.request);
+
+      netFetch
         .then((res) => {
           clearTimeout(timer);
           if (res && res.status === 200 && res.type === "basic") {

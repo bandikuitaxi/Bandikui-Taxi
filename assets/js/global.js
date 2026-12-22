@@ -4049,6 +4049,18 @@
   }
 
   if ("serviceWorker" in navigator) {
+    var hadSiteSwController = Boolean(navigator.serviceWorker.controller);
+    var siteSwReloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadSiteSwController || siteSwReloaded) return;
+      try {
+        var lastR = Number(sessionStorage.getItem("bt_site_sw_reloaded_at") || 0);
+        if (Date.now() - lastR < 8000) return;
+        sessionStorage.setItem("bt_site_sw_reloaded_at", String(Date.now()));
+      } catch (e) {}
+      siteSwReloaded = true;
+      window.location.reload();
+    });
     window.addEventListener("load", function () {
       var swPath = location.pathname.indexOf("/p/") !== -1 || location.pathname.indexOf("/posts/") !== -1 || location.pathname.indexOf("/routes/") !== -1 ? "../sw.js" : "./sw.js";
       navigator.serviceWorker.register(swPath, { updateViaCache: "none" }).then(function (reg) {
