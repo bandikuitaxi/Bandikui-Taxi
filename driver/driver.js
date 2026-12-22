@@ -58,26 +58,43 @@
       .join("");
   }
 
+  function dismissToast() {
+    var el = document.getElementById("drv-toast");
+    if (!el) return;
+    clearTimeout(el._t);
+    el.style.display = "none";
+    el.style.transform = "";
+    el.style.opacity = "1";
+  }
+
   function toast(msg, isErr, title) {
     var el = document.getElementById("drv-toast");
     if (!el) return;
     var heading = title || (isErr ? "Attention" : "Bandikui Taxi Alert");
     var iconName = isErr ? "alert-circle" : "check-circle-2";
-    el.style.background = isErr ? "#fef2f2" : "#0f172a";
-    el.style.color = isErr ? "#991b1b" : "#ffffff";
-    el.style.borderColor = isErr ? "#fca5a5" : "#facc15";
+    el.style.background = isErr ? "#fef2f2" : "#ffffff";
+    el.style.color = "#0f172a";
+    el.style.borderColor = isErr ? "#fca5a5" : "#cbd5e1";
+    el.style.borderLeftColor = isErr ? "#dc2626" : "#16a34a";
+    el.style.transform = "";
+    el.style.opacity = "1";
     el.innerHTML =
-      '<div style="width:36px;height:36px;border-radius:11px;background:' + (isErr ? '#fee2e2;color:#dc2626;' : 'rgba(250,204,21,0.16);color:#facc15;') + 'display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+      '<div style="width:36px;height:36px;border-radius:11px;background:' + (isErr ? '#fee2e2;color:#dc2626;' : '#dcfce7;color:#15803d;') + 'display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
         '<i data-lucide="' + iconName + '" style="width:20px;height:20px;"></i>' +
       '</div>' +
       '<div style="min-width:0;flex:1;">' +
-        '<div style="font-size:11px;text-transform:uppercase;letter-spacing:0.45px;opacity:0.8;">' + esc(heading) + '</div>' +
-        '<div style="font-size:13.5px;font-weight:800;line-height:1.35;margin-top:1px;">' + esc(msg) + '</div>' +
-      '</div>';
+        '<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.45px;color:' + (isErr ? '#b91c1c' : '#15803d') + ';">' + esc(heading) + '</div>' +
+        '<div style="font-size:13px;font-weight:800;line-height:1.35;margin-top:1px;color:#0f172a;">' + esc(msg) + '</div>' +
+      '</div>' +
+      '<button type="button" class="drv-toast-x" id="drv-toast-close" aria-label="Dismiss notification">' +
+        '<i data-lucide="x" style="width:17px;height:17px;"></i>' +
+      '</button>';
     el.style.display = "flex";
     if (window.lucide) lucide.createIcons({ nodes: [el] });
+    var closeBtn = document.getElementById("drv-toast-close");
+    if (closeBtn) closeBtn.onclick = dismissToast;
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.style.display = "none"; }, 3600);
+    el._t = setTimeout(dismissToast, 4200);
   }
 
   function showGateMsg(msg, bg, fg, bd) {
@@ -239,9 +256,170 @@
       cardVer.classList.toggle("unver", !isVer);
       cardVer.innerHTML = isVer ? (VERIFIED_TICK_SVG + '<span>Verified Driver</span>') : '<span>Unverified Driver</span>';
     }
+    var idBadgeTxt = document.getElementById("drv-id-badge-txt");
+    if (idBadgeTxt) idBadgeTxt.textContent = "Partner ID Card \u2022 #DRV-" + (v.id || "-");
     var carSub = document.getElementById("drv-car-sub");
-    if (carSub) carSub.textContent = (v.model || "Partner Cab") + " \u2022 " + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC");
+    if (carSub) carSub.textContent = (v.model || "Partner Cab") + " (" + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + ") \u2022 +91 " + (state.phone || "");
+    var waShareEl = document.getElementById("drv-share-wa");
+    if (waShareEl) {
+      waShareEl.href = "https://wa.me/?text=" + encodeURIComponent(buildPartnerShareText());
+    }
     renderSoundButton();
+  }
+
+  function buildPartnerShareText() {
+    var v = state.driver || {};
+    var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+    var name = v.driver || "Bandikui Taxi Partner";
+    var car = (v.model || "Cab") + " (" + (v.seats || 4) + " Seats, " + (v.has_ac !== false ? "AC" : "Non-AC") + ")";
+    return (
+      "*Bandikui Taxi \u2014 Official Partner ID*\n" +
+      name + (isVer ? " (Verified Driver \u2713)" : "") + "\n" +
+      "Cab: " + car + "\n" +
+      (state.phone ? ("Direct Call / WhatsApp: +91 " + state.phone + "\n") : "") +
+      "Book a Ride: https://bandikuitaxi.github.io/Bandikui-Taxi/\n" +
+      "Join as Driver Partner: https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html"
+    );
+  }
+
+  function drawPartnerIdCardPng() {
+    return new Promise(function (resolve) {
+      try {
+        var v = state.driver || {};
+        var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+        var av = getActiveAvatar();
+        var cv = document.createElement("canvas");
+        cv.width = 720;
+        cv.height = 440;
+        var ctx = cv.getContext("2d");
+
+        function renderCard(avImg) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, 720, 440);
+          ctx.fillStyle = "#fef3c7";
+          ctx.fillRect(0, 0, 720, 86);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(0, 0, 720, 10);
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 24px sans-serif";
+          ctx.fillText("BANDIKUI TAXI", 28, 48);
+          ctx.fillStyle = "#92400e";
+          ctx.font = "700 15px sans-serif";
+          ctx.fillText("OFFICIAL PARTNER ID CARD  \u2022  #DRV-" + String(v.id || "-"), 28, 72);
+
+          // Avatar circle
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(106, 206, 68, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          if (avImg) {
+            ctx.drawImage(avImg, 38, 138, 136, 136);
+          } else {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(38, 138, 136, 136);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 44px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(getInitials(v.driver), 106, 222);
+            ctx.textAlign = "left";
+          }
+          ctx.restore();
+
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = isVer ? "#16a34a" : "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(106, 206, 68, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 32px sans-serif";
+          ctx.fillText(String(v.driver || "Partner Driver").slice(0, 24), 204, 178);
+
+          ctx.fillStyle = isVer ? "#15803d" : "#b45309";
+          ctx.font = "800 18px sans-serif";
+          ctx.fillText(isVer ? "\u2713 VERIFIED DRIVER PARTNER" : "BANDIKUI TAXI PARTNER", 204, 210);
+
+          ctx.fillStyle = "#334155";
+          ctx.font = "700 20px sans-serif";
+          ctx.fillText("Cab: " + String(v.model || "Cab") + " (" + String(v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + ")", 204, 250);
+          if (state.phone) {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.font = "800 24px sans-serif";
+            ctx.fillText("Call / WhatsApp: +91 " + state.phone, 204, 290);
+          }
+
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillRect(0, 352, 720, 88);
+          ctx.fillStyle = "#facc15";
+          ctx.font = "800 20px sans-serif";
+          ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 28, 392);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "600 16px sans-serif";
+          ctx.fillText("Safe Local & Outstation Cabs  \u2022  Join as Driver Partner", 28, 420);
+
+          if (cv.toBlob) {
+            cv.toBlob(function (blob) {
+              if (blob && typeof File !== "undefined") {
+                resolve(new File([blob], "bandikui-taxi-partner-id.png", { type: "image/png" }));
+              } else {
+                resolve(null);
+              }
+            }, "image/png");
+          } else {
+            resolve(null);
+          }
+        }
+
+        if (av) {
+          var im = new Image();
+          im.onload = function () { renderCard(im); };
+          im.onerror = function () { renderCard(null); };
+          im.src = av;
+        } else {
+          renderCard(null);
+        }
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function sharePartnerIdCard() {
+    var shareText = buildPartnerShareText();
+    var pngFile = await drawPartnerIdCardPng();
+    if (pngFile && navigator.share && navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+      try {
+        await navigator.share({
+          files: [pngFile],
+          title: "Bandikui Taxi — Partner ID Card",
+          text: shareText
+        });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Bandikui Taxi — Partner ID Card",
+          text: shareText
+        });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        toast("ID Card details & links copied! Paste on WhatsApp Status \u2713", false, "Ready to Share");
+        return;
+      }
+    } catch (e) {}
+    window.open("https://wa.me/?text=" + encodeURIComponent(shareText), "_blank", "noopener");
   }
 
   function dutyStorageKey(phone10) {
@@ -273,7 +451,7 @@
     if (tag) tag.textContent = isOn ? "ON DUTY" : "OFF DUTY";
     if (title) title.textContent = isOn ? "Ready for Bookings" : "Duty Off";
     if (sub) sub.textContent = isOn
-      ? "Booking lene ke liye ready \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964"
+      ? "Ready to accept bookings \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964"
       : "Duty paused \u2022 \u0905\u092D\u0940 \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948\u0964 \u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964";
     updateSyncPill(false);
     renderBroadcastBar();
@@ -1229,13 +1407,40 @@
         document.getElementById("drv-gate").style.display = "none";
         document.getElementById("drv-app").style.display = "block";
         renderTopDriverHeader();
-        var carSub0 = document.getElementById("drv-car-sub");
-        if (carSub0) carSub0.textContent = (savedAuth.driver.model || "Cab") + " \u2022 +91 " + savedAuth.phone;
         renderDutyCard();
         renderStats();
         renderTab(false);
       }
       authenticateAndSync(savedAuth.phone, "", savedAuth.sig, true);
+    }
+
+    var toastEl = document.getElementById("drv-toast");
+    if (toastEl) {
+      var tX0 = 0, tY0 = 0, tDx = 0, tDy = 0;
+      toastEl.addEventListener("touchstart", function (ev) {
+        if (!ev.touches || !ev.touches[0]) return;
+        tX0 = ev.touches[0].clientX;
+        tY0 = ev.touches[0].clientY;
+        tDx = 0; tDy = 0;
+        toastEl.style.transition = "none";
+      }, { passive: true });
+      toastEl.addEventListener("touchmove", function (ev) {
+        if (!ev.touches || !ev.touches[0]) return;
+        tDx = ev.touches[0].clientX - tX0;
+        tDy = ev.touches[0].clientY - tY0;
+        var moveY = tDy < 0 ? tDy : 0;
+        toastEl.style.transform = "translate(" + tDx + "px, " + moveY + "px)";
+        toastEl.style.opacity = String(Math.max(0.25, 1 - Math.abs(tDx) / 220 - Math.abs(moveY) / 100));
+      }, { passive: true });
+      toastEl.addEventListener("touchend", function () {
+        toastEl.style.transition = "transform 0.18s ease, opacity 0.18s ease";
+        if (Math.abs(tDx) > 55 || tDy < -35) {
+          dismissToast();
+        } else {
+          toastEl.style.transform = "";
+          toastEl.style.opacity = "1";
+        }
+      });
     }
 
     var notifyBtn = document.getElementById("drv-notify-btn");
@@ -1251,37 +1456,10 @@
       });
     }
 
-    var shareMsg =
-      "Bandikui Taxi \u2014 Fast & Reliable Cab Service!\n" +
-      "\u2022 Book a Ride: https://bandikuitaxi.github.io/Bandikui-Taxi/\n" +
-      "\u2022 Join as Driver Partner: https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html";
-    var shareWaEl = document.getElementById("drv-share-wa");
-    if (shareWaEl) {
-      shareWaEl.href = "https://wa.me/?text=" + encodeURIComponent(shareMsg);
-    }
+    var shareIdBtn = document.getElementById("drv-share-id-btn");
+    if (shareIdBtn) shareIdBtn.addEventListener("click", sharePartnerIdCard);
     var shareNativeBtn = document.getElementById("drv-share-native");
-    if (shareNativeBtn) {
-      shareNativeBtn.addEventListener("click", async function () {
-        if (navigator.share) {
-          try {
-            await navigator.share({
-              title: "Bandikui Taxi — Book Ride & Join as Driver",
-              text: shareMsg
-            });
-            return;
-          } catch (e) {
-            if (e && e.name === "AbortError") return;
-          }
-        }
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareMsg);
-            return toast("Both links copied to clipboard \u2713", false, "Share Links");
-          }
-        } catch (e) {}
-        if (shareWaEl) shareWaEl.click();
-      });
-    }
+    if (shareNativeBtn) shareNativeBtn.addEventListener("click", sharePartnerIdCard);
 
     var soundBtn = document.getElementById("drv-sound-btn");
     if (soundBtn) {
