@@ -747,16 +747,17 @@
     /* KYC Checklist */
     .drv-kyc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     .drv-kyc-item {
-      padding: 9px 11px;
+      padding: 9px 10px;
       border-radius: 12px;
       border: 1px solid #bbf7d0;
       background: #f0fdf4;
       color: #15803d;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
     .drv-kyc-item.miss { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
     .drv-av {
@@ -1194,7 +1195,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=4.1"></script>
+  <script src="./driver.js?v=4.2"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

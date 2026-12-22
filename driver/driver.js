@@ -1088,8 +1088,8 @@
           ? '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Active Rides Allotted Yet</strong>\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0915\u094D\u0930\u093F\u092F \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u0947 \u0932\u093F\u090F Today\'s Booking \u0926\u0947\u0916\u0947\u0902 \u092F\u093E Refresh \u0915\u0930\u0947\u0902\u0964'
           : '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Bookings Found</strong>\u0907\u0938 \u0936\u094D\u0930\u0947\u0923\u0940 \u092E\u0947\u0902 \u0915\u094B\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964') +
         '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">' +
-          '<button type="button" class="drv-btn-sm" data-drv-tab="today" style="background:#0f172a;color:#facc15;border-color:#0f172a;"><i data-lucide="calendar-clock" style="width:16px;height:16px;"></i><span>Today\'s Booking &rarr;</span></button>' +
-          '<button type="button" class="drv-btn-sm" data-quick-refresh="1" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936</span></button>' +
+          '<button type="button" class="drv-btn-sm" data-drv-tab="today" style="background:#1d4ed8;color:#ffffff;border-color:#1e40af;"><i data-lucide="calendar-clock" style="width:16px;height:16px;"></i><span>Today\'s Booking &rarr;</span></button>' +
+          '<button type="button" class="drv-btn-sm" data-quick-refresh="1" style="background:#ffffff;color:#1d4ed8;border-color:#93c5fd;"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936</span></button>' +
         '</div>' +
       '</div>';
       if (window.lucide) lucide.createIcons({ nodes: [list] });
@@ -1184,7 +1184,7 @@
             (custPhone ? '<a class="drv-btn-sm" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1;" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:16px;height:16px;"></i><span>Call</span></a>' : '') +
             (custPhone ? '<a class="drv-btn-sm" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" href="https://wa.me/91' + esc(custPhone) + '?text=' + waMsg + '" target="_blank" rel="noopener"><i data-lucide="message-circle" style="width:16px;height:16px;"></i><span>WhatsApp</span></a>' : '') +
             (mapsUrl ? '<a class="drv-btn-sm drv-map-btn full" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:17px;height:17px;color:#d97706;"></i><span>Open Google Maps Directions</span></a>' : '') +
-            (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#0f172a;color:#facc15;border-color:#0f172a;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
+            (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
           '</div>';
       }
 
@@ -1337,34 +1337,32 @@
     var av = getActiveAvatar();
     var initials = getInitials(v.driver);
     var reqWaMsg = encodeURIComponent(
-      "Hello Bandikui Taxi Owner Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ").\n" +
-      "I would like to request the Verified Partner Badge ✓ on my BT Driver Profile. Please review and activate verification."
+      "Hello Bandikui Taxi Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", Partner #DRV-" + (v.id || "-") + ", " + (v.model || "Cab") + ").\n" +
+      "I want to get the Verified Blue Badge (✓) on my BT Driver Profile to boost my booking priority. Please share the details."
     );
-    var buyWaMsg = encodeURIComponent(
-      "Hello Bandikui Taxi CEO Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", " + (v.model || "Cab") + ").\n" +
-      "I would like to opt for the Fast-Track Verified Partner Badge ✓ plan. Please share the steps and charges."
-    );
+
+    var isLangOnly = /^(hindi|english|rajasthani|marwari|hinglish|urdu)(\s*[,\/&]\s*(hindi|english|rajasthani|marwari|hinglish|urdu))*$/i.test(String(m.area || "").trim());
 
     el.innerHTML =
       '<div class="drv-card">' +
-        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border-radius:16px;background:linear-gradient(135deg,#f8fafc 0%,#fffbeb 100%);border:1px solid #fde68a;">' +
-          '<div class="drv-av" id="drv-prof-avatar" style="width:68px;height:68px;font-size:22px;border-width:2.5px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap;padding:12px;border-radius:16px;background:linear-gradient(135deg,#f8fafc 0%,#fffbeb 100%);border:1px solid #fde68a;">' +
+          '<div class="drv-av" id="drv-prof-avatar" style="width:58px;height:58px;font-size:20px;border-width:2.5px;">' +
             (av ? ('<img src="' + esc(av) + '" alt="' + esc(v.driver || "Driver") + '" />') : esc(initials)) +
           '</div>' +
-          '<div style="flex:1;min-width:170px;">' +
-            '<div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase;letter-spacing:0.4px;">Partner ID #DRV-' + esc(v.id) + '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
-              '<h3 style="margin:0;font-size:19.5px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-size:10.5px;font-weight:800;color:#d97706;text-transform:uppercase;letter-spacing:0.4px;">Partner ID #DRV-' + esc(v.id) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;">' +
+              '<h3 style="margin:0;font-size:18px;font-weight:800;">' + esc(v.driver || "Driver") + '</h3>' +
               (isVer ? VERIFIED_TICK_SVG : '') +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">' +
-              '<span style="font-size:13px;color:#475569;font-weight:700;">+91 ' + esc(state.phone) + '</span>' +
-              '<span class="drv-ver-pill ' + (isVer ? '' : 'unver') + '">' + (isVer ? 'Verified Driver &#10003;' : 'Unverified Driver') + '</span>' +
+              '<span style="font-size:12.5px;color:#475569;font-weight:700;">+91 ' + esc(state.phone) + '</span>' +
+              '<span class="drv-ver-pill ' + (isVer ? '' : 'unver') + '">' + (isVer ? 'Verified Driver &#10003;' : 'Unverified') + '</span>' +
             '</div>' +
           '</div>' +
-          '<label class="drv-btn-sm" style="cursor:pointer;background:#0f172a;color:#facc15;border-color:#0f172a;">' +
+          '<label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;padding:7px 11px;min-height:38px;font-size:12px;flex-shrink:0;">' +
             '<input type="file" id="drv-avatar-file" accept="image/*" style="display:none;" />' +
-            '<i data-lucide="camera" style="width:17px;height:17px;"></i>' +
+            '<i data-lucide="camera" style="width:15px;height:15px;"></i>' +
             '<span>Photo</span>' +
           '</label>' +
         '</div>' +
@@ -1373,31 +1371,37 @@
               VERIFIED_TICK_SVG +
               '<span>Verified Driver Active &#10003; &mdash; Blue Verified Badge is visible to customers.</span>' +
             '</div>'
-          : '<div class="drv-badge-upsell" style="background:linear-gradient(135deg,#fffbeb 0%,#f8fafc 100%);border-color:#f59e0b;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                '<strong style="font-size:13.5px;color:#0f172a;">Unverified Driver &bull; Get Verified &#10003;</strong>' +
+          : '<div class="drv-badge-upsell" style="background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">' +
+                '<strong style="font-size:13.5px;color:#92400e;">Get Verified Blue Badge (&#10003;)</strong>' +
                 '<span class="drv-badge drv-b-warn">Unverified</span>' +
               '</div>' +
-              '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:9px;">Verified Drivers earn higher trust &amp; booking priority. Request verification or choose Fast-Track:</div>' +
-              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#ffffff;color:#0f172a;border-color:#cbd5e1;">Request Badge</a>' +
-                '<a href="https://wa.me/' + OWNER_WA + '?text=' + buyWaMsg + '" target="_blank" rel="noopener" class="drv-btn-sm" style="background:#0f172a;color:#facc15;border-color:#0f172a;">Buy Fast-Track &#9733;</a>' +
+              '<div style="font-size:12px;color:#78350f;font-weight:700;line-height:1.45;margin-bottom:9px;">' +
+                'Verified Blue Badge (&#10003;) drivers get top booking allotment priority.<br />' +
+                '<span style="font-weight:600;">\u0905\u092A\u0928\u0947 \u0928\u093E\u092E \u0915\u0947 \u0906\u0917\u0947 Verified Blue Badge (&#10003;) \u0932\u0917\u0935\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u091F\u0940\u092E \u0938\u0947 WhatsApp \u092A\u0930 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
               '</div>' +
+              '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-green" style="width:100%;min-height:44px;font-size:12.5px;border-radius:11px;">' +
+                '<i data-lucide="message-circle" style="width:17px;height:17px;"></i>' +
+                '<span>Get Verified Badge on WhatsApp &bull; \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u090F\u0901</span>' +
+              '</a>' +
             '</div>') +
         '<div class="drv-route-box" style="margin-top:12px;">' +
           '<div><b>Vehicle:</b> ' + esc(v.model || "-") + ' (' + esc(v.seats || 4) + ' Seats &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + ')</div>' +
           (m.dl_no ? '<div><b>DL No:</b> ' + esc(m.dl_no) + '</div>' : '') +
-          (m.area ? '<div><b>Base Stand / Exp:</b> ' + esc(m.area) + '</div>' : '') +
+          (m.area ? '<div><b>' + (isLangOnly ? 'Languages' : 'Base Stand / Exp') + ':</b> ' + esc(m.area) + '</div>' : '') +
           '<div><b>Completed Trips:</b> ' + esc(v.trips || 0) + ' &bull; <b>Rating:</b> ' + esc(v.rating || 5.0) + ' &#9733;</div>' +
         '</div>' +
         (m.note ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(m.note) + '</div>' : '') +
         '<form id="drv-phone-edit-form" style="margin-top:12px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
-          '<div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">Update Driver Name &amp; Mobile Number / \u0928\u093E\u092E \u0935 \u092E\u094B\u092C\u093E\u0907\u0932 \u0928\u0902\u092C\u0930 \u092C\u0926\u0932\u0947\u0902</div>' +
+          '<div style="margin-bottom:8px;">' +
+            '<div style="font-size:13px;font-weight:800;color:#0f172a;">Update Driver Name &amp; Mobile Number</div>' +
+            '<div style="font-size:11.5px;font-weight:700;color:#64748b;margin-top:2px;">\u0928\u093E\u092E \u0935 \u092E\u094B\u092C\u093E\u0907\u0932 \u0928\u0902\u092C\u0930 \u092C\u0926\u0932\u0947\u0902</div>' +
+          '</div>' +
           '<div style="display:grid;grid-template-columns:1fr;gap:8px;">' +
             '<input id="drv-new-name" class="drv-input" type="text" maxlength="60" value="' + esc(v.driver || "") + '" placeholder="Driver full name" style="padding:10px 12px;font-size:14px;" required />' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
               '<input id="drv-new-phone" class="drv-input" type="tel" inputmode="numeric" maxlength="13" value="' + esc(state.phone) + '" placeholder="New 10-digit number" style="flex:1;min-width:150px;padding:10px 12px;font-size:14px;" required />' +
-              '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#0f172a;color:#fff;border-color:#0f172a;">Save Profile</button>' +
+              '<button type="submit" id="drv-save-phone-btn" class="drv-btn-sm" style="background:#1d4ed8;color:#ffffff;border-color:#1e40af;">Save Profile</button>' +
             '</div>' +
           '</div>' +
         '</form>' +
@@ -1412,7 +1416,7 @@
             '<div class="drv-kyc-grid">' +
               kycItems.map(function (it) {
                 var ok = Boolean(docs[it[0]]);
-                return '<div class="drv-kyc-item' + (ok ? '' : ' miss') + '"><span>' + esc(it[1]) + '</span><span>' + (ok ? 'Approved &#10003;' : 'Pending') + '</span></div>';
+                return '<div class="drv-kyc-item' + (ok ? '' : ' miss') + '"><span>' + esc(it[1]) + '</span><span style="white-space:nowrap;flex-shrink:0;font-size:11px;">' + (ok ? 'Approved &#10003;' : 'Pending') + '</span></div>';
               }).join("") +
             '</div>'
           : '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:700;line-height:1.5;">' +
@@ -1420,7 +1424,7 @@
             '</div>' +
             '<div class="drv-kyc-grid">' +
               kycItems.map(function (it) {
-                return '<div class="drv-kyc-item"><span>' + esc(it[1]) + '</span><span>Offline Verified &#10003;</span></div>';
+                return '<div class="drv-kyc-item"><span>' + esc(it[1]) + '</span><span style="white-space:nowrap;flex-shrink:0;font-size:11px;">Verified &#10003;</span></div>';
               }).join("") +
             '</div>') +
       '</div>';
