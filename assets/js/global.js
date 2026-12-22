@@ -2359,6 +2359,13 @@
           out.innerHTML = '<div class="trk-item" style="text-align:center;color:#64748b;font-weight:600;">No booking found for +91 ' + escapeHtml(digits) + '. / इस नंबर पर कोई बुकिंग नहीं मिली।</div>';
           return;
         }
+        var focusBid = "";
+        try { focusBid = new URLSearchParams(window.location.search).get("bid") || ""; } catch (e) {}
+        if (focusBid) {
+          rows = rows.slice().sort(function (a, b) {
+            return (String(b.id) === String(focusBid) ? 1 : 0) - (String(a.id) === String(focusBid) ? 1 : 0);
+          });
+        }
         var hasActive = rows.some(function (b) {
           var s = String(b.status || "pending").toLowerCase();
           return s === "pending" || s === "confirmed";
@@ -2394,8 +2401,9 @@
                 '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">सूचना: आपके द्वारा चुने गए ड्राइवर (' + escapeHtml(reqDrv) + ') आपातकालीन कारण से उपलब्ध नहीं हैं, इसलिए आपकी सुविधा के लिए बुकिंग दूसरे सत्यापित ड्राइवर <strong>' + escapeHtml(curDrv) + '</strong> को आवंटित कर दी गई है।</div>' +
               '</div>';
           }
+          var isFocused = Boolean(focusBid && String(b.id) === String(focusBid));
           return (
-            '<div class="trk-item">' +
+            '<div class="trk-item"' + (isFocused ? ' style="border:2px solid #16a34a;box-shadow:0 8px 22px rgba(22,163,74,0.12);"' : '') + '>' +
               '<div class="trk-item-top">' +
                 '<div><strong style="font-size:15px;">#' + escapeHtml(b.id) + ' &bull; ' + escapeHtml(b.customer_name || "Rider") + '</strong> <span style="font-size:12px;color:#64748b;">' + escapeHtml(dt) + '</span></div>' +
                 '<span class="trk-badge" style="background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
@@ -2451,10 +2459,13 @@
     }
 
     try {
+      var spTrk = new URLSearchParams(window.location.search);
+      var urlPh = (spTrk.get("phone") || "").replace(/\D/g, "").slice(-10);
       var saved = (localStorage.getItem("bc_last_phone") || "").replace(/\D/g, "").slice(-10);
-      if (saved.length === 10) {
-        inp.value = saved;
-        lookup(saved);
+      var initPh = urlPh.length === 10 ? urlPh : saved;
+      if (initPh.length === 10) {
+        inp.value = initPh;
+        lookup(initPh);
       }
     } catch (e) {}
   }
