@@ -24,6 +24,7 @@
     rFilter: "active",
     duty: "on",
     contacted: {},
+    waChatOpened: {},
     broadcasts: [],
     soundOn: true,
     isLoadingFeed: false,
@@ -833,6 +834,7 @@
     if (!b) return;
     var custPhone = cleanPhone10(b.customer_phone);
     var shareText = buildCustomerConfirmWaMsg(b);
+    state.waChatOpened[String(b.id)] = true;
     var key = getCachedReceiptKey(b);
     var cachedFile = receiptPngCache[key];
     if (cachedFile) {
@@ -845,12 +847,60 @@
         }
       });
     }
+    setTimeout(function () {
+      renderBroadcastBar(false);
+      renderRides(false);
+    }, 300);
     if (!viaAnchor) {
       if (custPhone) {
         window.open("https://wa.me/91" + custPhone + "?text=" + shareText, "_blank", "noopener");
       } else {
         toast("Customer phone number missing.", true);
       }
+    }
+  }
+
+  async function shareBookingReceiptToCustomer(b, triggerBtn) {
+    if (!b) return;
+    var bidKey = String(b.id);
+    var fareNum = Number(b.final_fare || b.estimated_fare || 0);
+    var caption = state.waChatOpened[bidKey]
+      ? ("Bandikui Taxi \u2014 Official Fixed Fare Receipt \u2713\nBooking #" + b.id + (fareNum > 0 ? (" | Final Fare: \u20B9" + fareNum.toLocaleString("en-IN") + " (Locked)") : ""))
+      : decodeURIComponent(buildCustomerConfirmWaMsg(b));
+    var key = getCachedReceiptKey(b);
+    var pngFile = receiptPngCache[key];
+    if (!pngFile) {
+      var origHtml = triggerBtn ? triggerBtn.innerHTML : "";
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = "Preparing Receipt Image...";
+      }
+      pngFile = await drawBookingReceiptPng(b);
+      if (pngFile) receiptPngCache[key] = pngFile;
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.innerHTML = origHtml;
+      }
+    }
+    if (pngFile && navigator.share && navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+      try {
+        await navigator.share({
+          files: [pngFile],
+          title: "Bandikui Taxi \u2014 Booking #" + b.id + " Fare Receipt",
+          text: caption
+        });
+        toast("Receipt photo shared \u2713", false, "Shared", 2200);
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    if (pngFile) {
+      copyPngToClipboardSilent(pngFile);
+      triggerPngDownload(pngFile);
+      toast("Receipt PNG saved! Customer chat me attach (+) karke bhejein \u2713", false, "PNG Saved", 3600);
+    } else {
+      toast("Could not generate receipt PNG.", true);
     }
   }
 
@@ -1123,25 +1173,31 @@
 
     var lockedFareNum = Number(b.final_fare || b.estimated_fare || 0);
     var directWaHref = custPhone ? ("https://wa.me/91" + esc(custPhone) + "?text=" + buildCustomerConfirmWaMsg(b)) : "";
+    var chatOpened = Boolean(state.waChatOpened[String(b.id)]);
     warmReceiptPng(b);
     return (
       '<div class="drv-offer-box" style="background:#f0fdf4;border:2px solid #16a34a;">' +
-        '<div style="font-size:14px;font-weight:800;color:#166534;margin-bottom:8px;line-height:1.45;">' +
-          '&#10003; \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C \u0938\u0940\u0927\u0947 \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u0940 WhatsApp \u091A\u0948\u091F \u092E\u0947\u0902 \u0930\u0938\u0940\u0926 \u092D\u0947\u091C\u0947\u0902:' +
-          '<span style="display:block;font-size:11.5px;font-weight:700;color:#15803d;margin-top:2px;">Direct opens customer WhatsApp chat (no share popup).</span>' +
+        '<div style="font-size:13.5px;font-weight:800;color:#166534;margin-bottom:8px;line-height:1.45;">' +
+          '&#10003; \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C 2 \u0938\u094D\u091F\u0947\u092A \u092E\u0947\u0902 \u0930\u0938\u0940\u0926 \u092D\u0947\u091C\u0947\u0902:' +
         '</div>' +
         (directWaHref
-          ? '<a class="drv-btn drv-btn-wa-primary" href="' + directWaHref + '" target="_blank" rel="noopener" data-share-receipt="' + esc(b.id) + '" style="width:100%;min-height:52px;border-radius:13px;margin-bottom:8px;text-decoration:none;">' +
-              ICON_WA_RING_SVG +
-              '<span>Send in Customer WhatsApp &bull; \u0917\u094D\u0930\u093E\u0939\u0915 \u091A\u0948\u091F \u0916\u094B\u0932\u0947\u0902</span>' +
+          ? '<a class="drv-btn-sm ' + (chatOpened ? '' : 'drv-btn-wa-primary') + '" href="' + directWaHref + '" target="_blank" rel="noopener" data-share-receipt="' + esc(b.id) + '" style="width:100%;min-height:46px;border-radius:12px;margin-bottom:7px;text-decoration:none;' + (chatOpened ? 'background:#ffffff;color:#15803d;border:1.5px solid #86efac;' : '') + '">' +
+              ICON_WA_SVG +
+              '<span>' + (chatOpened ? '&#10003; 1. Customer Chat Opened (Top in WhatsApp)' : '1. Send Details in Customer Chat &bull; \u091A\u0948\u091F \u092E\u0947\u0902 \u092D\u0947\u091C\u0947\u0902') + '</span>' +
             '</a>'
-          : '<button type="button" class="drv-btn drv-btn-wa-primary" data-share-receipt="' + esc(b.id) + '" style="width:100%;min-height:52px;border-radius:13px;margin-bottom:8px;">' +
-              ICON_WA_RING_SVG +
-              '<span>Send in Customer WhatsApp &bull; \u092D\u0947\u091C\u0947\u0902</span>' +
-            '</button>') +
+          : '') +
+        '<button type="button" class="drv-btn ' + (chatOpened ? 'drv-btn-wa-primary' : 'drv-btn-wa-solid') + '" data-share-receipt-file="' + esc(b.id) + '" style="width:100%;min-height:48px;border-radius:12px;margin-bottom:6px;">' +
+          (chatOpened ? ICON_WA_RING_SVG : ICON_WA_SVG) +
+          '<span>2. Send Receipt Photo (PNG) &bull; \u092B\u094B\u091F\u094B \u0930\u0938\u0940\u0926 \u092D\u0947\u091C\u0947\u0902</span>' +
+        '</button>' +
+        '<div style="font-size:11px;font-weight:700;color:#15803d;margin-bottom:8px;line-height:1.35;">' +
+          (chatOpened
+            ? 'Customer ab WhatsApp me sabse upar hai \u2014 Step 2 dabakar seedha photo select karke bhejein.'
+            : 'Pehle Step 1 me message bhejein taaki customer WhatsApp me sabse upar aa jaye, phir Step 2 se PNG photo bhejein.') +
+        '</div>' +
         '<div class="drv-actions">' +
           (custPhone ? '<a class="drv-btn-sm drv-btn-call-solid" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' : '') +
-          '<button type="button" class="drv-btn-sm drv-btn-wa-solid" data-share-receipt-file="' + esc(b.id) + '"><i data-lucide="download" style="width:18px;height:18px;color:#15803d;"></i><span>Save PNG Receipt</span></button>' +
+          '<button type="button" class="drv-btn-sm drv-btn-wa-solid" data-save-receipt-png="' + esc(b.id) + '"><i data-lucide="download" style="width:18px;height:18px;color:#15803d;"></i><span>Save PNG Only</span></button>' +
           (mapsUrl ? '<a class="drv-btn-sm drv-map-btn full" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:19px;height:19px;color:#d97706;"></i><span>Open Google Maps Directions</span></a>' : '') +
           (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
           (showMyRidesLink ? '<button type="button" class="drv-btn-sm full" style="background:#ffffff;color:#1d4ed8;border-color:#bfdbfe;" data-open-ride="' + esc(b.id) + '"><span>View Details in My Rides &rarr;</span></button>' : '') +
@@ -2089,7 +2145,7 @@
         return;
       }
 
-      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-quick-refresh],[data-share-receipt],[data-share-receipt-file],[data-open-ride],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-quick-refresh],[data-share-receipt],[data-share-receipt-file],[data-save-receipt-png],[data-open-ride],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
       if (!t) return;
 
       var shareRecId = t.getAttribute("data-share-receipt");
@@ -2102,7 +2158,14 @@
       var shareRecFileId = t.getAttribute("data-share-receipt-file");
       if (shareRecFileId) {
         var rShareFile = (state.rides || []).find(function (x) { return String(x.id) === String(shareRecFileId); });
-        if (rShareFile) await saveReceiptPngToGallery(rShareFile, t);
+        if (rShareFile) await shareBookingReceiptToCustomer(rShareFile, t);
+        return;
+      }
+
+      var savePngId = t.getAttribute("data-save-receipt-png");
+      if (savePngId) {
+        var rSavePng = (state.rides || []).find(function (x) { return String(x.id) === String(savePngId); });
+        if (rSavePng) await saveReceiptPngToGallery(rSavePng, t);
         return;
       }
 
