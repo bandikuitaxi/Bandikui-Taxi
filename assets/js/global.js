@@ -2975,6 +2975,87 @@
       var elLookupBtn = document.getElementById("jd-lookup-btn");
       var elLookupRes = document.getElementById("jd-lookup-result");
       var elOwnerChatBtn = document.getElementById("jd-owner-chat-btn");
+      var elPhoneAlert = document.getElementById("jd-phone-alert");
+      var elStep2Err = document.getElementById("jd-step2-err");
+      var elStep1Next = document.getElementById("jd-step1-next");
+      var elStep2Back = document.getElementById("jd-step2-back");
+      var elStep2Next = document.getElementById("jd-step2-next");
+      var elStep3Back = document.getElementById("jd-step3-back");
+      var wizPanes = document.querySelectorAll("[data-jd-step-pane]");
+      var wizSteps = document.querySelectorAll("[data-jd-jump]");
+      var wizLines = document.querySelectorAll("[data-jd-line]");
+      var currentStep = 1;
+      var maxReachedStep = 1;
+      var checkedPhoneCache = {};
+
+      function setJoinStep(stepNum, scrollToTop) {
+        currentStep = stepNum;
+        if (stepNum > maxReachedStep) maxReachedStep = stepNum;
+        wizPanes.forEach(function (p) {
+          p.style.display = Number(p.getAttribute("data-jd-step-pane")) === stepNum ? "block" : "none";
+        });
+        wizSteps.forEach(function (s) {
+          var n = Number(s.getAttribute("data-jd-jump"));
+          s.classList.toggle("active", n === stepNum);
+          s.classList.toggle("done", n < stepNum);
+        });
+        wizLines.forEach(function (ln) {
+          var n = Number(ln.getAttribute("data-jd-line"));
+          ln.classList.toggle("done", n < stepNum);
+        });
+        if (elStep2Err) elStep2Err.style.display = "none";
+        if (elStatus) elStatus.style.display = "none";
+        if (scrollToTop) {
+          var card = document.querySelector("#jd-pane-apply .jd-app-card");
+          if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function validateStep2() {
+        var name = (elName ? elName.value : "").trim();
+        var phone = (elPhone ? elPhone.value : "").replace(/\D/g, "").slice(-10);
+        var model = (elModel ? elModel.value : "").trim();
+        var plate = (elPlate ? elPlate.value : "").trim().toUpperCase();
+        var dlNo = (elDlNo ? elDlNo.value : "").trim().toUpperCase();
+        function failStep2(msg, focusEl) {
+          if (elStep2Err) {
+            elStep2Err.textContent = msg;
+            elStep2Err.style.display = "block";
+          }
+          if (focusEl && focusEl.focus) focusEl.focus();
+          return false;
+        }
+        if (!compressedDocs.selfie) return failStep2("Please capture or upload your clear Driver Selfie photo first.");
+        if (!/^[6-9]\d{9}$/.test(phone)) return failStep2("Please enter valid 10-digit WhatsApp / mobile number.", elPhone);
+        if (!name || name.length < 2) return failStep2("Please enter valid driver name.", elName);
+        if (!model) return failStep2("Please enter car model name.", elModel);
+        if (!plate || plate.length < 4) return failStep2("Please enter valid vehicle RC number.", elPlate);
+        if (!dlNo || dlNo.length < 6) return failStep2("Please enter valid Driving License (DL) number.", elDlNo);
+        var cached = checkedPhoneCache[phone];
+        if (cached && cached.st && cached.st !== "rejected" && cached.hasDocs) {
+          if (elPhoneAlert && elPhoneAlert.scrollIntoView) elPhoneAlert.scrollIntoView({ behavior: "smooth", block: "center" });
+          return failStep2("This mobile number is already registered (" + cached.st + "). Check status above.", elPhone);
+        }
+        return true;
+      }
+
+      if (elStep1Next) elStep1Next.addEventListener("click", function () { setJoinStep(2, true); });
+      if (elStep2Back) elStep2Back.addEventListener("click", function () { setJoinStep(1, true); });
+      if (elStep2Next) elStep2Next.addEventListener("click", function () { if (validateStep2()) setJoinStep(3, true); });
+      if (elStep3Back) elStep3Back.addEventListener("click", function () { setJoinStep(2, true); });
+      wizSteps.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = Number(btn.getAttribute("data-jd-jump"));
+          if (target <= currentStep || target <= maxReachedStep) {
+            if (target === 3 && currentStep === 2 && !validateStep2()) return;
+            setJoinStep(target, false);
+          } else if (target === 2) {
+            setJoinStep(2, false);
+          } else if (target === 3 && validateStep2()) {
+            setJoinStep(3, false);
+          }
+        });
+      });
 
       function switchJdTab(mode) {
         var isSt = mode === "status";
@@ -3137,6 +3218,71 @@
             showJdStatus(err.message || "Invalid photo", true);
           }
         });
+      });
+
+      function renderPhoneInlineAlert(row, phone10) {
+        if (!elPhoneAlert) return;
+        if (!row) {
+          elPhoneAlert.style.display = "none";
+          return;
+        }
+        var m = parseDriverMeta(row);
+        checkedPhoneCache[phone10] = { st: m.st, hasDocs: Boolean(m.docs) };
+        if (m.st === "approved") {
+          elPhoneAlert.style.display = "block";
+          elPhoneAlert.style.background = "#ecfdf5";
+          elPhoneAlert.style.border = "1px solid #86efac";
+          elPhoneAlert.style.color = "#166534";
+          elPhoneAlert.innerHTML =
+            '&#10003; Aapka profile pehle se <strong>Approved</strong> hai! ' +
+            '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener" style="color:#1d4ed8;text-decoration:underline;margin-left:4px;">Open BT Driver App &rarr;</a>';
+        } else if (m.st === "rejected") {
+          elPhoneAlert.style.display = "block";
+          elPhoneAlert.style.background = "#fef2f2";
+          elPhoneAlert.style.border = "1px solid #fecaca";
+          elPhoneAlert.style.color = "#991b1b";
+          elPhoneAlert.innerHTML =
+            'Pichhli request update ke liye roki gayi thi' + (m.note ? (': <strong>' + escapeHtml(m.note) + '</strong>') : '.') +
+            ' Fresh photos upload karke submit karein.';
+        } else if (m.docs) {
+          elPhoneAlert.style.display = "block";
+          elPhoneAlert.style.background = "#fffbeb";
+          elPhoneAlert.style.border = "1px solid #fde047";
+          elPhoneAlert.style.color = "#92400e";
+          elPhoneAlert.innerHTML =
+            'Is number par application pehle se <strong>Pending Review</strong> me hai. ' +
+            '<button type="button" data-jd-go-status="' + escapeHtml(phone10) + '" style="background:none;border:0;padding:0;color:#1d4ed8;font-weight:800;text-decoration:underline;cursor:pointer;font-size:12.5px;">Live Status Dekhein &rarr;</button>';
+        } else {
+          elPhoneAlert.style.display = "none";
+        }
+      }
+
+      var lastEarlyLookup = "";
+      async function checkPhoneEarly(raw) {
+        var phone10 = String(raw || "").replace(/\D/g, "").slice(-10);
+        if (!/^[6-9]\d{9}$/.test(phone10)) {
+          if (elPhoneAlert) elPhoneAlert.style.display = "none";
+          return;
+        }
+        if (phone10 === lastEarlyLookup || !window.BC_SB) return;
+        lastEarlyLookup = phone10;
+        try {
+          var res = await window.BC_SB.rpc("driver_check_application", { p_phone: phone10 });
+          var row = (res && res.data && res.data.found) ? res.data : null;
+          renderPhoneInlineAlert(row, phone10);
+        } catch (e) {}
+      }
+      if (elPhone) {
+        elPhone.addEventListener("input", function () { checkPhoneEarly(elPhone.value); });
+        elPhone.addEventListener("blur", function () { checkPhoneEarly(elPhone.value); });
+      }
+      document.addEventListener("click", function (e) {
+        var goBtn = e.target && e.target.closest ? e.target.closest("[data-jd-go-status]") : null;
+        if (!goBtn) return;
+        var ph = goBtn.getAttribute("data-jd-go-status");
+        if (elLookupPhone) elLookupPhone.value = ph;
+        switchJdTab("status");
+        lookupDriverStatus(ph, elLookupRes);
       });
 
       function parseDriverMeta(v) {
@@ -3308,17 +3454,13 @@
         var area = (elArea ? elArea.value : "").trim();
         var hasAc = elAc ? elAc.checked : true;
 
-        if (!name || name.length < 2) { showJdStatus("Please enter valid driver name.", true); if (elName) elName.focus(); return; }
-        if (!/^[6-9]\d{9}$/.test(phone)) { showJdStatus("Please enter valid 10-digit WhatsApp / mobile number.", true); if (elPhone) elPhone.focus(); return; }
-        if (!model) { showJdStatus("Please enter car model name.", true); if (elModel) elModel.focus(); return; }
-        if (!plate || plate.length < 4) { showJdStatus("Please enter valid vehicle RC number.", true); if (elPlate) elPlate.focus(); return; }
-        if (!dlNo || dlNo.length < 6) { showJdStatus("Please enter valid Driving License (DL) number.", true); if (elDlNo) elDlNo.focus(); return; }
-        if (!compressedDocs.selfie) {
-          showJdStatus("Please take or upload your clear Driver Selfie photo.", true);
+        if (!name || name.length < 2 || !/^[6-9]\d{9}$/.test(phone) || !model || !plate || plate.length < 4 || !dlNo || dlNo.length < 6 || !compressedDocs.selfie) {
+          setJoinStep(2, true);
+          validateStep2();
           return;
         }
         if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.aadhaar_back || !compressedDocs.car) {
-          showJdStatus("Please upload all 4 document cards: Driving License, Vehicle RC, Aadhaar (Front & Back) & Vehicle Photo.", true);
+          showJdStatus("Please upload all 5 KYC photos: DL, RC, Aadhaar Front & Back & Vehicle Photo.", true);
           return;
         }
         if (elDocs && !elDocs.checked) { showJdStatus("Please confirm all uploaded documents are genuine.", true); return; }
@@ -3335,7 +3477,7 @@
 
         if (!window.BC_SB) {
           showJdStatus("Database connect nahi hua. Niche Owner Team se WhatsApp par baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Upload Documents & Submit Request \u2192"; }
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
           return;
         }
 
@@ -3343,7 +3485,7 @@
           var checkRes = await window.BC_SB.rpc("driver_check_application", { p_phone: phone });
           var existing = (checkRes.data && checkRes.data.found) ? checkRes.data : null;
           var exMeta = existing ? parseDriverMeta(existing) : null;
-          var needsDocsUpgrade = Boolean(existing && exMeta && !exMeta.docs && exMeta.st !== "approved");
+          var needsDocsUpgrade = Boolean(existing && exMeta && (!exMeta.docs || exMeta.st === "rejected") && exMeta.st !== "approved");
           var savedRow = existing || null;
           var alreadyExists = Boolean(existing && !needsDocsUpgrade);
 
@@ -3379,7 +3521,15 @@
               p_langs: reqLangs,
               p_has_ac: hasAc
             });
-            if (insRes.error || !insRes.data || !insRes.data.ok) throw new Error((insRes.error && insRes.error.message) || "Insert rejected");
+            if (insRes.error || !insRes.data || !insRes.data.ok) {
+              var errMsg = (insRes.error && insRes.error.message) || "Insert rejected";
+              if (exMeta && exMeta.st === "rejected") {
+                showJdStatus("Naye KYC photos upload ho gaye hain! Re-verification activate karne ke liye niche 'Text Owner Team' par apna number bhejein.", true);
+                if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
+                return;
+              }
+              throw new Error(errMsg);
+            }
             savedRow = {
               id: insRes.data.id,
               driver: name,
@@ -3396,18 +3546,20 @@
           }
 
           form.style.display = "none";
+          var wb = document.getElementById("jd-wiz-bar");
+          if (wb) wb.style.display = "none";
           if (elSuccess) elSuccess.style.display = "block";
           if (elSuccessMsg) {
             elSuccessMsg.textContent = alreadyExists
               ? "Is mobile number par aapki request pehle se registered hai! Niche aapka live Admin status dikh raha hai:"
-              : "Aapki driver request, Live Selfie aur KYC documents (DL, RC, Aadhaar Front & Back, Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
+              : "Aapki driver request, Live Selfie aur 5 KYC documents (DL, RC, Aadhaar Front & Back, Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
           }
           if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
           if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
           showToast(alreadyExists ? "Existing request status loaded" : "Selfie & KYC docs submitted!");
         } catch (err) {
           showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Owner Team se baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Upload Documents & Submit Request \u2192"; }
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
         }
       });
     }
