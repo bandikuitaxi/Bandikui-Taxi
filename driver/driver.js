@@ -291,10 +291,10 @@
     return [
       "\uD83D\uDE95 *BANDIKUI TAXI \u2014 OFFICIAL DRIVER ID*",
       "",
-      "\uD83D\uDC64 *Driver:* " + name + (isVer ? " \u2611\uFE0F Verified" : ""),
+      "\uD83D\uDC64 *Driver:* " + name + (isVer ? " \u2713 Verified" : ""),
       "\uD83D\uDE98 *Cab:* " + car,
-      "\u2B50 *Rating:* " + rate + " \u2605  |  \uD83D\uDEE3\uFE0F *Completed Trips:* " + trips,
-      (state.phone ? ("\uD83D\uDCDE *Direct Call / WhatsApp:* +91 " + state.phone) : ""),
+      "\u2B50 *Rating:* " + rate + " \u2605  |  \uD83D\uDEE3\uFE0F *Trips:* " + trips,
+      (state.phone ? ("\uD83D\uDCDE *Call / WhatsApp:* +91 " + state.phone) : ""),
       "",
       "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501",
       "\uD83C\uDF10 *Book Cab Online:*",
@@ -411,7 +411,7 @@
         var av = getActiveAvatar();
         var cv = document.createElement("canvas");
         cv.width = 900;
-        cv.height = 560;
+        cv.height = 600;
         var ctx = cv.getContext("2d");
 
         Promise.all([loadCanvasImg(av), loadCanvasImg("../assets/img/logo.svg")]).then(function (imgs) {
@@ -419,10 +419,10 @@
           var logoImg = imgs[1];
 
           ctx.fillStyle = "#f8fafc";
-          ctx.fillRect(0, 0, 900, 560);
+          ctx.fillRect(0, 0, 900, 600);
 
           // Card surface
-          drawRoundedRect(ctx, 18, 18, 864, 524, 28);
+          drawRoundedRect(ctx, 18, 18, 864, 564, 28);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
           ctx.lineWidth = 2;
@@ -430,7 +430,7 @@
           ctx.stroke();
 
           ctx.save();
-          drawRoundedRect(ctx, 18, 18, 864, 524, 28);
+          drawRoundedRect(ctx, 18, 18, 864, 564, 28);
           ctx.clip();
 
           // Top Amber Header Band
@@ -470,18 +470,18 @@
           // Avatar Circle
           ctx.save();
           ctx.beginPath();
-          ctx.arc(132, 232, 82, 0, Math.PI * 2);
+          ctx.arc(132, 252, 82, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
           if (avImg) {
-            ctx.drawImage(avImg, 50, 150, 164, 164);
+            ctx.drawImage(avImg, 50, 170, 164, 164);
           } else {
             ctx.fillStyle = "#1d4ed8";
-            ctx.fillRect(50, 150, 164, 164);
+            ctx.fillRect(50, 170, 164, 164);
             ctx.fillStyle = "#ffffff";
             ctx.font = "800 54px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(getInitials(v.driver), 132, 250);
+            ctx.fillText(getInitials(v.driver), 132, 270);
             ctx.textAlign = "left";
           }
           ctx.restore();
@@ -489,68 +489,77 @@
           ctx.lineWidth = 6;
           ctx.strokeStyle = isVer ? "#16a34a" : "#f59e0b";
           ctx.beginPath();
-          ctx.arc(132, 232, 82, 0, Math.PI * 2);
+          ctx.arc(132, 252, 82, 0, Math.PI * 2);
           ctx.stroke();
 
           if (isVer) {
-            drawVerifiedBadge(ctx, 194, 294, 20);
+            drawVerifiedBadge(ctx, 194, 314, 20);
           }
 
-          // Driver Name + Blue Tick Seal
+          // Driver Name + Status Pill + Phone (cleanly spaced, zero overlap)
           var driverName = String(v.driver || "Partner Driver").slice(0, 22);
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 36px sans-serif";
-          ctx.fillText(driverName, 248, 192);
+          ctx.font = "800 38px sans-serif";
+          ctx.fillText(driverName, 248, 172);
           var nameW = ctx.measureText(driverName).width;
           if (isVer) {
-            drawVerifiedBadge(ctx, Math.min(836, 248 + nameW + 24), 180, 16);
+            drawVerifiedBadge(ctx, Math.min(836, 248 + nameW + 24), 160, 16);
+            drawRoundedRect(ctx, 248, 188, 186, 30, 15);
+            ctx.fillStyle = "#dcfce7";
+            ctx.fill();
+            ctx.fillStyle = "#15803d";
+            ctx.font = "800 13.5px sans-serif";
+            ctx.fillText("VERIFIED PARTNER \u2713", 264, 208);
           } else {
-            drawRoundedRect(ctx, 248, 206, 190, 28, 14);
+            drawRoundedRect(ctx, 248, 188, 204, 30, 15);
             ctx.fillStyle = "#fef3c7";
             ctx.fill();
-            ctx.fillStyle = "#b45309";
-            ctx.font = "800 13px sans-serif";
-            ctx.fillText("UNVERIFIED DRIVER", 264, 225);
+            ctx.fillStyle = "#92400e";
+            ctx.font = "800 13.5px sans-serif";
+            ctx.fillText("REGISTERED PARTNER", 266, 208);
           }
 
           if (state.phone) {
             ctx.fillStyle = "#1d4ed8";
-            ctx.font = "800 22px sans-serif";
-            ctx.fillText("+91 " + state.phone, 248, isVer ? 228 : 260);
+            ctx.font = "800 24px sans-serif";
+            ctx.fillText("+91 " + state.phone, 248, 250);
           }
 
-          // 2x2 Info Cards
-          var boxY1 = 248, boxY2 = 342;
+          // 2x2 Info Cards (clean spacing + readable typography)
+          var isLangOnly = /^(hindi|english|rajasthani|marwari|hinglish|urdu)(\s*[,\/&]\s*(hindi|english|rajasthani|marwari|hinglish|urdu))*$/i.test(String(m.area || "").trim());
+          var areaLbl = isLangOnly ? "LANGUAGES" : "SERVICE AREA";
+          var areaVal = m.area ? String(m.area).slice(0, 24) : "Bandikui & All Routes";
+          var boxY1 = 272, boxY2 = 374;
           var boxes = [
-            { x: 248, y: boxY1, w: 300, h: 80, lbl: "CAB & MODEL", val: String(v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "") },
-            { x: 564, y: boxY1, w: 292, h: 80, lbl: "CAPACITY", val: String(v.seats || 4) + " Seats  \u2022  " + (v.has_ac !== false ? "AC Cab" : "Non-AC") },
-            { x: 248, y: boxY2, w: 300, h: 80, lbl: "RATING & TRIPS", val: Number(v.rating || 5.0).toFixed(1) + " \u2605  \u2022  " + String(Number(v.trips || 0)) + " Trips" },
-            { x: 564, y: boxY2, w: 292, h: 80, lbl: "BASE / SERVICE AREA", val: String(m.area || "Bandikui & All Routes").slice(0, 26) }
+            { x: 248, y: boxY1, w: 300, h: 88, lbl: "CAB & MODEL", val: String(v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "") },
+            { x: 564, y: boxY1, w: 292, h: 88, lbl: "CAPACITY", val: String(v.seats || 4) + " Seats  \u2022  " + (v.has_ac !== false ? "AC Cab" : "Non-AC") },
+            { x: 248, y: boxY2, w: 300, h: 88, lbl: "RATING & TRIPS", val: Number(v.rating || 5.0).toFixed(1) + " \u2605  \u2022  " + String(Number(v.trips || 0)) + " Trips" },
+            { x: 564, y: boxY2, w: 292, h: 88, lbl: areaLbl, val: areaVal }
           ];
           boxes.forEach(function (bx) {
-            drawRoundedRect(ctx, bx.x, bx.y, bx.w, bx.h, 14);
+            drawRoundedRect(ctx, bx.x, bx.y, bx.w, bx.h, 15);
             ctx.fillStyle = "#f8fafc";
             ctx.fill();
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = "#e2e8f0";
+            ctx.strokeStyle = "#cbd5e1";
             ctx.stroke();
-            ctx.fillStyle = "#64748b";
-            ctx.font = "800 12px sans-serif";
-            ctx.fillText(bx.lbl, bx.x + 14, bx.y + 26);
+            ctx.fillStyle = "#475569";
+            ctx.font = "800 14px sans-serif";
+            ctx.fillText(bx.lbl, bx.x + 15, bx.y + 30);
             ctx.fillStyle = "#0f172a";
-            ctx.font = "800 19px sans-serif";
-            ctx.fillText(bx.val, bx.x + 14, bx.y + 58);
+            ctx.font = "800 21px sans-serif";
+            ctx.fillText(bx.val, bx.x + 15, bx.y + 64);
           });
 
           // Bottom Footer Strip
           ctx.fillStyle = "#1d4ed8";
-          ctx.fillRect(18, 444, 864, 98);
+          ctx.fillRect(18, 480, 864, 102);
           ctx.fillStyle = "#facc15";
-          ctx.font = "800 22px sans-serif";
-          ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 44, 486);
+          ctx.font = "800 23px sans-serif";
+          ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 44, 524);
           ctx.fillStyle = "#ffffff";
-          ctx.font = "600 17px sans-serif";
-          ctx.fillText("24x7 Verified Local & Outstation Cabs  \u2022  Share / Join Driver Network", 44, 518);
+          ctx.font = "700 17px sans-serif";
+          ctx.fillText("24x7 Local & Outstation Cabs  \u2022  Bandikui, Dausa & All Routes", 44, 556);
           ctx.restore();
 
           canvasToPngFile(cv, "bandikui-taxi-partner-id.png").then(resolve);
