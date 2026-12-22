@@ -3,6 +3,7 @@
 
   var STORAGE_AUTH = "bt_drv_auth_v2";
   var STORAGE_CONTACTED = "bt_drv_contacted_v1";
+  var STORAGE_RECEIPT_SENT = "bt_drv_receipt_sent_v1";
   var STORAGE_SOUND = "bt_drv_sound_v1";
   var OWNER_WA = "918094006019";
 
@@ -39,8 +40,22 @@
   try {
     var savedC = JSON.parse(localStorage.getItem(STORAGE_CONTACTED) || "{}");
     if (savedC && typeof savedC === "object") state.contacted = savedC;
+    var savedRs = JSON.parse(localStorage.getItem(STORAGE_RECEIPT_SENT) || "{}");
+    if (savedRs && typeof savedRs === "object") {
+      if (savedRs.chat && typeof savedRs.chat === "object") state.waChatOpened = savedRs.chat;
+      if (savedRs.photo && typeof savedRs.photo === "object") state.receiptPhotoShared = savedRs.photo;
+    }
     state.soundOn = localStorage.getItem(STORAGE_SOUND) !== "0";
   } catch (e) {}
+
+  function persistReceiptStepState() {
+    try {
+      localStorage.setItem(STORAGE_RECEIPT_SENT, JSON.stringify({
+        chat: state.waChatOpened,
+        photo: state.receiptPhotoShared
+      }));
+    } catch (e) {}
+  }
 
   function sb() {
     return window.BC_SB || null;
@@ -825,6 +840,7 @@
     var custPhone = cleanPhone10(b.customer_phone);
     var shareText = buildCustomerConfirmWaMsg(b);
     state.waChatOpened[String(b.id)] = true;
+    persistReceiptStepState();
     warmReceiptPng(b);
     setTimeout(function () {
       renderBroadcastBar(false);
@@ -869,6 +885,7 @@
           text: caption
         });
         state.receiptPhotoShared[bidKey] = true;
+        persistReceiptStepState();
         renderBroadcastBar(false);
         renderRides(false);
         toast("Receipt photo shared \u2713", false, "Shared", 2200);
@@ -880,6 +897,7 @@
     if (pngFile) {
       triggerPngDownload(pngFile);
       state.receiptPhotoShared[bidKey] = true;
+      persistReceiptStepState();
       renderBroadcastBar(false);
       renderRides(false);
       toast("Receipt PNG saved! Customer chat me attach (+) karke bhejein \u2713", false, "PNG Saved", 3600);
@@ -1223,7 +1241,8 @@
         return [b.id, b.my_requested ? 1 : 0, b.request_count || 0, b.estimated_fare || 0, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || ""].join("~");
       }).join(";"),
       myAllottedToday.map(function (b) {
-        return [b.id, b.status || "", b.final_fare || 0, b.estimated_fare || 0, b.customer_phone || "", b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || "", state.contacted[String(b.id)] ? 1 : 0].join("~");
+        var bidKey = String(b.id);
+        return [b.id, b.status || "", b.final_fare || 0, b.estimated_fare || 0, b.customer_phone || "", b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || "", state.contacted[bidKey] ? 1 : 0, state.waChatOpened[bidKey] ? 1 : 0, state.receiptPhotoShared[bidKey] ? 1 : 0].join("~");
       }).join(";"),
       allottedSlim.map(function (b) {
         return [b.id, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.estimated_fare || 0, b.driver_action || ""].join("~");
@@ -1536,7 +1555,9 @@
           b.status || "", b.final_fare || "", b.estimated_fare || "",
           b.customer_name || "", b.customer_phone || "", b.pickup || "", b.destination || "",
           b.travel_datetime || "", b.passengers || "", b.ac_preference ? 1 : 0, b.trip_type || "",
-          state.contacted[String(b.id)] ? 1 : 0
+          state.contacted[String(b.id)] ? 1 : 0,
+          state.waChatOpened[String(b.id)] ? 1 : 0,
+          state.receiptPhotoShared[String(b.id)] ? 1 : 0
         ].join("~");
       }).join(";")
     ].join("||");
@@ -1891,10 +1912,13 @@
             removedActiveIds.push(oldId);
             delete state.seenAssignedIds[oldId];
             delete state.contacted[oldId];
+            delete state.waChatOpened[oldId];
+            delete state.receiptPhotoShared[oldId];
           }
         });
         if (removedActiveIds.length) {
           try { localStorage.setItem(STORAGE_CONTACTED, JSON.stringify(state.contacted)); } catch (e) {}
+          persistReceiptStepState();
         }
       }
       waitingList.forEach(function (b) {
