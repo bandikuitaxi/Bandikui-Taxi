@@ -34,6 +34,7 @@
     seenWaitIds: {},
     seenAssignedIds: {},
     lastSyncedAt: null,
+    syncError: false,
     lastSigs: { top: "", stats: "", bcast: "", rides: "" }
   };
 
@@ -202,9 +203,16 @@
     var pill = document.getElementById("drv-sync-pill");
     if (!pill) return;
     if (isSyncing) {
+      pill.classList.remove("is-offline");
       pill.textContent = "Syncing...";
       return;
     }
+    if (navigator.onLine === false || state.syncError) {
+      pill.classList.add("is-offline");
+      pill.textContent = navigator.onLine === false ? "Offline \u2022 No Net" : "Offline \u2022 Retry";
+      return;
+    }
+    pill.classList.remove("is-offline");
     if (state.lastSyncedAt) {
       try {
         var t = new Date(state.lastSyncedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
@@ -595,7 +603,7 @@
         var av = getActiveAvatar();
         var cv = document.createElement("canvas");
         cv.width = 900;
-        cv.height = 720;
+        cv.height = 736;
         var ctx = cv.getContext("2d");
 
         Promise.all([loadCanvasImg(av), loadCanvasImg("../assets/img/logo.svg")]).then(function (imgs) {
@@ -607,9 +615,9 @@
           var tripInfo = getTripModeInfo(b);
 
           ctx.fillStyle = "#f1f5f9";
-          ctx.fillRect(0, 0, 900, 720);
+          ctx.fillRect(0, 0, 900, 736);
 
-          drawRoundedRect(ctx, 18, 18, 864, 684, 28);
+          drawRoundedRect(ctx, 18, 18, 864, 700, 28);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
           ctx.lineWidth = 2;
@@ -617,7 +625,7 @@
           ctx.stroke();
 
           ctx.save();
-          drawRoundedRect(ctx, 18, 18, 864, 684, 28);
+          drawRoundedRect(ctx, 18, 18, 864, 700, 28);
           ctx.clip();
 
           // Official Navy & Gold Header
@@ -704,7 +712,7 @@
           });
 
           // Pickup & Drop Route Card
-          drawRoundedRect(ctx, 42, 372, 816, 152, 18);
+          drawRoundedRect(ctx, 42, 372, 816, 166, 18);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
           ctx.lineWidth = 1.5;
@@ -718,13 +726,13 @@
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
           ctx.moveTo(72, 424);
-          ctx.lineTo(72, 470);
+          ctx.lineTo(72, 474);
           ctx.lineWidth = 2;
           ctx.strokeStyle = "#94a3b8";
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = "#0f172a";
-          ctx.fillRect(65, 474, 14, 14);
+          ctx.fillRect(65, 478, 14, 14);
 
           ctx.fillStyle = "#64748b";
           ctx.font = "800 12px sans-serif";
@@ -735,13 +743,13 @@
 
           ctx.fillStyle = "#64748b";
           ctx.font = "800 12px sans-serif";
-          ctx.fillText("DROP DESTINATION", 96, 476);
+          ctx.fillText("DROP DESTINATION", 96, 480);
           ctx.fillStyle = "#0f172a";
           ctx.font = "800 19px sans-serif";
-          drawWrappedCanvasText(ctx, b.destination || "-", 96, 500, 742, 23, 2);
+          drawWrappedCanvasText(ctx, b.destination || "-", 96, 504, 742, 23, 2);
 
           // Assigned Driver Bar
-          drawRoundedRect(ctx, 42, 540, 816, 86, 16);
+          drawRoundedRect(ctx, 42, 554, 816, 86, 16);
           ctx.fillStyle = "#fffbeb";
           ctx.fill();
           ctx.lineWidth = 1.5;
@@ -750,18 +758,18 @@
 
           ctx.save();
           ctx.beginPath();
-          ctx.arc(88, 583, 28, 0, Math.PI * 2);
+          ctx.arc(88, 597, 28, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
           if (avImg) {
-            ctx.drawImage(avImg, 60, 555, 56, 56);
+            ctx.drawImage(avImg, 60, 569, 56, 56);
           } else {
             ctx.fillStyle = "#1d4ed8";
-            ctx.fillRect(60, 555, 56, 56);
+            ctx.fillRect(60, 569, 56, 56);
             ctx.fillStyle = "#ffffff";
             ctx.font = "800 22px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(getInitials(v.driver), 88, 591);
+            ctx.fillText(getInitials(v.driver), 88, 605);
             ctx.textAlign = "left";
           }
           ctx.restore();
@@ -769,32 +777,32 @@
           var dTitle = String(v.driver || "Assigned Driver").slice(0, 24);
           ctx.fillStyle = "#92400e";
           ctx.font = "800 11.5px sans-serif";
-          ctx.fillText("ASSIGNED PARTNER DRIVER & CAB", 132, 564);
+          ctx.fillText("ASSIGNED PARTNER DRIVER & CAB", 132, 578);
           ctx.fillStyle = "#0f172a";
           ctx.font = "800 20px sans-serif";
-          ctx.fillText(dTitle, 132, 590);
+          ctx.fillText(dTitle, 132, 604);
           if (isVer) {
-            drawVerifiedBadge(ctx, Math.min(540, 132 + ctx.measureText(dTitle).width + 18), 583, 12);
+            drawVerifiedBadge(ctx, Math.min(540, 132 + ctx.measureText(dTitle).width + 18), 597, 12);
           }
           ctx.fillStyle = "#334155";
           ctx.font = "700 15px sans-serif";
-          ctx.fillText("+91 " + (state.phone || "-") + "  \u2022  " + String(v.model || "Cab"), 132, 613);
+          ctx.fillText("+91 " + (state.phone || "-") + "  \u2022  " + String(v.model || "Cab"), 132, 627);
 
           ctx.textAlign = "right";
           ctx.fillStyle = "#0f172a";
           ctx.font = "800 16px sans-serif";
-          ctx.fillText("Partner #DRV-" + String(v.id || "-"), 836, 590);
+          ctx.fillText("Partner #DRV-" + String(v.id || "-"), 836, 604);
           ctx.textAlign = "left";
 
           // Official Footer
           ctx.fillStyle = "#16a34a";
-          ctx.fillRect(18, 644, 864, 58);
+          ctx.fillRect(18, 658, 864, 60);
           ctx.fillStyle = "#ffffff";
           ctx.font = "800 17px sans-serif";
-          ctx.fillText("Bandikui Taxi \u2022 Official Fare Locked Receipt \u2713", 42, 679);
+          ctx.fillText("Bandikui Taxi \u2022 Official Fare Locked Receipt \u2713", 42, 694);
           ctx.font = "700 16px sans-serif";
           ctx.textAlign = "right";
-          ctx.fillText("Support: +91 8094006019", 856, 679);
+          ctx.fillText("Support: +91 8094006019", 856, 694);
           ctx.textAlign = "left";
           ctx.restore();
 
@@ -1857,6 +1865,7 @@
       state.meta = meta;
       state.isLoadingFeed = false;
       state.lastSyncedAt = Date.now();
+      state.syncError = false;
       try {
         localStorage.setItem(STORAGE_AUTH, JSON.stringify({
           phone: phone10,
@@ -1962,6 +1971,7 @@
       return true;
     } catch (err) {
       state.isLoadingFeed = false;
+      state.syncError = true;
       if (!silent) showGateMsg("Network error: " + (err.message || "Try again"));
       return false;
     } finally {
@@ -2454,12 +2464,21 @@
     var logoutBtn = document.getElementById("drv-logout-btn");
     if (logoutBtn) {
       logoutBtn.addEventListener("click", function () {
-        try { localStorage.removeItem(STORAGE_AUTH); } catch (e) {}
+        try {
+          localStorage.removeItem(STORAGE_AUTH);
+          localStorage.removeItem(STORAGE_CONTACTED);
+          localStorage.removeItem(STORAGE_RECEIPT_SENT);
+        } catch (e) {}
         state.driver = null;
         state.phone = "";
         state.sig = "";
         state.rides = [];
         state.broadcasts = [];
+        state.contacted = {};
+        state.waChatOpened = {};
+        state.receiptPhotoShared = {};
+        state.lastSyncedAt = null;
+        state.syncError = false;
         state.tab = "today";
         state.hasSyncedOnce = false;
         state.seenWaitIds = {};
@@ -2499,6 +2518,18 @@
         deferredPrompt = null;
         installBtns.forEach(function (x) { if (x.id !== "drv-support-install") x.style.display = "none"; });
       });
+    });
+
+    window.addEventListener("offline", function () {
+      state.syncError = true;
+      updateSyncPill(false);
+    });
+    window.addEventListener("online", function () {
+      state.syncError = false;
+      updateSyncPill(false);
+      if (state.driver && state.phone && state.sig) {
+        authenticateAndSync(state.phone, "", state.sig, true);
+      }
     });
 
     setInterval(function () {
