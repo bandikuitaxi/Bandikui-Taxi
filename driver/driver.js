@@ -704,10 +704,21 @@
     var waitItems = (state.broadcasts || []).filter(function (b) {
       return b.feed_kind === "broadcast_waiting" && !isBackDatedBooking(b);
     }).slice(0, 6);
+    var todayYmd = todayIstYmd();
     var allottedAll = (state.broadcasts || []).filter(function (b) {
-      return b.feed_kind === "broadcast_allotted" && isTodayIso(b.created_at);
+      var isOtherAllot = b.feed_kind === "broadcast_allotted" || (b.feed_kind === "history" && b.is_allotted);
+      if (!isOtherAllot) return false;
+      var createdYmd = "";
+      if (b.created_at) {
+        var cMs = Date.parse(b.created_at);
+        if (!isNaN(cMs)) createdYmd = istYmdFromMs(cMs);
+      }
+      var tripYmd = getBookingTripYmd(b);
+      return createdYmd === todayYmd || tripYmd >= todayYmd;
     });
-    var allottedSlim = allottedAll.slice(0, 4);
+    var allottedSlim = allottedAll.slice(0, 6);
+    var vObj = state.driver || {};
+    var isVer = vObj.badge === true || /verified|true/i.test(String(vObj.badge || ""));
 
     if (offersBadge) {
       offersBadge.textContent = waitItems.length > 99 ? "99+" : String(waitItems.length);
@@ -742,10 +753,13 @@
     var sig = [
       state.duty,
       state.isLoadingFeed ? 1 : 0,
+      isVer ? 1 : 0,
       waitItems.map(function (b) {
         return [b.id, b.my_requested ? 1 : 0, b.request_count || 0, b.estimated_fare || 0, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || ""].join("~");
       }).join(";"),
-      allottedSlim.map(function (b) { return [b.id, b.pickup || "", b.destination || ""].join("~"); }).join(";"),
+      allottedSlim.map(function (b) {
+        return [b.id, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.estimated_fare || 0, b.driver_action || ""].join("~");
+      }).join(";"),
       allottedAll.length
     ].join("||");
     if (state.lastSigs.bcast === sig) return;
@@ -860,21 +874,61 @@
     }).join("");
 
     var tickerHead = allottedSlim.length
-      ? '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:0 2px;"><span style="font-size:12px;font-weight:800;color:#475569;">Today\'s Allotted Updates &bull; \u0906\u091C \u0906\u0935\u0902\u091F\u093F\u0924 \u092C\u0941\u0915\u093F\u0902\u0917</span><button type="button" data-r-filter="history" style="border:0;background:none;color:#0f172a;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;text-decoration:underline;">Missed / History &rarr;</button></div>'
+      ? '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding:0 2px;"><span style="font-size:12.5px;font-weight:800;color:#0f172a;">Allotted to Other Drivers &bull; \u0905\u0928\u094D\u092F \u0921\u094D\u0930\u093E\u0907\u0935\u0930 \u0915\u094B \u0906\u0935\u0902\u091F\u093F\u0924</span><button type="button" data-r-filter="history" style="border:0;background:none;color:#1d4ed8;font-size:12px;font-weight:800;cursor:pointer;padding:2px 4px;">Missed / History &rarr;</button></div>'
       : '';
 
     var tickerHtml = allottedSlim.map(function (b) {
+      var rider = String(b.customer_name || "Customer").trim();
+      var pax = Number(b.passengers || 1);
+      var whenTxt = formatWhenLabel(b);
+      var tripInfo = getTripModeInfo(b);
+      var fareNum = Number(b.estimated_fare || 0);
+      var badgeWaMsg = encodeURIComponent(
+        "Hello Bandikui Taxi Team, I am " + (vObj.driver || "Driver") +
+        " (+91 " + (state.phone || "") + ", Partner #DRV-" + (vObj.id || "-") + ", " + (vObj.model || "Cab") + ").\n" +
+        "I saw Booking #" + b.id + " was allotted to another driver. I want to get the Verified Blue Badge (✓) to increase my booking allotment priority. Please share the details."
+      );
+      var upsellBox = isVer ? "" : (
+        '<div style="margin-top:9px;padding:10px 11px;border-radius:12px;background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border:1.5px solid #f59e0b;">' +
+          '<div style="font-size:12px;font-weight:800;color:#92400e;line-height:1.45;margin-bottom:8px;">' +
+            'Boost Your Allotment Priority: Verified Badge (&#10003;) drivers get top preference.<br />' +
+            '<span style="font-weight:700;">\u0905\u0917\u0932\u0940 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u0947\u0902 \u0905\u092A\u0928\u0947 \u091A\u093E\u0902\u0938 \u092C\u0922\u093C\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0935\u0947\u0930\u093F\u092B\u093E\u0907\u0921 \u092C\u0948\u091C (&#10003;) \u0932\u0947\u0902 \u0914\u0930 \u091F\u0940\u092E \u0938\u0947 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
+          '</div>' +
+          '<a href="https://wa.me/' + OWNER_WA + '?text=' + badgeWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-green" style="width:100%;min-height:44px;font-size:12.5px;border-radius:11px;">' +
+            '<i data-lucide="message-circle" style="width:17px;height:17px;"></i>' +
+            '<span>Get Verified Badge on WhatsApp &bull; \u0935\u094D\u0939\u093E\u091F\u094D\u0938\u0910\u092A \u092A\u0930 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902</span>' +
+          '</a>' +
+        '</div>'
+      );
+
       return (
-        '<div class="drv-bcast-ticker">' +
-          '<span class="drv-bcast-id" style="font-size:11px;padding:2px 7px;">#' + esc(b.id) + '</span>' +
-          '<div class="drv-bcast-ticker-route">' + esc(b.pickup || "-") + ' &rarr; ' + esc(b.destination || "-") + '</div>' +
-          '<button type="button" class="drv-badge drv-b-info" style="cursor:pointer;" data-r-filter="history">ALLOTTED TO OTHER</button>' +
+        '<div class="drv-bcast-chip" style="border-color:#cbd5e1;background:#ffffff;">' +
+          '<div class="drv-bcast-top">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span class="drv-bcast-id">Booking #' + esc(b.id) + '</span>' +
+              '<span class="drv-badge drv-b-info">ALLOTTED TO OTHER</span>' +
+            '</div>' +
+            (fareNum > 0 ? '<span class="drv-fare-pill">Est. &#8377;' + esc(fareNum.toLocaleString("en-IN")) + '</span>' : '') +
+          '</div>' +
+          '<div class="drv-bcast-pills">' +
+            '<span class="drv-pill-info drv-pill-rider">Booked by: <strong>' + esc(rider) + '</strong></span>' +
+            '<span class="drv-pill-info drv-pill-pax">' + esc(pax) + ' ' + (pax === 1 ? 'Passenger' : 'Passengers') + '</span>' +
+            '<span class="drv-pill-info ' + tripInfo.cls + '">' + esc(tripInfo.pill) + '</span>' +
+            '<span class="drv-pill-info drv-pill-oneway">' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
+          '</div>' +
+          renderTimelineRoute(b.pickup, b.destination, whenTxt) +
+          '<div style="padding:9px 11px;border-radius:11px;background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-size:12px;font-weight:700;line-height:1.45;">' +
+            (b.driver_action === "rejected"
+              ? 'You declined this booking &mdash; now allotted to another driver. / \u0906\u092A\u0928\u0947 \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0905\u0938\u094D\u0935\u0940\u0915\u093E\u0930 \u0915\u0940 \u0925\u0940 \u2014 \u0905\u092C \u0905\u0928\u094D\u092F \u0921\u094D\u0930\u093E\u0907\u0935\u0930 \u0915\u094B \u0906\u0935\u0902\u091F\u093F\u0924 \u0939\u0948\u0964'
+              : 'Allotted to another driver &bull; \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u093F\u0938\u0940 \u0905\u0928\u094D\u092F \u0921\u094D\u0930\u093E\u0907\u0935\u0930 \u0915\u094B \u0906\u0935\u0902\u091F\u093F\u0924 \u0939\u094B \u0917\u0908 \u0939\u0948\u0964') +
+          '</div>' +
+          upsellBox +
         '</div>'
       );
     }).join("");
 
     bar.style.display = "flex";
-    bar.innerHTML = headHtml + waitHtml + emptyStateHtml + tickerHead + tickerHtml;
+    bar.innerHTML = headHtml + waitHtml + tickerHead + tickerHtml + emptyStateHtml;
     if (window.lucide) lucide.createIcons({ nodes: [bar] });
   }
 
@@ -1446,7 +1500,7 @@
       var rawFeed = (feedRes && !feedRes.error && Array.isArray(feedRes.data)) ? feedRes.data : [];
       state.rides = rawFeed;
       state.broadcasts = rawFeed.filter(function (b) {
-        return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted";
+        return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted" || (b.feed_kind === "history" && b.is_allotted);
       });
       var newAssigned = state.rides.filter(function (r) { return r.feed_kind === "assigned"; });
       var waitingList = state.broadcasts.filter(function (b) { return b.feed_kind === "broadcast_waiting"; });
