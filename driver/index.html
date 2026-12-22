@@ -196,13 +196,13 @@
       transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
     }
     .drv-icon-btn:active { transform: scale(0.94); }
-    .drv-icon-btn.is-muted { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .drv-icon-btn.is-muted { background: #f1f5f9; border-color: #cbd5e1; color: #64748b; }
 
     .drv-wrap {
       max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding: calc(76px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px));
+      padding: calc(82px + env(safe-area-inset-top, 0px)) 12px calc(92px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Partner ID Card & Sliding ON/OFF Switch */
@@ -402,40 +402,35 @@
     .drv-switch-btn.is-on .drv-switch-knob { transform: translateX(38px); }
     .drv-switch-lbl { z-index: 1; padding: 0 8px; letter-spacing: 0.4px; pointer-events: none; }
 
-    /* Tappable Stats Strip (Unified Navy / Gold / Emerald) */
-    .drv-stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 7px;
-      margin-bottom: 12px;
-    }
-    .drv-stat {
-      appearance: none;
-      width: 100%;
+    /* Clean My Rides Earnings Header + 3-Tab Bar */
+    .drv-rides-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-radius: 16px;
       background: #ffffff;
       border: 1px solid var(--drv-line);
-      border-top: 3px solid #0f172a;
-      border-radius: 13px;
-      padding: 9px 4px;
-      text-align: center;
-      cursor: pointer;
-      font-family: inherit;
-      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
-      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      border-left: 4px solid #16a34a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
     }
-    .drv-stat:active { transform: scale(0.96); }
-    .drv-stat.st-active { border-top-color: #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
-    .drv-stat.st-done { border-top-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 55%); }
-    .drv-stat.st-total { border-top-color: #0f172a; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 55%); }
-    .drv-stat.st-earn { border-top-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 55%); }
-    .drv-stat.is-selected { box-shadow: 0 4px 12px rgba(15,23,42,0.12); border-color: #0f172a; }
-    .drv-stat span { display: block; font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.35px; }
-    .drv-stat strong { display: block; font-size: 16.5px; font-weight: 800; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .drv-earn-pill {
+      text-align: right;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 6px 11px;
+      flex-shrink: 0;
+    }
+    .drv-earn-pill span { display: block; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.35px; color: #15803d; }
+    .drv-earn-pill strong { display: block; font-size: 16px; font-weight: 800; color: #166534; font-variant-numeric: tabular-nums; }
 
-    /* Full-Width Segmented Chips (Zero Right-Side Gap!) */
+    /* Full-Width 3-Tab Segmented Chips */
     .drv-chips {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
       padding: 4px;
       background: #e2e8f0;
@@ -1123,16 +1118,20 @@
       </section>
 
       <section id="dpane-rides" style="display:none;">
-        <section class="drv-stats" aria-label="Ride summary">
-          <button type="button" class="drv-stat st-active is-selected" data-stat-filter="active"><span>Active</span><strong id="ds-active">0</strong></button>
-          <button type="button" class="drv-stat st-done" data-stat-filter="completed"><span>Done</span><strong id="ds-done">0</strong></button>
-          <button type="button" class="drv-stat st-total" data-stat-filter="all"><span>Total</span><strong id="ds-total">0</strong></button>
-          <button type="button" class="drv-stat st-earn" data-stat-filter="completed"><span>Earned</span><strong id="ds-earn">&#8377;0</strong></button>
-        </section>
+        <div class="drv-rides-head" aria-label="Ride summary">
+          <div style="min-width:0;">
+            <div style="font-size:15.5px;font-weight:800;color:#0f172a;">My Rides &bull; मेरी राइड्स</div>
+            <div style="font-size:12px;font-weight:700;color:#64748b;margin-top:2px;">Active, completed &amp; full trip history</div>
+          </div>
+          <div class="drv-earn-pill">
+            <span>Earned</span>
+            <strong id="ds-earn">&#8377;0</strong>
+          </div>
+        </div>
         <div class="drv-chips" id="drv-ride-chips">
-          <button type="button" class="drv-chip active" data-r-filter="active" style="min-height:40px;font-size:12px;">Active</button>
-          <button type="button" class="drv-chip" data-r-filter="completed" style="min-height:40px;font-size:12px;">Completed</button>
-          <button type="button" class="drv-chip" data-r-filter="all" style="min-height:40px;font-size:12px;">All</button>
+          <button type="button" class="drv-chip active" data-r-filter="active" style="min-height:42px;font-size:12.5px;">Active (<span id="ds-active">0</span>)</button>
+          <button type="button" class="drv-chip" data-r-filter="completed" style="min-height:42px;font-size:12.5px;">Completed (<span id="ds-done">0</span>)</button>
+          <button type="button" class="drv-chip" data-r-filter="all" style="min-height:42px;font-size:12.5px;">All (<span id="ds-total">0</span>)</button>
         </div>
         <div id="drv-rides-list"></div>
       </section>
@@ -1195,7 +1194,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=4.0"></script>
+  <script src="./driver.js?v=4.1"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

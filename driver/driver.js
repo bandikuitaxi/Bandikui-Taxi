@@ -988,9 +988,10 @@
   function renderStats() {
     var active = 0, done = 0, total = 0, earn = 0;
     state.rides.forEach(function (b) {
-      if (b.feed_kind === "broadcast_allotted" || b.feed_kind === "broadcast_waiting") return;
+      var fk = b.feed_kind || "assigned";
+      if (fk !== "assigned" && fk !== "history" && fk !== "broadcast_allotted") return;
       total++;
-      if (b.feed_kind === "history") return;
+      if (fk !== "assigned") return;
       var st = String(b.status || "pending").toLowerCase();
       if ((st === "pending" || st === "confirmed") && !isBackDatedBooking(b)) active++;
       else if (st === "completed") {
@@ -1084,9 +1085,12 @@
       list.innerHTML = '<div class="drv-empty">' +
         '<div style="width:50px;height:50px;margin:0 auto 10px;border-radius:16px;background:#f1f5f9;color:#475569;display:flex;align-items:center;justify-content:center;"><i data-lucide="car-front" style="width:26px;height:26px;"></i></div>' +
         (state.rFilter === "active"
-          ? '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Active Rides Allotted Yet</strong>\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0915\u094D\u0930\u093F\u092F \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0915\u0930 \u092F\u093E Refresh \u092C\u091F\u0928 \u0938\u0947 \u0905\u092A\u0921\u0947\u091F \u091A\u0947\u0915 \u0915\u0930\u0947\u0902\u0964'
+          ? '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Active Rides Allotted Yet</strong>\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0915\u094D\u0930\u093F\u092F \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0915\u0947 \u0932\u093F\u090F Today\'s Booking \u0926\u0947\u0916\u0947\u0902 \u092F\u093E Refresh \u0915\u0930\u0947\u0902\u0964'
           : '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Bookings Found</strong>\u0907\u0938 \u0936\u094D\u0930\u0947\u0923\u0940 \u092E\u0947\u0902 \u0915\u094B\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964') +
-        '<div style="margin-top:12px;"><button type="button" class="drv-btn-sm" data-quick-refresh="1" style="background:#1d4ed8;color:#ffffff;border-color:#1e40af;"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902</span></button></div>' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">' +
+          '<button type="button" class="drv-btn-sm" data-drv-tab="today" style="background:#0f172a;color:#facc15;border-color:#0f172a;"><i data-lucide="calendar-clock" style="width:16px;height:16px;"></i><span>Today\'s Booking &rarr;</span></button>' +
+          '<button type="button" class="drv-btn-sm" data-quick-refresh="1" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936</span></button>' +
+        '</div>' +
       '</div>';
       if (window.lucide) lucide.createIcons({ nodes: [list] });
       return;
