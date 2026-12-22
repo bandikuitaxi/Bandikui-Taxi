@@ -143,7 +143,7 @@
     .drv-btn-call { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
     .drv-btn-del { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
     .drv-btn-dark { background: #0f172a; color: #ffffff; }
-    .drv-btn-sm { padding: 8px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--drv-line); background: #f8fafc; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
+    .drv-btn-sm { padding: 10px 14px; min-height: 44px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1px solid var(--drv-line); background: #f8fafc; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; }
     .drv-btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
 
     /* Crisp Light Topbar */
@@ -151,24 +151,24 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255,255,255,0.96);
+      background: rgba(255,255,255,0.97);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--drv-line);
-      padding: 8px 12px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
-    .drv-top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .drv-top-title { font-weight: 800; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .drv-top-sub { font-size: 10.5px; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .drv-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .drv-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .drv-top-title { font-weight: 800; font-size: 15.5px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drv-top-sub { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drv-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .drv-icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       border: 1px solid var(--drv-line);
       background: #f8fafc;
       color: #0f172a;
@@ -181,32 +181,8 @@
     }
     .drv-icon-btn:active { transform: scale(0.94); }
     .drv-icon-btn.is-muted { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-    .drv-acct-btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 2px 5px 2px 2px;
-      border-radius: 9999px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-      transition: border-color 0.15s ease, transform 0.12s ease;
-    }
-    .drv-acct-btn:active { transform: scale(0.95); }
-    .drv-acct-dot {
-      position: absolute;
-      bottom: 0;
-      left: 24px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #16a34a;
-      border: 2px solid #ffffff;
-    }
 
-    .drv-wrap { max-width: 720px; width: 100%; margin: 0 auto; padding: 10px 12px 96px; }
+    .drv-wrap { max-width: 720px; width: 100%; margin: 0 auto; padding: 12px 12px 104px; }
 
     /* Compact 1-Row Duty Banner */
     .drv-duty-card {
@@ -656,36 +632,90 @@
       border: 1.5px solid #93c5fd;
     }
 
-    /* Bottom Nav */
+    /* Rich Empty / Waiting State & Allotted Banner */
+    .drv-empty-hero {
+      background: #ffffff;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 20px;
+      padding: 30px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+    }
+    .drv-empty-hero.is-off {
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      border-color: #cbd5e1;
+    }
+    .drv-empty-ico {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: #eff6ff;
+      color: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #bfdbfe;
+    }
+    .drv-empty-hero.is-off .drv-empty-ico {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+    .drv-allot-callout {
+      width: 100%;
+      border: 1.5px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      color: #92400e;
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.14);
+    }
+
+    /* Bottom Nav (Genuine App-Scale) */
     .drv-bnav {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 90;
-      background: rgba(255,255,255,0.97);
+      background: rgba(255,255,255,0.98);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--drv-line);
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      gap: 6px;
       box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
     }
     .drv-bnav-btn {
       position: relative;
       border: 0;
       background: transparent;
-      border-radius: 12px;
+      border-radius: 14px;
+      min-height: 52px;
       padding: 7px 4px 6px;
       color: #64748b;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
+      font-family: inherit;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      justify-content: center;
+      gap: 4px;
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease;
     }
@@ -696,55 +726,46 @@
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: 28px;
-      height: 3px;
+      width: 34px;
+      height: 3.5px;
       border-radius: 0 0 4px 4px;
       background: #2563eb;
     }
+    .drv-bnav-av {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1.5px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+    .drv-bnav-btn.active .drv-bnav-av { border-color: #2563eb; }
+    .drv-bnav-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .drv-bnav-badge {
       position: absolute;
-      top: 2px;
-      right: 22%;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
+      top: 3px;
+      right: calc(50% - 24px);
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       border-radius: 9999px;
       background: #ef4444;
       color: #fff;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 800;
       display: none;
       align-items: center;
       justify-content: center;
+      border: 2px solid #ffffff;
     }
     .drv-bnav-badge.show { display: flex; }
-
-    /* Quick Account Modal */
-    .drv-modal-back {
-      position: fixed;
-      inset: 0;
-      z-index: 120;
-      background: rgba(15, 23, 42, 0.52);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      padding: 12px;
-    }
-    .drv-modal-back.open { display: flex; }
-    @media (min-width: 560px) { .drv-modal-back { align-items: center; } }
-    .drv-modal-sheet {
-      width: 100%;
-      max-width: 430px;
-      background: #ffffff;
-      border-radius: 22px;
-      border: 1px solid var(--drv-line);
-      padding: 18px 16px;
-      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25);
-      max-height: 90vh;
-      overflow-y: auto;
-    }
 
     #drv-toast {
       position: fixed;
@@ -789,24 +810,19 @@
   <div id="drv-app" style="display:none;">
     <header class="drv-topbar">
       <div class="drv-top-left">
-        <div class="drv-ico" style="width:32px;height:32px;border-radius:10px;font-size:12px;">BT</div>
+        <div class="drv-ico" style="width:36px;height:36px;border-radius:11px;font-size:13px;">BT</div>
         <div style="min-width:0;">
           <div style="display:flex;align-items:center;gap:5px;min-width:0;">
             <div class="drv-top-title" id="drv-head-name">BT Driver</div>
-            <span id="drv-head-ver" style="display:none;align-items:center;" title="Verified Partner"><svg style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></span>
+            <span id="drv-head-ver" style="display:none;align-items:center;" title="Verified Partner"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></span>
           </div>
           <div class="drv-top-sub" id="drv-head-sub">Bandikui Taxi Partner</div>
         </div>
       </div>
       <div class="drv-top-right">
-        <button type="button" id="drv-install-btn" class="drv-btn-sm" style="display:none;background:#2563eb;color:#fff;border-color:#2563eb;padding:6px 10px;font-size:11.5px;"><i data-lucide="smartphone" style="width:13px;height:13px;"></i><span>Install</span></button>
-        <button type="button" id="drv-sound-btn" class="drv-icon-btn" title="Alert Sound" aria-label="Toggle Alert Sound"><i data-lucide="volume-2" style="width:15px;height:15px;"></i></button>
-        <button type="button" id="drv-refresh-btn" class="drv-icon-btn" title="Refresh Rides" aria-label="Refresh Rides"><i data-lucide="refresh-cw" style="width:15px;height:15px;"></i></button>
-        <button type="button" id="drv-acct-btn" class="drv-acct-btn" title="Profile &amp; Account Settings" aria-label="Open Driver Account Menu">
-          <div class="drv-av" id="drv-top-avatar" style="width:32px;height:32px;font-size:11.5px;">BT</div>
-          <span class="drv-acct-dot" id="drv-acct-dot"></span>
-          <i data-lucide="chevron-down" style="width:13px;height:13px;color:#475569;"></i>
-        </button>
+        <button type="button" id="drv-install-btn" class="drv-btn-sm" style="display:none;min-height:38px;background:#2563eb;color:#fff;border-color:#2563eb;padding:6px 12px;font-size:12px;"><i data-lucide="smartphone" style="width:16px;height:16px;"></i><span>Install</span></button>
+        <button type="button" id="drv-sound-btn" class="drv-icon-btn" title="Alert Sound" aria-label="Toggle Alert Sound"><i data-lucide="volume-2" style="width:18px;height:18px;"></i></button>
+        <button type="button" id="drv-refresh-btn" class="drv-icon-btn" title="Refresh Rides" aria-label="Refresh Rides"><i data-lucide="refresh-cw" style="width:18px;height:18px;"></i></button>
       </div>
     </header>
 
@@ -814,110 +830,76 @@
       <section class="drv-duty-card" id="drv-duty-card">
         <div style="min-width:0;flex:1;">
           <div class="drv-duty-meta">
-            <span style="font-size:11px;font-weight:700;color:#475569;" id="drv-car-sub">Bandikui Taxi Partner</span>
+            <span style="font-size:11.5px;font-weight:700;color:#475569;" id="drv-car-sub">Bandikui Taxi Partner</span>
             <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
           </div>
-          <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.2;" id="drv-duty-title">On Duty &amp; Ready</div>
-          <div style="font-size:11.5px;color:#475569;margin-top:2px;" id="drv-duty-sub">Live dispatch alerts active &bull; आप ड्यूटी पर हैं</div>
+          <div style="font-size:16.5px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.2;" id="drv-duty-title">On Duty &amp; Ready</div>
+          <div style="font-size:12px;color:#475569;margin-top:2px;" id="drv-duty-sub">Live dispatch alerts active &bull; आप ड्यूटी पर हैं</div>
         </div>
-        <button type="button" id="drv-duty-toggle" class="drv-duty-btn is-on">
+        <button type="button" id="drv-duty-toggle" class="drv-duty-btn is-on" style="min-height:42px;">
           <span class="drv-dot"></span>
           <span id="drv-duty-btn-txt">ON DUTY</span>
         </button>
       </section>
 
-      <section class="drv-stats" aria-label="Ride summary">
-        <button type="button" class="drv-stat st-active is-selected" data-stat-filter="active"><span>Active</span><strong id="ds-active">0</strong></button>
-        <button type="button" class="drv-stat st-done" data-stat-filter="completed"><span>Done</span><strong id="ds-done">0</strong></button>
-        <button type="button" class="drv-stat st-total" data-stat-filter="all"><span>Total</span><strong id="ds-total">0</strong></button>
-        <button type="button" class="drv-stat st-earn" data-stat-filter="completed"><span>Earned</span><strong id="ds-earn">&#8377;0</strong></button>
+      <section id="dpane-today">
+        <button type="button" id="drv-allot-callout" class="drv-allot-callout" style="display:none;" data-drv-tab="rides"></button>
+        <div id="drv-broadcast-bar" class="drv-bcast-wrap"></div>
       </section>
 
-      <section id="dpane-rides">
-        <div id="drv-broadcast-bar" class="drv-bcast-wrap" style="display:none;"></div>
+      <section id="dpane-rides" style="display:none;">
+        <section class="drv-stats" aria-label="Ride summary">
+          <button type="button" class="drv-stat st-active is-selected" data-stat-filter="active"><span>Active</span><strong id="ds-active">0</strong></button>
+          <button type="button" class="drv-stat st-done" data-stat-filter="completed"><span>Done</span><strong id="ds-done">0</strong></button>
+          <button type="button" class="drv-stat st-total" data-stat-filter="all"><span>Total</span><strong id="ds-total">0</strong></button>
+          <button type="button" class="drv-stat st-earn" data-stat-filter="completed"><span>Earned</span><strong id="ds-earn">&#8377;0</strong></button>
+        </section>
         <div class="drv-chips" id="drv-ride-chips">
-          <button type="button" class="drv-chip active" data-r-filter="active">Active</button>
-          <button type="button" class="drv-chip" data-r-filter="completed">Completed</button>
-          <button type="button" class="drv-chip" data-r-filter="history">Missed</button>
-          <button type="button" class="drv-chip" data-r-filter="all">All</button>
+          <button type="button" class="drv-chip active" data-r-filter="active" style="min-height:40px;font-size:12px;">Active</button>
+          <button type="button" class="drv-chip" data-r-filter="completed" style="min-height:40px;font-size:12px;">Completed</button>
+          <button type="button" class="drv-chip" data-r-filter="history" style="min-height:40px;font-size:12px;">Missed</button>
+          <button type="button" class="drv-chip" data-r-filter="all" style="min-height:40px;font-size:12px;">All</button>
         </div>
         <div id="drv-rides-list"></div>
       </section>
 
       <section id="dpane-profile" style="display:none;">
         <div id="drv-profile-card"></div>
-      </section>
-
-      <section id="dpane-support" style="display:none;">
-        <div class="drv-card">
-          <h3 style="margin:0 0 6px;font-size:17px;font-weight:800;">Bandikui Taxi Dispatch Support</h3>
-          <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.55;">Contact the Dispatch Owner Team directly for ride allotments, fare locks, or password resets.<br /><span style="font-size:12px;">राइड आवंटन, किराया या पासवर्ड सहायता के लिए सीधे डिस्पैच टीम से संपर्क करें।</span></p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <a href="tel:+918094006019" class="drv-btn drv-btn-call"><i data-lucide="phone" style="width:15px;height:15px;"></i><span>Call Owner</span></a>
-            <a id="drv-owner-wa" href="https://wa.me/918094006019" target="_blank" rel="noopener" class="drv-btn drv-btn-wa"><i data-lucide="message-circle" style="width:15px;height:15px;"></i><span>WhatsApp</span></a>
+        <div class="drv-card" id="drv-profile-support">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <div style="width:40px;height:40px;border-radius:12px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="headphones" style="width:20px;height:20px;"></i></div>
+            <div>
+              <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a;">Dispatch Support &bull; सहायता केंद्र</h3>
+              <div style="font-size:12px;color:#64748b;font-weight:600;">Ride allotments, fare locks, or password help</div>
+            </div>
           </div>
-        </div>
-        <div class="drv-card">
-          <h3 style="margin:0 0 6px;font-size:16px;font-weight:800;">Install BT Driver App</h3>
-          <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.55;">Install this app on your Home Screen for one-tap ride updates and duty status.<br /><span style="font-size:12px;">एक टैप में राइड और ड्यूटी अपडेट पाने के लिए ऐप को होम स्क्रीन पर इंस्टॉल करें।</span></p>
-          <button type="button" id="drv-support-install" class="drv-btn drv-btn-cobalt" style="width:100%;"><i data-lucide="smartphone" style="width:15px;height:15px;"></i><span>Install App on Home Screen</span></button>
+          <p style="margin:0 0 12px;font-size:12.5px;color:#475569;line-height:1.55;">राइड आवंटन, किराया या पासवर्ड सहायता के लिए सीधे डिस्पैच टीम से संपर्क करें।</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <a href="tel:+918094006019" class="drv-btn drv-btn-call" style="min-height:46px;"><i data-lucide="phone" style="width:18px;height:18px;"></i><span>Call Owner</span></a>
+            <a id="drv-owner-wa" href="https://wa.me/918094006019" target="_blank" rel="noopener" class="drv-btn drv-btn-wa" style="min-height:46px;"><i data-lucide="message-circle" style="width:18px;height:18px;"></i><span>WhatsApp</span></a>
+          </div>
+          <button type="button" id="drv-support-install" class="drv-btn drv-btn-cobalt" style="width:100%;margin-top:10px;min-height:46px;"><i data-lucide="smartphone" style="width:18px;height:18px;"></i><span>Install App on Home Screen</span></button>
+          <button type="button" id="drv-logout-btn" class="drv-btn drv-btn-del" style="width:100%;margin-top:10px;min-height:46px;"><i data-lucide="log-out" style="width:18px;height:18px;"></i><span>Sign Out &bull; लॉग आउट</span></button>
         </div>
       </section>
     </main>
 
     <nav class="drv-bnav" aria-label="Driver navigation">
-      <button type="button" class="drv-bnav-btn active" data-drv-tab="rides">
-        <i data-lucide="navigation" style="width:18px;height:18px;"></i>
+      <button type="button" class="drv-bnav-btn active" data-drv-tab="today">
+        <i data-lucide="calendar-clock" style="width:22px;height:22px;"></i>
+        <span>Today's Booking</span>
+        <span class="drv-bnav-badge" id="drv-offers-badge">0</span>
+      </button>
+      <button type="button" class="drv-bnav-btn" data-drv-tab="rides">
+        <i data-lucide="navigation" style="width:22px;height:22px;"></i>
         <span>My Rides</span>
         <span class="drv-bnav-badge" id="drv-tab-badge">0</span>
       </button>
       <button type="button" class="drv-bnav-btn" data-drv-tab="profile">
-        <i data-lucide="id-card" style="width:18px;height:18px;"></i>
-        <span>Profile &amp; KYC</span>
-      </button>
-      <button type="button" class="drv-bnav-btn" data-drv-tab="support">
-        <i data-lucide="headphones" style="width:18px;height:18px;"></i>
-        <span>Support</span>
+        <span class="drv-bnav-av" id="drv-bnav-avatar"><i data-lucide="user-round" style="width:16px;height:16px;"></i></span>
+        <span>Profile</span>
       </button>
     </nav>
-  </div>
-
-  <div id="drv-acct-modal" class="drv-modal-back" aria-hidden="true">
-    <div class="drv-modal-sheet" role="dialog" aria-labelledby="drv-modal-title">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-        <div>
-          <div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;" id="drv-modal-pid">Driver Account</div>
-          <h3 id="drv-modal-title" style="margin:2px 0 0;font-size:18px;font-weight:800;color:#0f172a;">Edit Profile &amp; Account</h3>
-        </div>
-        <button type="button" id="drv-modal-close" class="drv-icon-btn" aria-label="Close Account Menu"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:11px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:13px;">
-        <div class="drv-av" id="drv-modal-av" style="width:54px;height:54px;font-size:18px;">BT</div>
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:13.5px;font-weight:800;color:#0f172a;" id="drv-modal-car">Bandikui Taxi Partner</div>
-          <div style="font-size:11.5px;color:#64748b;margin-top:2px;">Photo compressed automatically (120&times;120)</div>
-        </div>
-        <label class="drv-btn-sm" style="cursor:pointer;background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;">
-          <input type="file" id="drv-modal-avatar-file" accept="image/*" style="display:none;" />
-          <span>Photo</span>
-        </label>
-      </div>
-      <form id="drv-modal-form">
-        <div class="drv-field">
-          <label for="drv-acct-name">Driver Full Name / ड्राइवर का नाम</label>
-          <input id="drv-acct-name" class="drv-input" type="text" maxlength="60" placeholder="Enter your full name" required />
-        </div>
-        <div class="drv-field">
-          <label for="drv-acct-phone">Registered Mobile Number / मोबाइल नंबर</label>
-          <input id="drv-acct-phone" class="drv-input" type="tel" inputmode="numeric" maxlength="13" placeholder="10-digit mobile number" required />
-        </div>
-        <button type="submit" id="drv-acct-save-btn" class="drv-btn drv-btn-cobalt" style="width:100%;padding:12px;">Save Name &amp; Number</button>
-      </form>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid #e2e8f0;">
-        <button type="button" id="drv-modal-kyc-btn" class="drv-btn-sm" style="background:#f8fafc;color:#0f172a;">Profile &amp; KYC</button>
-        <button type="button" id="drv-logout-btn" class="drv-btn-sm" style="background:#fef2f2;color:#b91c1c;border-color:#fca5a5;"><i data-lucide="log-out" style="width:14px;height:14px;"></i><span>Sign Out</span></button>
-      </div>
-    </div>
   </div>
 
   <div id="drv-toast"></div>
@@ -925,7 +907,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=3.1"></script>
+  <script src="./driver.js?v=3.2"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>
