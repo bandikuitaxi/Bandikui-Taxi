@@ -1,9 +1,9 @@
-const DRV_CACHE = "bt-driver-v23";
+const DRV_CACHE = "bt-driver-v24";
 const DRV_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./driver.js?v=3.9",
+  "./driver.js?v=4.0",
   "../assets/js/supabase-client.js?v=12.3",
   "../assets/img/logo.svg",
   "../assets/img/icon-192.png",
