@@ -349,6 +349,59 @@
     ctx.restore();
   }
 
+  function loadCanvasImg(src) {
+    return new Promise(function (res) {
+      if (!src) return res(null);
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+
+  function canvasToPngFile(cv, filename) {
+    return new Promise(function (resolve) {
+      try {
+        if (cv && cv.toBlob) {
+          cv.toBlob(function (blob) {
+            if (blob && typeof File !== "undefined") {
+              resolve(new File([blob], filename, { type: "image/png" }));
+            } else {
+              resolve(null);
+            }
+          }, "image/png");
+        } else {
+          resolve(null);
+        }
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  function drawWrappedCanvasText(ctx, text, x, y, maxW, lineH, maxLines) {
+    var words = String(text || "-").trim().split(/\s+/);
+    var line = "";
+    var row = 0;
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? (line + " " + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        if (row >= maxLines - 1) {
+          while (ctx.measureText(line + "...").width > maxW && line.length > 3) line = line.slice(0, -1);
+          ctx.fillText(line + "...", x, y + row * lineH);
+          return row + 1;
+        }
+        ctx.fillText(line, x, y + row * lineH);
+        line = words[i];
+        row++;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, x, y + row * lineH);
+    return row + 1;
+  }
+
   function drawPartnerIdCardPng() {
     return new Promise(function (resolve) {
       try {
@@ -361,17 +414,7 @@
         cv.height = 560;
         var ctx = cv.getContext("2d");
 
-        function loadImg(src) {
-          return new Promise(function (res) {
-            if (!src) return res(null);
-            var im = new Image();
-            im.onload = function () { res(im); };
-            im.onerror = function () { res(null); };
-            im.src = src;
-          });
-        }
-
-        Promise.all([loadImg(av), loadImg("../assets/img/logo.svg")]).then(function (imgs) {
+        Promise.all([loadCanvasImg(av), loadCanvasImg("../assets/img/logo.svg")]).then(function (imgs) {
           var avImg = imgs[0];
           var logoImg = imgs[1];
 
@@ -510,22 +553,283 @@
           ctx.fillText("24x7 Verified Local & Outstation Cabs  \u2022  Share / Join Driver Network", 44, 518);
           ctx.restore();
 
-          if (cv.toBlob) {
-            cv.toBlob(function (blob) {
-              if (blob && typeof File !== "undefined") {
-                resolve(new File([blob], "bandikui-taxi-partner-id.png", { type: "image/png" }));
-              } else {
-                resolve(null);
-              }
-            }, "image/png");
-          } else {
-            resolve(null);
-          }
+          canvasToPngFile(cv, "bandikui-taxi-partner-id.png").then(resolve);
         });
       } catch (e) {
         resolve(null);
       }
     });
+  }
+
+  function drawBookingReceiptPng(b) {
+    return new Promise(function (resolve) {
+      try {
+        var v = state.driver || {};
+        var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
+        var av = getActiveAvatar();
+        var cv = document.createElement("canvas");
+        cv.width = 900;
+        cv.height = 720;
+        var ctx = cv.getContext("2d");
+
+        Promise.all([loadCanvasImg(av), loadCanvasImg("../assets/img/logo.svg")]).then(function (imgs) {
+          var avImg = imgs[0];
+          var logoImg = imgs[1];
+          var fareNum = Number(b.final_fare || b.estimated_fare || 0);
+          var fareTxt = fareNum > 0 ? ("\u20B9" + fareNum.toLocaleString("en-IN")) : "Confirmed";
+          var custPhone = cleanPhone10(b.customer_phone);
+          var tripInfo = getTripModeInfo(b);
+
+          ctx.fillStyle = "#f1f5f9";
+          ctx.fillRect(0, 0, 900, 720);
+
+          drawRoundedRect(ctx, 18, 18, 864, 684, 28);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.stroke();
+
+          ctx.save();
+          drawRoundedRect(ctx, 18, 18, 864, 684, 28);
+          ctx.clip();
+
+          // Official Navy & Gold Header
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(18, 18, 864, 102);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(18, 18, 864, 9);
+
+          if (logoImg) {
+            drawRoundedRect(ctx, 42, 44, 54, 54, 13);
+            ctx.save();
+            ctx.clip();
+            ctx.drawImage(logoImg, 42, 44, 54, 54);
+            ctx.restore();
+          }
+          var txX = logoImg ? 112 : 42;
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 27px sans-serif";
+          ctx.fillText("BANDIKUI TAXI", txX, 70);
+          ctx.fillStyle = "#facc15";
+          ctx.font = "700 15px sans-serif";
+          ctx.fillText("OFFICIAL LOCKED FARE CONFIRMATION", txX, 95);
+
+          // Top-Right Booking ID Pill
+          drawRoundedRect(ctx, 668, 48, 190, 44, 22);
+          ctx.fillStyle = "#facc15";
+          ctx.fill();
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 19px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("BOOKING #" + String(b.id || "-"), 763, 76);
+          ctx.textAlign = "left";
+
+          // Tamper-Proof Locked Fare Highlight Box
+          drawRoundedRect(ctx, 42, 138, 816, 104, 18);
+          ctx.fillStyle = "#ecfdf5";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#16a34a";
+          ctx.stroke();
+
+          ctx.fillStyle = "#15803d";
+          ctx.font = "800 14px sans-serif";
+          ctx.fillText("FINAL AGREED FARE (LOCKED \u2713)", 64, 174);
+          ctx.fillStyle = "#166534";
+          ctx.font = "700 16px sans-serif";
+          ctx.fillText("Confirmed Official Rate \u2022 Non-Editable Slip", 64, 206);
+
+          ctx.fillStyle = "#15803d";
+          ctx.font = "800 48px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(fareTxt, 834, 206);
+          ctx.textAlign = "left";
+
+          // 2-Col Customer + Schedule Cards
+          var cCards = [
+            {
+              x: 42, w: 398, lbl: "CUSTOMER DETAILS",
+              l1: String(b.customer_name || "Customer").slice(0, 26),
+              l2: custPhone ? ("+91 " + custPhone) : "Verified Customer"
+            },
+            {
+              x: 460, w: 398, lbl: "TRIP & SCHEDULE",
+              l1: String(formatWhenLabel(b)).slice(0, 32),
+              l2: String(b.passengers || 1) + " Pax \u2022 " + tripInfo.pill + " \u2022 " + (b.ac_preference ? "AC" : "Non-AC")
+            }
+          ];
+          cCards.forEach(function (cd) {
+            drawRoundedRect(ctx, cd.x, 260, cd.w, 94, 16);
+            ctx.fillStyle = "#f8fafc";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.stroke();
+            ctx.fillStyle = "#64748b";
+            ctx.font = "800 12px sans-serif";
+            ctx.fillText(cd.lbl, cd.x + 16, 286);
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "800 20px sans-serif";
+            ctx.fillText(cd.l1, cd.x + 16, 314);
+            ctx.fillStyle = "#475569";
+            ctx.font = "700 15px sans-serif";
+            ctx.fillText(cd.l2, cd.x + 16, 338);
+          });
+
+          // Pickup & Drop Route Card
+          drawRoundedRect(ctx, 42, 372, 816, 152, 18);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(72, 412, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#16a34a";
+          ctx.fill();
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(72, 424);
+          ctx.lineTo(72, 470);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#94a3b8";
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(65, 474, 14, 14);
+
+          ctx.fillStyle = "#64748b";
+          ctx.font = "800 12px sans-serif";
+          ctx.fillText("PICKUP LOCATION", 96, 404);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 19px sans-serif";
+          drawWrappedCanvasText(ctx, b.pickup || "-", 96, 428, 742, 23, 2);
+
+          ctx.fillStyle = "#64748b";
+          ctx.font = "800 12px sans-serif";
+          ctx.fillText("DROP DESTINATION", 96, 476);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 19px sans-serif";
+          drawWrappedCanvasText(ctx, b.destination || "-", 96, 500, 742, 23, 2);
+
+          // Assigned Driver Bar
+          drawRoundedRect(ctx, 42, 540, 816, 86, 16);
+          ctx.fillStyle = "#fffbeb";
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#fcd34d";
+          ctx.stroke();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(88, 583, 28, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          if (avImg) {
+            ctx.drawImage(avImg, 60, 555, 56, 56);
+          } else {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(60, 555, 56, 56);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 22px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(getInitials(v.driver), 88, 591);
+            ctx.textAlign = "left";
+          }
+          ctx.restore();
+
+          var dTitle = String(v.driver || "Assigned Driver").slice(0, 24);
+          ctx.fillStyle = "#92400e";
+          ctx.font = "800 11.5px sans-serif";
+          ctx.fillText("ASSIGNED PARTNER DRIVER & CAB", 132, 564);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 20px sans-serif";
+          ctx.fillText(dTitle, 132, 590);
+          if (isVer) {
+            drawVerifiedBadge(ctx, Math.min(540, 132 + ctx.measureText(dTitle).width + 18), 583, 12);
+          }
+          ctx.fillStyle = "#334155";
+          ctx.font = "700 15px sans-serif";
+          ctx.fillText("+91 " + (state.phone || "-") + "  \u2022  " + String(v.model || "Cab"), 132, 613);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 16px sans-serif";
+          ctx.fillText("Partner #DRV-" + String(v.id || "-"), 836, 590);
+          ctx.textAlign = "left";
+
+          // Official Footer
+          ctx.fillStyle = "#16a34a";
+          ctx.fillRect(18, 644, 864, 58);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 17px sans-serif";
+          ctx.fillText("Bandikui Taxi \u2022 Official Fare Locked Receipt \u2713", 42, 679);
+          ctx.font = "700 16px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("Support: +91 8094006019", 856, 679);
+          ctx.textAlign = "left";
+          ctx.restore();
+
+          canvasToPngFile(cv, "bandikui-taxi-booking-" + String(b.id || "slip") + "-receipt.png").then(resolve);
+        });
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function shareBookingReceiptToCustomer(b, triggerBtn) {
+    if (!b) return;
+    var origHtml = triggerBtn ? triggerBtn.innerHTML : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "Preparing Receipt Image...";
+    }
+    var shareText = decodeURIComponent(buildCustomerConfirmWaMsg(b));
+    var pngFile = await drawBookingReceiptPng(b);
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.innerHTML = origHtml;
+    }
+    if (pngFile && navigator.share && navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+      try {
+        await navigator.share({
+          files: [pngFile],
+          title: "Bandikui Taxi — Booking #" + b.id + " Fare Locked",
+          text: shareText
+        });
+        toast("Receipt image shared \u2713", false, "Shared", 2200);
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    if (pngFile) {
+      try {
+        var dlUrl = URL.createObjectURL(pngFile);
+        var a = document.createElement("a");
+        a.href = dlUrl;
+        a.download = pngFile.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2500);
+      } catch (e) {}
+    }
+    var custPhone = cleanPhone10(b.customer_phone);
+    toast(
+      pngFile
+        ? "Receipt image saved! WhatsApp me attach karke bhejein \u2713"
+        : "Opening WhatsApp confirmation...",
+      false,
+      "Receipt Ready",
+      4500
+    );
+    if (custPhone) {
+      window.open("https://wa.me/91" + custPhone + "?text=" + encodeURIComponent(shareText), "_blank", "noopener");
+    }
   }
 
   async function sharePartnerIdCard() {
@@ -777,19 +1081,22 @@
     var lockedFareNum = Number(b.final_fare || b.estimated_fare || 0);
     var confirmWaMsg = buildCustomerConfirmWaMsg(b);
     return (
-      '<div class="drv-offer-box" style="background:#f0fdf4;border:1.5px solid #86efac;">' +
-        '<div style="font-size:13.5px;font-weight:800;color:#166534;margin-bottom:9px;line-height:1.45;">' +
-          '&#10003; \u092B\u093E\u0907\u0928\u0932 \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u094B \u0921\u093F\u091F\u0947\u0932 \u092D\u0947\u091C\u0947\u0902:' +
+      '<div class="drv-offer-box" style="background:#f0fdf4;border:2px solid #16a34a;">' +
+        '<div style="font-size:14px;font-weight:800;color:#166534;margin-bottom:9px;line-height:1.45;">' +
+          '&#10003; \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u094B Image Receipt \u0936\u0947\u092F\u0930 \u0915\u0930\u0947\u0902:' +
+          '<span style="display:block;font-size:12px;font-weight:700;color:#15803d;margin-top:2px;">Official fare slip image cannot be edited in WhatsApp chat.</span>' +
         '</div>' +
+        '<button type="button" class="drv-btn drv-btn-wa-primary" data-share-receipt="' + esc(b.id) + '" style="width:100%;min-height:52px;border-radius:13px;margin-bottom:8px;">' +
+          ICON_WA_RING_SVG +
+          '<span>Share Fare Receipt Image &bull; \u0930\u0938\u0940\u0926 \u092D\u0947\u091C\u0947\u0902</span>' +
+        '</button>' +
         (custPhone
-          ? '<a class="drv-btn drv-btn-wa-primary" style="width:100%;min-height:50px;border-radius:13px;margin-bottom:9px;" href="https://wa.me/91' + esc(custPhone) + '?text=' + confirmWaMsg + '" target="_blank" rel="noopener">' +
-              ICON_WA_RING_SVG +
-              '<span>Share Details &amp; Final Fare to Customer</span>' +
-            '</a>'
+          ? '<div style="font-size:12px;font-weight:700;color:#166534;text-align:center;margin-bottom:9px;">WhatsApp \u092E\u0947\u0902 \u0917\u094D\u0930\u093E\u0939\u0915 (+91 ' + esc(custPhone) + ') \u091A\u0941\u0928\u0915\u0930 \u0907\u092E\u0947\u091C \u092D\u0947\u091C\u0947\u0902</div>'
           : '') +
         '<div class="drv-actions">' +
           (custPhone ? '<a class="drv-btn-sm drv-btn-call-solid" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' : '') +
-          (mapsUrl ? '<a class="drv-btn-sm drv-map-btn" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:19px;height:19px;color:#d97706;"></i><span>Google Maps</span></a>' : '') +
+          (custPhone ? '<a class="drv-btn-sm drv-btn-wa-solid" href="https://wa.me/91' + esc(custPhone) + '?text=' + confirmWaMsg + '" target="_blank" rel="noopener">' + ICON_WA_SVG + '<span>WhatsApp Chat</span></a>' : '') +
+          (mapsUrl ? '<a class="drv-btn-sm drv-map-btn full" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:19px;height:19px;color:#d97706;"></i><span>Open Google Maps Directions</span></a>' : '') +
           (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
           (showMyRidesLink ? '<button type="button" class="drv-btn-sm full" style="background:#ffffff;color:#1d4ed8;border-color:#bfdbfe;" data-open-ride="' + esc(b.id) + '"><span>View Details in My Rides &rarr;</span></button>' : '') +
         '</div>' +
@@ -1862,8 +2169,15 @@
         return;
       }
 
-      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-quick-refresh],[data-open-ride],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-quick-refresh],[data-share-receipt],[data-open-ride],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
       if (!t) return;
+
+      var shareRecId = t.getAttribute("data-share-receipt");
+      if (shareRecId) {
+        var rShare = (state.rides || []).find(function (x) { return String(x.id) === String(shareRecId); });
+        if (rShare) await shareBookingReceiptToCustomer(rShare, t);
+        return;
+      }
 
       var openRideId = t.getAttribute("data-open-ride");
       if (openRideId) {
@@ -2012,7 +2326,7 @@
         renderStats();
         renderBroadcastBar(false);
         renderRides(false);
-        return toast("Fare \u20B9" + fVal + " locked! Share details with customer \u2713");
+        return toast("Fare \u20B9" + fVal + " locked! Ab 'Share Fare Receipt Image' se customer ko bhejein \u2713", false, "Share With Customer", 5200);
       }
 
       var rejId = t.getAttribute("data-ride-reject");
