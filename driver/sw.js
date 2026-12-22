@@ -1,10 +1,10 @@
-const DRV_CACHE = "bt-driver-v22";
+const DRV_CACHE = "bt-driver-v23";
 const DRV_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./driver.js",
-  "../assets/js/supabase-client.js",
+  "./driver.js?v=3.9",
+  "../assets/js/supabase-client.js?v=12.3",
   "../assets/img/logo.svg",
   "../assets/img/icon-192.png",
   "../assets/img/icon-512.png"
@@ -13,7 +13,15 @@ const DRV_ASSETS = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(DRV_CACHE).then((cache) => cache.addAll(DRV_ASSETS).catch(() => {}))
+    caches.open(DRV_CACHE).then((cache) =>
+      Promise.all(
+        DRV_ASSETS.map((u) =>
+          fetch(u, { cache: "no-store" })
+            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
 });
 
@@ -36,8 +44,19 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.origin !== self.location.origin) return;
   if (reqUrl.pathname.indexOf("/driver/") === -1 && reqUrl.pathname.indexOf("/assets/") === -1) return;
 
+  const isShell =
+    event.request.mode === "navigate" ||
+    reqUrl.pathname.endsWith("/driver/") ||
+    reqUrl.pathname.endsWith(".html") ||
+    reqUrl.pathname.endsWith(".js") ||
+    reqUrl.pathname.endsWith(".json");
+
+  const netReq = isShell
+    ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin" })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    netReq
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();

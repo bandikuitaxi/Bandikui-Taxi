@@ -1947,14 +1947,15 @@
 
     var refBtn = document.getElementById("drv-refresh-btn");
     if (refBtn) refBtn.addEventListener("click", function () {
+      if (window.__btSwReg && window.__btSwReg.update) window.__btSwReg.update().catch(function () {});
       if (state.phone && state.sig) authenticateAndSync(state.phone, "", state.sig, false);
     });
 
-    // Pull-to-refresh floating text indicator (no screen movement)
+    // Pull-to-refresh floating text indicator (prevents whole-screen overscroll pull anywhere)
     var ptrEl = document.getElementById("drv-ptr");
     var ptrTxt = document.getElementById("drv-ptr-txt");
     if (ptrEl) {
-      var pStartY = 0, pPull = 0, pActive = false, pLoading = false;
+      var pStartX = 0, pStartY = 0, pPull = 0, pActive = false, pLoading = false;
       function resetPtr() {
         pActive = false;
         pPull = 0;
@@ -1964,19 +1965,25 @@
         }
       }
       document.addEventListener("touchstart", function (ev) {
-        if (pLoading || !state.driver || window.scrollY > 2) { pActive = false; return; }
-        if (ev.target && ev.target.closest && ev.target.closest("#drv-toast,input,textarea,select,.drv-sheet-backdrop,.drv-modal")) { pActive = false; return; }
+        if (window.scrollY > 2) { pActive = false; return; }
+        if (ev.target && ev.target.closest && ev.target.closest("#drv-toast,input,textarea,select")) { pActive = false; return; }
         if (ev.touches && ev.touches.length === 1) {
+          pStartX = ev.touches[0].clientX;
           pStartY = ev.touches[0].clientY;
           pActive = true;
           pPull = 0;
         }
       }, { passive: true });
       document.addEventListener("touchmove", function (ev) {
-        if (!pActive || pLoading || !ev.touches || !ev.touches[0]) return;
+        if (!pActive || !ev.touches || !ev.touches[0]) return;
         if (window.scrollY > 2) { resetPtr(); return; }
         var dy = ev.touches[0].clientY - pStartY;
-        if (dy <= 14) {
+        var dx = ev.touches[0].clientX - pStartX;
+        if (dy > 6 && Math.abs(dy) > Math.abs(dx) && ev.cancelable) {
+          ev.preventDefault();
+        }
+        if (pLoading || !state.driver) return;
+        if (dy <= 14 || Math.abs(dx) > Math.abs(dy)) {
           ptrEl.style.opacity = "0";
           ptrEl.classList.remove("is-ready");
           pPull = 0;
@@ -1991,16 +1998,17 @@
             ? "\u21BB Release to refresh \u2022 \u091B\u094B\u0921\u093C\u0947\u0902 \u0914\u0930 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902"
             : "\u2193 Pull down to refresh \u2022 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0947\u0902";
         }
-      }, { passive: true });
+      }, { passive: false });
       document.addEventListener("touchend", async function () {
         if (!pActive) return;
-        if (pPull >= 46 && state.phone && state.sig && !pLoading) {
+        if (pPull >= 46 && state.driver && state.phone && state.sig && !pLoading) {
           pLoading = true;
           pActive = false;
           ptrEl.style.opacity = "1";
           ptrEl.classList.remove("is-ready");
           ptrEl.classList.add("is-loading");
           if (ptrTxt) ptrTxt.textContent = "\u21BB Refreshing bookings... \u2022 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0939\u094B \u0930\u0939\u093E \u0939\u0948...";
+          if (window.__btSwReg && window.__btSwReg.update) window.__btSwReg.update().catch(function () {});
           try { await authenticateAndSync(state.phone, "", state.sig, false); } catch (e) {}
           pLoading = false;
           resetPtr();
@@ -2065,15 +2073,31 @@
     }, 20000);
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && state.driver && state.phone && state.sig) {
-        if (!state.lastSyncedAt || Date.now() - state.lastSyncedAt > 4000) {
-          authenticateAndSync(state.phone, "", state.sig, true);
+      if (document.visibilityState === "visible") {
+        if (window.__btSwReg && window.__btSwReg.update) window.__btSwReg.update().catch(function () {});
+        if (state.driver && state.phone && state.sig) {
+          if (!state.lastSyncedAt || Date.now() - state.lastSyncedAt > 4000) {
+            authenticateAndSync(state.phone, "", state.sig, true);
+          }
         }
       }
     });
 
     if ("serviceWorker" in navigator) {
+      var hadSwController = Boolean(navigator.serviceWorker.controller);
+      var swReloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadSwController || swReloaded) return;
+        try {
+          var lastR = Number(sessionStorage.getItem("bt_sw_reloaded_at") || 0);
+          if (Date.now() - lastR < 8000) return;
+          sessionStorage.setItem("bt_sw_reloaded_at", String(Date.now()));
+        } catch (e) {}
+        swReloaded = true;
+        window.location.reload();
+      });
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+        window.__btSwReg = reg;
         if (reg && reg.update) reg.update().catch(function () {});
       }).catch(function () {});
     }
