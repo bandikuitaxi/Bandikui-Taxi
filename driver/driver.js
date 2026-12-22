@@ -786,9 +786,12 @@
             '<div class="drv-empty-ico"><i data-lucide="power-off" style="width:30px;height:30px;"></i></div>' +
             '<div>' +
               '<div style="font-size:16px;font-weight:800;color:#0f172a;">You are Off Duty &bull; \u0906\u092A \u0905\u092D\u0940 \u0911\u092B \u0921\u094D\u092F\u0942\u091F\u0940 \u0939\u0948\u0902</div>' +
-              '<p style="margin:6px 0 0;font-size:13px;color:#475569;line-height:1.55;">No new waiting bookings right now. Turn ON Duty whenever you are ready to drive.<br />\u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u0921\u094D\u092F\u0942\u091F\u0940 \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964</p>' +
+              '<p style="margin:6px 0 0;font-size:13px;color:#475569;line-height:1.55;">No new waiting bookings right now. Pull down to refresh or turn ON Duty to receive offers.<br />\u0905\u092D\u0940 \u0915\u094B\u0908 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902 \u092F\u093E \u0921\u094D\u092F\u0942\u091F\u0940 \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964</p>' +
             '</div>' +
-            '<button type="button" class="drv-btn drv-btn-green" data-quick-duty-on="1" style="min-height:46px;padding:11px 22px;"><i data-lucide="power" style="width:18px;height:18px;"></i><span>Turn ON Duty &bull; \u0921\u094D\u092F\u0942\u091F\u0940 \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902</span></button>' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;margin-top:2px;">' +
+              '<button type="button" class="drv-btn drv-btn-green" data-quick-duty-on="1" style="min-height:46px;padding:11px 18px;"><i data-lucide="power" style="width:18px;height:18px;"></i><span>Turn ON Duty</span></button>' +
+              '<button type="button" class="drv-btn-sm" data-quick-refresh="1" style="min-height:46px;background:#ffffff;color:#1d4ed8;border-color:#93c5fd;"><i data-lucide="refresh-cw" style="width:17px;height:17px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936</span></button>' +
+            '</div>' +
           '</div>';
       } else {
         emptyStateHtml =
@@ -796,10 +799,13 @@
             '<div class="drv-empty-ico"><i data-lucide="radio" style="width:30px;height:30px;"></i></div>' +
             '<div>' +
               '<div style="font-size:16px;font-weight:800;color:#0f172a;">No New Bookings Right Now &bull; \u0905\u092D\u0940 \u0915\u094B\u0908 \u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948</div>' +
-              '<p style="margin:6px 0 0;font-size:13px;color:#475569;line-height:1.55;">New bookings will appear here automatically as soon as they arrive &mdash; no need to refresh.<br />\u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0906\u0924\u0947 \u0939\u0940 \u092F\u0939\u093E\u0901 \u0905\u092A\u0928\u0947-\u0906\u092A \u0926\u093F\u0916 \u091C\u093E\u090F\u0917\u0940\u0964</p>' +
+              '<p style="margin:6px 0 0;font-size:13px;color:#475569;line-height:1.55;">Pull down or tap Refresh to check latest bookings anytime.<br />\u0928\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0915\u0930 \u092F\u093E Refresh \u092C\u091F\u0928 \u0926\u092C\u093E\u0915\u0930 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902\u0964</p>' +
             '</div>' +
             '<span class="drv-badge drv-b-ok" style="font-size:11.5px;padding:5px 12px;">Live Auto-Sync Active &bull; \u0932\u093E\u0907\u0935 \u0905\u092A\u0921\u0947\u091F \u091A\u093E\u0932\u0942</span>' +
-            '<button type="button" class="drv-btn-sm" data-drv-tab="rides" style="margin-top:2px;background:#f8fafc;color:#0f172a;border-color:#cbd5e1;"><i data-lucide="navigation" style="width:16px;height:16px;"></i><span>Check My Rides &rarr;</span></button>' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;margin-top:4px;">' +
+              '<button type="button" class="drv-btn-sm" data-quick-refresh="1" style="min-height:46px;background:#1d4ed8;color:#ffffff;border-color:#1e40af;"><i data-lucide="refresh-cw" style="width:17px;height:17px;"></i><span>Refresh Now &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902</span></button>' +
+              '<button type="button" class="drv-btn-sm" data-drv-tab="rides" style="min-height:46px;background:#f8fafc;color:#0f172a;border-color:#cbd5e1;"><i data-lucide="navigation" style="width:17px;height:17px;"></i><span>Check My Rides &rarr;</span></button>' +
+            '</div>' +
           '</div>';
       }
     }
@@ -971,8 +977,9 @@
       list.innerHTML = '<div class="drv-empty">' +
         '<div style="width:50px;height:50px;margin:0 auto 10px;border-radius:16px;background:#f1f5f9;color:#475569;display:flex;align-items:center;justify-content:center;"><i data-lucide="car-front" style="width:26px;height:26px;"></i></div>' +
         (state.rFilter === "active"
-          ? '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Active Rides Allotted Yet</strong>अभी कोई सक्रिय राइड आवंटित नहीं है। नई बुकिंग देखने के लिए Today\'s Booking पर जाएँ।'
-          : '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Bookings Found</strong>इस श्रेणी में कोई बुकिंग नहीं है।') +
+          ? '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Active Rides Allotted Yet</strong>\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0915\u094D\u0930\u093F\u092F \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0915\u0930 \u092F\u093E Refresh \u092C\u091F\u0928 \u0938\u0947 \u0905\u092A\u0921\u0947\u091F \u091A\u0947\u0915 \u0915\u0930\u0947\u0902\u0964'
+          : '<strong style="color:#0f172a;display:block;font-size:15px;margin-bottom:4px;">No Bookings Found</strong>\u0907\u0938 \u0936\u094D\u0930\u0947\u0923\u0940 \u092E\u0947\u0902 \u0915\u094B\u0908 \u092C\u0941\u0915\u093F\u0902\u0917 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964') +
+        '<div style="margin-top:12px;"><button type="button" class="drv-btn-sm" data-quick-refresh="1" style="background:#1d4ed8;color:#ffffff;border-color:#1e40af;"><i data-lucide="refresh-cw" style="width:16px;height:16px;"></i><span>Refresh &bull; \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902</span></button></div>' +
       '</div>';
       if (window.lucide) lucide.createIcons({ nodes: [list] });
       return;
@@ -1680,8 +1687,13 @@
         return;
       }
 
-      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
+      var t = e.target && e.target.closest ? e.target.closest("[data-quick-duty-on],[data-quick-refresh],[data-drv-tab],[data-stat-filter],[data-r-filter],[data-req-booking],[data-ride-accept],[data-ride-reject],[data-ride-done]") : null;
       if (!t) return;
+
+      if (t.getAttribute("data-quick-refresh")) {
+        if (state.phone && state.sig) authenticateAndSync(state.phone, "", state.sig, false);
+        return;
+      }
 
       if (t.getAttribute("data-quick-duty-on")) {
         var dutyToggleEl = document.getElementById("drv-duty-toggle");
@@ -1883,6 +1895,73 @@
     if (refBtn) refBtn.addEventListener("click", function () {
       if (state.phone && state.sig) authenticateAndSync(state.phone, "", state.sig, false);
     });
+
+    // Pull-to-refresh when pulled down from top of screen
+    var ptrEl = document.getElementById("drv-ptr");
+    var ptrTxt = document.getElementById("drv-ptr-txt");
+    if (ptrEl) {
+      var pStartY = 0, pPull = 0, pActive = false, pLoading = false;
+      function resetPtr() {
+        pActive = false;
+        pPull = 0;
+        if (!pLoading) {
+          ptrEl.style.height = "0";
+          ptrEl.style.opacity = "0";
+          ptrEl.style.marginBottom = "0";
+          ptrEl.classList.remove("is-ready", "is-loading");
+        }
+      }
+      document.addEventListener("touchstart", function (ev) {
+        if (pLoading || !state.driver || window.scrollY > 2) { pActive = false; return; }
+        if (ev.target && ev.target.closest && ev.target.closest("#drv-toast,input,textarea,select")) { pActive = false; return; }
+        if (ev.touches && ev.touches.length === 1) {
+          pStartY = ev.touches[0].clientY;
+          pActive = true;
+          pPull = 0;
+        }
+      }, { passive: true });
+      document.addEventListener("touchmove", function (ev) {
+        if (!pActive || pLoading || !ev.touches || !ev.touches[0]) return;
+        if (window.scrollY > 2) { resetPtr(); return; }
+        var dy = ev.touches[0].clientY - pStartY;
+        if (dy <= 12) {
+          ptrEl.style.height = "0";
+          ptrEl.style.opacity = "0";
+          ptrEl.style.marginBottom = "0";
+          pPull = 0;
+          return;
+        }
+        pPull = Math.min(88, dy * 0.55);
+        var ready = pPull >= 46;
+        ptrEl.style.height = Math.round(pPull) + "px";
+        ptrEl.style.opacity = String(Math.min(1, pPull / 38));
+        ptrEl.style.marginBottom = "10px";
+        ptrEl.classList.toggle("is-ready", ready);
+        if (ptrTxt) {
+          ptrTxt.textContent = ready
+            ? "Release to refresh \u2022 \u091B\u094B\u0921\u093C\u0947\u0902 \u0914\u0930 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902"
+            : "Pull down to refresh \u2022 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0947\u0902";
+        }
+      }, { passive: true });
+      document.addEventListener("touchend", async function () {
+        if (!pActive) return;
+        if (pPull >= 46 && state.phone && state.sig && !pLoading) {
+          pLoading = true;
+          pActive = false;
+          ptrEl.style.height = "42px";
+          ptrEl.style.opacity = "1";
+          ptrEl.style.marginBottom = "10px";
+          ptrEl.classList.add("is-loading");
+          if (ptrTxt) ptrTxt.textContent = "Refreshing bookings... \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0939\u094B \u0930\u0939\u093E \u0939\u0948...";
+          try { await authenticateAndSync(state.phone, "", state.sig, false); } catch (e) {}
+          pLoading = false;
+          resetPtr();
+        } else {
+          resetPtr();
+        }
+      }, { passive: true });
+      document.addEventListener("touchcancel", resetPtr, { passive: true });
+    }
 
     var logoutBtn = document.getElementById("drv-logout-btn");
     if (logoutBtn) {

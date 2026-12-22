@@ -993,6 +993,28 @@
       padding: 0;
     }
     .drv-toast-x:active { transform: scale(0.92); background: #e2e8f0; }
+
+    /* Pull-to-Refresh Pill */
+    .drv-ptr {
+      height: 0;
+      opacity: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9999px;
+      margin: 0 auto;
+      max-width: 290px;
+      transition: height 0.18s ease, opacity 0.18s ease, margin-bottom 0.18s ease;
+    }
+    .drv-ptr.is-ready { background: #ecfdf5; border-color: #86efac; color: #15803d; }
+    .drv-ptr.is-loading svg { animation: drvSpin 0.8s linear infinite; }
   </style>
 </head>
 <body>
@@ -1038,6 +1060,10 @@
     </header>
 
     <main class="drv-wrap">
+      <div id="drv-ptr" class="drv-ptr" aria-hidden="true">
+        <i data-lucide="arrow-down" style="width:15px;height:15px;"></i>
+        <span id="drv-ptr-txt">Pull down to refresh &bull; नीचे खींचें</span>
+      </div>
       <section class="drv-duty-card" id="drv-duty-card" aria-label="Driver Partner ID Card">
         <div class="drv-id-strip">
           <span class="drv-id-label">
@@ -1163,7 +1189,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=3.5"></script>
+  <script src="./driver.js?v=3.6"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>
