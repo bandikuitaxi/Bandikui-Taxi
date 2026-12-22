@@ -215,13 +215,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-bottom: 8px;
+      padding-bottom: 9px;
       border-bottom: 1px dashed #e2e8f0;
     }
     .drv-id-label {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
@@ -229,8 +229,38 @@
       color: #92400e;
       background: #fef3c7;
       border: 1px solid #fde68a;
-      padding: 3px 9px;
+      padding: 3px 9px 3px 5px;
       border-radius: 9999px;
+    }
+    .drv-id-specs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .drv-id-spec {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+    .drv-id-spec span {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      color: #64748b;
+    }
+    .drv-id-spec strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .drv-id-share-btn {
       display: inline-flex;
@@ -979,7 +1009,10 @@
     <main class="drv-wrap">
       <section class="drv-duty-card" id="drv-duty-card" aria-label="Driver Partner ID Card">
         <div class="drv-id-strip">
-          <span class="drv-id-label"><i data-lucide="badge-check" style="width:13px;height:13px;"></i><span id="drv-id-badge-txt">Partner ID Card</span></span>
+          <span class="drv-id-label">
+            <img src="../assets/img/logo.svg" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover;display:block;" />
+            <span id="drv-id-badge-txt">DRIVER ID CARD</span>
+          </span>
           <div style="display:flex;align-items:center;gap:6px;">
             <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
             <button type="button" id="drv-share-id-btn" class="drv-id-share-btn" title="Share My Partner ID Card" aria-label="Share My Partner ID Card">
@@ -989,14 +1022,20 @@
           </div>
         </div>
         <div class="drv-partner-row">
-          <div class="drv-av" id="drv-card-avatar" style="width:50px;height:50px;font-size:17px;border-width:2px;">BT</div>
+          <div class="drv-av" id="drv-card-avatar" style="width:56px;height:56px;font-size:18px;border-width:2.5px;">BT</div>
           <div class="drv-partner-info">
             <div class="drv-partner-name-row">
               <span class="drv-partner-name" id="drv-card-name">Partner Driver</span>
-              <span class="drv-ver-pill unver" id="drv-card-ver">Unverified Driver</span>
+              <span id="drv-card-ver" style="display:inline-flex;align-items:center;"></span>
             </div>
-            <div style="font-size:12px;font-weight:700;color:#475569;margin-top:2px;line-height:1.35;" id="drv-car-sub">Bandikui Taxi Partner</div>
+            <div style="font-size:12.5px;font-weight:700;color:#1d4ed8;margin-top:2px;" id="drv-card-phone">+91 -</div>
+            <div style="font-size:11.5px;font-weight:700;color:#475569;margin-top:2px;" id="drv-car-sub">Bandikui Taxi Partner</div>
           </div>
+        </div>
+        <div class="drv-id-specs">
+          <div class="drv-id-spec"><span>Cab &amp; Model</span><strong id="drv-spec-cab">-</strong></div>
+          <div class="drv-id-spec"><span>Rating</span><strong id="drv-spec-rate">5.0 &#9733;</strong></div>
+          <div class="drv-id-spec"><span>Bookings</span><strong id="drv-spec-trips">0 Trips</strong></div>
         </div>
         <div class="drv-duty-bar">
           <div style="min-width:0;flex:1;">
@@ -1093,7 +1132,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=3.4"></script>
+  <script src="./driver.js?v=3.5"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

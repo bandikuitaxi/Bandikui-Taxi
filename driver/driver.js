@@ -245,6 +245,7 @@
     state.lastSigs.top = sig;
 
     var initials = getInitials(v.driver);
+    var m = state.meta || parseDriverMeta(v);
     var bnavAv = document.getElementById("drv-bnav-avatar");
     if (bnavAv) bnavAv.innerHTML = av ? ('<img src="' + esc(av) + '" alt="Driver" />') : esc(initials);
     var cardAv = document.getElementById("drv-card-avatar");
@@ -253,13 +254,20 @@
     if (cardName) cardName.textContent = v.driver || "Partner Driver";
     var cardVer = document.getElementById("drv-card-ver");
     if (cardVer) {
-      cardVer.classList.toggle("unver", !isVer);
-      cardVer.innerHTML = isVer ? (VERIFIED_TICK_SVG + '<span>Verified Driver</span>') : '<span>Unverified Driver</span>';
+      cardVer.innerHTML = isVer ? VERIFIED_TICK_SVG : '<span class="drv-ver-pill unver">Unverified Driver</span>';
     }
+    var cardPh = document.getElementById("drv-card-phone");
+    if (cardPh) cardPh.textContent = "+91 " + (state.phone || "-");
     var idBadgeTxt = document.getElementById("drv-id-badge-txt");
-    if (idBadgeTxt) idBadgeTxt.textContent = "Partner ID Card \u2022 #DRV-" + (v.id || "-");
+    if (idBadgeTxt) idBadgeTxt.textContent = "DRIVER ID \u2022 #DRV-" + (v.id || "-");
     var carSub = document.getElementById("drv-car-sub");
-    if (carSub) carSub.textContent = (v.model || "Partner Cab") + " (" + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + ") \u2022 +91 " + (state.phone || "");
+    if (carSub) carSub.textContent = (v.model || "Partner Cab") + (v.year ? (" (" + v.year + ")") : "") + " \u2022 " + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + (m.area ? (" \u2022 " + m.area) : "");
+    var specCab = document.getElementById("drv-spec-cab");
+    if (specCab) specCab.textContent = (v.model || "Cab") + (v.year ? (" " + v.year) : "");
+    var specRate = document.getElementById("drv-spec-rate");
+    if (specRate) specRate.textContent = Number(v.rating || 5.0).toFixed(1) + " \u2605";
+    var specTrips = document.getElementById("drv-spec-trips");
+    if (specTrips) specTrips.textContent = Number(v.trips || 0) + " Trips";
     var waShareEl = document.getElementById("drv-share-wa");
     if (waShareEl) {
       waShareEl.href = "https://wa.me/?text=" + encodeURIComponent(buildPartnerShareText());
@@ -271,93 +279,230 @@
     var v = state.driver || {};
     var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
     var name = v.driver || "Bandikui Taxi Partner";
-    var car = (v.model || "Cab") + " (" + (v.seats || 4) + " Seats, " + (v.has_ac !== false ? "AC" : "Non-AC") + ")";
-    return (
-      "*Bandikui Taxi \u2014 Official Partner ID*\n" +
-      name + (isVer ? " (Verified Driver \u2713)" : "") + "\n" +
-      "Cab: " + car + "\n" +
-      (state.phone ? ("Direct Call / WhatsApp: +91 " + state.phone + "\n") : "") +
-      "Book a Ride: https://bandikuitaxi.github.io/Bandikui-Taxi/\n" +
-      "Join as Driver Partner: https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html"
-    );
+    var car = (v.model || "Cab") + (v.year ? (" " + v.year) : "") + " (" + (v.seats || 4) + " Seats, " + (v.has_ac !== false ? "AC" : "Non-AC") + ")";
+    var rate = Number(v.rating || 5.0).toFixed(1);
+    var trips = Number(v.trips || 0);
+    return [
+      "\uD83D\uDE95 *BANDIKUI TAXI \u2014 OFFICIAL DRIVER ID*",
+      "",
+      "\uD83D\uDC64 *Driver:* " + name + (isVer ? " \u2611\uFE0F Verified" : ""),
+      "\uD83D\uDE98 *Cab:* " + car,
+      "\u2B50 *Rating:* " + rate + " \u2605  |  \uD83D\uDEE3\uFE0F *Completed Trips:* " + trips,
+      (state.phone ? ("\uD83D\uDCDE *Direct Call / WhatsApp:* +91 " + state.phone) : ""),
+      "",
+      "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501",
+      "\uD83C\uDF10 *Book Cab Online:*",
+      "https://bandikuitaxi.github.io/Bandikui-Taxi/",
+      "",
+      "\uD83E\uDD1D *Join as Driver Partner:*",
+      "https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html"
+    ].filter(function (line, idx, arr) {
+      if (line !== "") return true;
+      return idx > 0 && arr[idx - 1] !== "";
+    }).join("\n");
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawVerifiedBadge(ctx, cx, cy, r) {
+    ctx.save();
+    ctx.beginPath();
+    var spikes = 16;
+    for (var i = 0; i < spikes; i++) {
+      var ang = (i * Math.PI * 2) / spikes;
+      var rad = i % 2 === 0 ? r : r * 0.84;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#2563eb";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.36, cy + r * 0.02);
+    ctx.lineTo(cx - r * 0.08, cy + r * 0.30);
+    ctx.lineTo(cx + r * 0.40, cy - r * 0.28);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawPartnerIdCardPng() {
     return new Promise(function (resolve) {
       try {
         var v = state.driver || {};
+        var m = state.meta || parseDriverMeta(v);
         var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
         var av = getActiveAvatar();
         var cv = document.createElement("canvas");
-        cv.width = 720;
-        cv.height = 440;
+        cv.width = 900;
+        cv.height = 560;
         var ctx = cv.getContext("2d");
 
-        function renderCard(avImg) {
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, 720, 440);
-          ctx.fillStyle = "#fef3c7";
-          ctx.fillRect(0, 0, 720, 86);
-          ctx.fillStyle = "#f59e0b";
-          ctx.fillRect(0, 0, 720, 10);
+        function loadImg(src) {
+          return new Promise(function (res) {
+            if (!src) return res(null);
+            var im = new Image();
+            im.onload = function () { res(im); };
+            im.onerror = function () { res(null); };
+            im.src = src;
+          });
+        }
 
+        Promise.all([loadImg(av), loadImg("../assets/img/logo.svg")]).then(function (imgs) {
+          var avImg = imgs[0];
+          var logoImg = imgs[1];
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(0, 0, 900, 560);
+
+          // Card surface
+          drawRoundedRect(ctx, 18, 18, 864, 524, 28);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.stroke();
+
+          ctx.save();
+          drawRoundedRect(ctx, 18, 18, 864, 524, 28);
+          ctx.clip();
+
+          // Top Amber Header Band
+          ctx.fillStyle = "#fef3c7";
+          ctx.fillRect(18, 18, 864, 96);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(18, 18, 864, 10);
+
+          if (logoImg) {
+            drawRoundedRect(ctx, 44, 42, 54, 54, 14);
+            ctx.save();
+            ctx.clip();
+            ctx.drawImage(logoImg, 44, 42, 54, 54);
+            ctx.restore();
+          }
+          var txX = logoImg ? 114 : 44;
           ctx.fillStyle = "#0f172a";
-          ctx.font = "800 24px sans-serif";
-          ctx.fillText("BANDIKUI TAXI", 28, 48);
+          ctx.font = "800 28px sans-serif";
+          ctx.fillText("BANDIKUI TAXI", txX, 68);
           ctx.fillStyle = "#92400e";
           ctx.font = "700 15px sans-serif";
-          ctx.fillText("OFFICIAL PARTNER ID CARD  \u2022  #DRV-" + String(v.id || "-"), 28, 72);
+          ctx.fillText("OFFICIAL DRIVER PARTNER ID CARD", txX, 94);
 
-          // Avatar circle
+          // ID Pill right
+          drawRoundedRect(ctx, 684, 46, 172, 44, 22);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("ID: #DRV-" + String(v.id || "-"), 770, 74);
+          ctx.textAlign = "left";
+
+          // Avatar Circle
           ctx.save();
           ctx.beginPath();
-          ctx.arc(106, 206, 68, 0, Math.PI * 2);
+          ctx.arc(132, 232, 82, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
           if (avImg) {
-            ctx.drawImage(avImg, 38, 138, 136, 136);
+            ctx.drawImage(avImg, 50, 150, 164, 164);
           } else {
             ctx.fillStyle = "#1d4ed8";
-            ctx.fillRect(38, 138, 136, 136);
+            ctx.fillRect(50, 150, 164, 164);
             ctx.fillStyle = "#ffffff";
-            ctx.font = "800 44px sans-serif";
+            ctx.font = "800 54px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(getInitials(v.driver), 106, 222);
+            ctx.fillText(getInitials(v.driver), 132, 250);
             ctx.textAlign = "left";
           }
           ctx.restore();
 
-          ctx.lineWidth = 5;
+          ctx.lineWidth = 6;
           ctx.strokeStyle = isVer ? "#16a34a" : "#f59e0b";
           ctx.beginPath();
-          ctx.arc(106, 206, 68, 0, Math.PI * 2);
+          ctx.arc(132, 232, 82, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.fillStyle = "#0f172a";
-          ctx.font = "800 32px sans-serif";
-          ctx.fillText(String(v.driver || "Partner Driver").slice(0, 24), 204, 178);
-
-          ctx.fillStyle = isVer ? "#15803d" : "#b45309";
-          ctx.font = "800 18px sans-serif";
-          ctx.fillText(isVer ? "\u2713 VERIFIED DRIVER PARTNER" : "BANDIKUI TAXI PARTNER", 204, 210);
-
-          ctx.fillStyle = "#334155";
-          ctx.font = "700 20px sans-serif";
-          ctx.fillText("Cab: " + String(v.model || "Cab") + " (" + String(v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + ")", 204, 250);
-          if (state.phone) {
-            ctx.fillStyle = "#1d4ed8";
-            ctx.font = "800 24px sans-serif";
-            ctx.fillText("Call / WhatsApp: +91 " + state.phone, 204, 290);
+          if (isVer) {
+            drawVerifiedBadge(ctx, 194, 294, 20);
           }
 
+          // Driver Name + Blue Tick Seal
+          var driverName = String(v.driver || "Partner Driver").slice(0, 22);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "800 36px sans-serif";
+          ctx.fillText(driverName, 248, 192);
+          var nameW = ctx.measureText(driverName).width;
+          if (isVer) {
+            drawVerifiedBadge(ctx, Math.min(836, 248 + nameW + 24), 180, 16);
+          } else {
+            drawRoundedRect(ctx, 248, 206, 190, 28, 14);
+            ctx.fillStyle = "#fef3c7";
+            ctx.fill();
+            ctx.fillStyle = "#b45309";
+            ctx.font = "800 13px sans-serif";
+            ctx.fillText("UNVERIFIED DRIVER", 264, 225);
+          }
+
+          if (state.phone) {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.font = "800 22px sans-serif";
+            ctx.fillText("+91 " + state.phone, 248, isVer ? 228 : 260);
+          }
+
+          // 2x2 Info Cards
+          var boxY1 = 248, boxY2 = 342;
+          var boxes = [
+            { x: 248, y: boxY1, w: 300, h: 80, lbl: "CAB & MODEL", val: String(v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "") },
+            { x: 564, y: boxY1, w: 292, h: 80, lbl: "CAPACITY", val: String(v.seats || 4) + " Seats  \u2022  " + (v.has_ac !== false ? "AC Cab" : "Non-AC") },
+            { x: 248, y: boxY2, w: 300, h: 80, lbl: "RATING & TRIPS", val: Number(v.rating || 5.0).toFixed(1) + " \u2605  \u2022  " + String(Number(v.trips || 0)) + " Trips" },
+            { x: 564, y: boxY2, w: 292, h: 80, lbl: "BASE / SERVICE AREA", val: String(m.area || "Bandikui & All Routes").slice(0, 26) }
+          ];
+          boxes.forEach(function (bx) {
+            drawRoundedRect(ctx, bx.x, bx.y, bx.w, bx.h, 14);
+            ctx.fillStyle = "#f8fafc";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.stroke();
+            ctx.fillStyle = "#64748b";
+            ctx.font = "800 12px sans-serif";
+            ctx.fillText(bx.lbl, bx.x + 14, bx.y + 26);
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "800 19px sans-serif";
+            ctx.fillText(bx.val, bx.x + 14, bx.y + 58);
+          });
+
+          // Bottom Footer Strip
           ctx.fillStyle = "#1d4ed8";
-          ctx.fillRect(0, 352, 720, 88);
+          ctx.fillRect(18, 444, 864, 98);
           ctx.fillStyle = "#facc15";
-          ctx.font = "800 20px sans-serif";
-          ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 28, 392);
+          ctx.font = "800 22px sans-serif";
+          ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 44, 486);
           ctx.fillStyle = "#ffffff";
-          ctx.font = "600 16px sans-serif";
-          ctx.fillText("Safe Local & Outstation Cabs  \u2022  Join as Driver Partner", 28, 420);
+          ctx.font = "600 17px sans-serif";
+          ctx.fillText("24x7 Verified Local & Outstation Cabs  \u2022  Share / Join Driver Network", 44, 518);
+          ctx.restore();
 
           if (cv.toBlob) {
             cv.toBlob(function (blob) {
@@ -370,16 +515,7 @@
           } else {
             resolve(null);
           }
-        }
-
-        if (av) {
-          var im = new Image();
-          im.onload = function () { renderCard(im); };
-          im.onerror = function () { renderCard(null); };
-          im.src = av;
-        } else {
-          renderCard(null);
-        }
+        });
       } catch (e) {
         resolve(null);
       }
@@ -885,7 +1021,7 @@
       var needsReview = !isReadOnly && (st === "pending" || (st === "confirmed" && !(Number(b.final_fare) > 0)));
       var bCls = st === "completed" ? "drv-b-ok" : (isPastRecord ? "drv-b-info" : (needsReview ? "drv-b-warn" : (st === "confirmed" ? "drv-b-info" : "drv-b-err")));
       var badgeTxt = isPastRecord
-        ? (st === "completed" ? "COMPLETED \u2022 PAST RECORD" : "PAST RECORD \u2022 LOCKED")
+        ? (st === "completed" ? "COMPLETED \u2713" : (st === "cancelled" ? "CANCELLED" : "CLOSED RECORD"))
         : (needsReview ? "ALLOTTED \u2022 REVIEW" : (st === "confirmed" ? "APPROVED \u2022 LOCKED \u2713" : st.toUpperCase()));
       var custPhone = isReadOnly ? "" : cleanPhone10(b.customer_phone);
       var mapsUrl = isReadOnly ? "" : buildDirectionsUrl(b);
@@ -897,14 +1033,7 @@
 
       var bodyActions = "";
       if (isReadOnly) {
-        bodyActions =
-          '<div style="margin-top:9px;padding:9px 11px;border-radius:11px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569;font-size:12px;font-weight:700;line-height:1.45;">' +
-            (isPastRecord
-              ? 'Past-date booking record (read-only) &bull; \u092A\u093F\u091B\u0932\u0940 \u0924\u093E\u0930\u0940\u0916 \u0915\u0940 \u092C\u0941\u0915\u093F\u0902\u0917 \u2014 \u0915\u0947\u0935\u0932 \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0915\u0947 \u0932\u093F\u090F (\u0915\u0949\u0932 \u0935 \u090F\u0921\u093F\u091F \u092C\u0902\u0926)'
-              : (st === "completed"
-                  ? 'Trip completed &amp; closed &bull; \u092F\u093E\u0924\u094D\u0930\u093E \u092A\u0942\u0930\u094D\u0923 \u0939\u094B \u091A\u0941\u0915\u0940 \u0939\u0948'
-                  : 'Booking cancelled &bull; \u0930\u0926\u094D\u0926 \u0915\u0940 \u0917\u0908 \u092C\u0941\u0915\u093F\u0902\u0917')) +
-          '</div>';
+        bodyActions = "";
       } else if (needsReview) {
         bodyActions =
           '<div class="drv-offer-box">' +
@@ -1299,25 +1428,49 @@
         } catch (e) { state.duty = "on"; }
       }
 
-      var prevAssignedCount = state.rides.filter(function (r) { return r.feed_kind === "assigned"; }).length;
+      var prevActiveMap = {};
+      (state.rides || []).forEach(function (r) {
+        if ((r.feed_kind || "assigned") === "assigned" && !isBackDatedBooking(r)) {
+          var rst = String(r.status || "pending").toLowerCase();
+          if (rst === "pending" || rst === "confirmed") prevActiveMap[String(r.id)] = true;
+        }
+      });
+
       var rawFeed = (feedRes && !feedRes.error && Array.isArray(feedRes.data)) ? feedRes.data : [];
       state.rides = rawFeed;
       state.broadcasts = rawFeed.filter(function (b) {
         return b.feed_kind === "broadcast_waiting" || b.feed_kind === "broadcast_allotted";
       });
       var newAssigned = state.rides.filter(function (r) { return r.feed_kind === "assigned"; });
-      var newAssignedCount = newAssigned.length;
       var waitingList = state.broadcasts.filter(function (b) { return b.feed_kind === "broadcast_waiting"; });
 
+      var newActiveMap = {};
       var foundNewAssigned = false;
       var foundNewWaiting = false;
       newAssigned.forEach(function (r) {
         var idStr = String(r.id);
-        if (state.hasSyncedOnce && !state.seenAssignedIds[idStr] && String(r.status || "").toLowerCase() === "pending" && !isBackDatedBooking(r)) {
+        var rst = String(r.status || "pending").toLowerCase();
+        if (!isBackDatedBooking(r) && (rst === "pending" || rst === "confirmed")) {
+          newActiveMap[idStr] = true;
+        }
+        if (state.hasSyncedOnce && !state.seenAssignedIds[idStr] && rst === "pending" && !isBackDatedBooking(r)) {
           foundNewAssigned = true;
         }
         state.seenAssignedIds[idStr] = true;
       });
+      var removedActiveIds = [];
+      if (state.hasSyncedOnce) {
+        Object.keys(prevActiveMap).forEach(function (oldId) {
+          if (!newActiveMap[oldId]) {
+            removedActiveIds.push(oldId);
+            delete state.seenAssignedIds[oldId];
+            delete state.contacted[oldId];
+          }
+        });
+        if (removedActiveIds.length) {
+          try { localStorage.setItem(STORAGE_CONTACTED, JSON.stringify(state.contacted)); } catch (e) {}
+        }
+      }
       waitingList.forEach(function (b) {
         var idStr = String(b.id);
         if (state.hasSyncedOnce && !state.seenWaitIds[idStr] && !isBackDatedBooking(b)) {
@@ -1341,18 +1494,20 @@
       renderStats();
       renderTab(Boolean(silent));
 
-      if (!silent) {
-        toast("Rides & dispatch feed synced \u2713", false, "Live Sync Complete");
-      } else if (foundNewAssigned || newAssignedCount > prevAssignedCount) {
+      if (foundNewAssigned) {
         var msgAss = "New ride allotted to you! \u0906\u092A\u0915\u094B \u0928\u0908 \u0930\u093E\u0907\u0921 \u0906\u0935\u0902\u091F\u093F\u0924 \u0939\u0941\u0908 \u0939\u0948\u0964";
         playAlertChime("assigned");
         notifyOsPopup("New Ride Allotted!", msgAss, "assigned");
         toast(msgAss, false, "New Allotment");
+      } else if (removedActiveIds.length) {
+        toast("Booking #" + removedActiveIds[0] + " updated or reassigned by Dispatch.", false, "Dispatch Update");
       } else if (foundNewWaiting) {
         var msgWait = "New booking available! \u0928\u0908 \u0932\u093E\u0907\u0935 \u092C\u0941\u0915\u093F\u0902\u0917 \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u0948\u0964";
         playAlertChime("waiting");
         notifyOsPopup("New Dispatch Booking", msgWait, "waiting");
         toast(msgWait, false, "Today's Booking");
+      } else if (!silent) {
+        toast("Live status up to date \u2713", false, "Sync Complete");
       }
       return true;
     } catch (err) {
@@ -1781,6 +1936,14 @@
         authenticateAndSync(state.phone, "", state.sig, true);
       }
     }, 20000);
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && state.driver && state.phone && state.sig) {
+        if (!state.lastSyncedAt || Date.now() - state.lastSyncedAt > 4000) {
+          authenticateAndSync(state.phone, "", state.sig, true);
+        }
+      }
+    });
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
