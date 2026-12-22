@@ -8,6 +8,10 @@
 
   var VERIFIED_TICK_SVG = '<svg style="width:16px;height:16px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
 
+  var ICON_CALL_SVG = '<svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>';
+
+  var ICON_WA_SVG = '<svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.07c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41 0 .59.01.19.01.44-.07.69.53.24.6.82 2.09.89 2.24.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.32.39-.45.52-.15.15-.31.31-.13.61.18.3.79 1.3 1.7 2.11 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.65-.08.18-.2.76-.89.96-1.19.2-.3.41-.25.69-.15.28.1 1.78.84 2.09.99.3.15.51.23.58.35.08.13.08.73-.16 1.41z"/></svg>';
+
   var state = {
     phone: "",
     sig: "",
@@ -697,7 +701,96 @@
     );
   }
 
-  function renderBroadcastBar() {
+  function buildCustomerConfirmWaMsg(b) {
+    var dName = (state.driver && state.driver.driver) || "Bandikui Taxi Driver";
+    var dModel = (state.driver && state.driver.model) || "Cab";
+    var tripInfo = getTripModeInfo(b);
+    var fareNum = Number(b.final_fare || b.estimated_fare || 0);
+    return encodeURIComponent(
+      "Namaste " + (b.customer_name || "Guest") + " ji,\n" +
+      "Your Bandikui Taxi booking is *CONFIRMED* \u2713\n\n" +
+      "Booking ID: #" + b.id + "\n" +
+      "Pickup: " + (b.pickup || "-") + "\n" +
+      "Drop: " + (b.destination || "-") + "\n" +
+      "Date & Time: " + formatWhenLabel(b) + "\n" +
+      "Trip: " + tripInfo.pill + " (" + (b.ac_preference ? "AC" : "Non-AC") + ")\n" +
+      (fareNum > 0 ? "Final Fixed Fare: \u20B9" + fareNum.toLocaleString("en-IN") + " (Locked \u2713)\n" : "") +
+      "\nDriver: " + dName + " (+91 " + (state.phone || "") + ")\n" +
+      "Cab: " + dModel + "\n\n" +
+      "Thank you for choosing Bandikui Taxi!"
+    );
+  }
+
+  function renderAllottedActionBox(b, isReadOnly, showMyRidesLink) {
+    if (isReadOnly) return "";
+    var st = String(b.status || "pending").toLowerCase();
+    var needsReview = st === "pending" || (st === "confirmed" && !(Number(b.final_fare) > 0));
+    var custPhone = cleanPhone10(b.customer_phone);
+    var mapsUrl = buildDirectionsUrl(b);
+    var fare = b.final_fare || b.estimated_fare || "";
+    var isContacted = Boolean(state.contacted[String(b.id)]);
+    var rider = String(b.customer_name || "Guest").trim();
+    var talkWaMsg = encodeURIComponent(
+      "Hello " + rider + ", I am " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
+      " (" + ((state.driver && state.driver.model) || "Cab") + ") calling regarding your Booking #" + b.id +
+      " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") fare and timing."
+    );
+
+    if (needsReview) {
+      return (
+        '<div class="drv-offer-box">' +
+          '<div class="drv-stepper">' +
+            '<span class="drv-step-pill ' + (isContacted ? 'done' : '') + '">' + (isContacted ? '&#10003; 1. Contacted' : '1. Call / WhatsApp') + '</span>' +
+            '<span class="drv-step-line ' + (isContacted ? 'done' : '') + '"></span>' +
+            '<span class="drv-step-pill ' + (isContacted ? '' : 'muted') + '">2. Lock Fare &amp; Share</span>' +
+          '</div>' +
+          (custPhone
+            ? '<div class="drv-contact-grid">' +
+                '<a class="drv-btn-sm drv-btn-call-solid" data-ride-contact="' + esc(b.id) + '" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' +
+                '<a class="drv-btn-sm drv-btn-wa-solid" data-ride-contact="' + esc(b.id) + '" href="https://wa.me/91' + esc(custPhone) + '?text=' + talkWaMsg + '" target="_blank" rel="noopener">' + ICON_WA_SVG + '<span>WhatsApp</span></a>' +
+              '</div>'
+            : '') +
+          '<div style="font-size:13.5px;font-weight:800;color:#0f172a;margin-bottom:8px;line-height:1.45;">' +
+            (isContacted
+              ? '\u0915\u093F\u0930\u093E\u092F\u093E \u0935\u0939\u0940 \u0932\u093F\u0916\u0947\u0902 \u091C\u094B \u0915\u0949\u0932 \u092F\u093E WhatsApp \u092A\u0930 \u0924\u092F \u0939\u0941\u0906 \u0939\u0948:<span style="display:block;font-size:12px;font-weight:700;color:#15803d;margin-top:2px;">Enter exact fare fixed on Call / WhatsApp, then Lock &amp; Approve &#10003;</span>'
+              : '1. \u092A\u0939\u0932\u0947 \u090A\u092A\u0930 Call \u092F\u093E WhatsApp \u092A\u0930 \u0917\u094D\u0930\u093E\u0939\u0915 \u0938\u0947 \u0915\u093F\u0930\u093E\u092F\u093E \u0924\u092F \u0915\u0930\u0947\u0902\u0964<span style="display:block;font-size:12px;font-weight:700;color:#64748b;margin-top:2px;">Tap Call or WhatsApp above first, then enter final fixed fare below.</span>') +
+          '</div>' +
+          '<div class="drv-fare-row">' +
+            '<span>Final Fare &#8377;</span>' +
+            '<input type="number" inputmode="numeric" min="50" data-offer-fare="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="\u0924\u092F \u0915\u093F\u0930\u093E\u092F\u093E \u0932\u093F\u0916\u0947\u0902"' + (isContacted ? '' : ' disabled') + ' />' +
+          '</div>' +
+          '<div class="drv-decision-grid">' +
+            '<button type="button" class="drv-btn-sm" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-accept="' + esc(b.id) + '"' + (isContacted ? '' : ' disabled') + '>Lock Fare &amp; Approve &#10003;</button>' +
+            '<button type="button" class="drv-btn-sm drv-btn-del" data-ride-reject="' + esc(b.id) + '"' + (isContacted ? '' : ' disabled') + '>Reject</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    var lockedFareNum = Number(b.final_fare || b.estimated_fare || 0);
+    var confirmWaMsg = buildCustomerConfirmWaMsg(b);
+    return (
+      '<div class="drv-offer-box" style="background:#f0fdf4;border:1.5px solid #86efac;">' +
+        '<div style="font-size:13.5px;font-weight:800;color:#166534;margin-bottom:9px;line-height:1.45;">' +
+          '&#10003; \u092B\u093E\u0907\u0928\u0932 \u0915\u093F\u0930\u093E\u092F\u093E &#8377;' + esc(lockedFareNum.toLocaleString("en-IN")) + ' \u0932\u0949\u0915 \u0939\u094B \u0917\u092F\u093E! \u0905\u092C \u0917\u094D\u0930\u093E\u0939\u0915 \u0915\u094B \u0921\u093F\u091F\u0947\u0932 \u092D\u0947\u091C\u0947\u0902:' +
+        '</div>' +
+        (custPhone
+          ? '<a class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:50px;border-radius:13px;margin-bottom:9px;" href="https://wa.me/91' + esc(custPhone) + '?text=' + confirmWaMsg + '" target="_blank" rel="noopener">' +
+              ICON_WA_SVG +
+              '<span>Share Details &amp; Final Fare to Customer</span>' +
+            '</a>'
+          : '') +
+        '<div class="drv-actions">' +
+          (custPhone ? '<a class="drv-btn-sm drv-btn-call-solid" href="tel:+91' + esc(custPhone) + '">' + ICON_CALL_SVG + '<span>Call Customer</span></a>' : '') +
+          (mapsUrl ? '<a class="drv-btn-sm drv-map-btn" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:19px;height:19px;color:#d97706;"></i><span>Google Maps</span></a>' : '') +
+          (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
+          (showMyRidesLink ? '<button type="button" class="drv-btn-sm full" style="background:#ffffff;color:#1d4ed8;border-color:#bfdbfe;" data-open-ride="' + esc(b.id) + '"><span>View Details in My Rides &rarr;</span></button>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderBroadcastBar(silentMode) {
     var bar = document.getElementById("drv-broadcast-bar");
     var callout = document.getElementById("drv-allot-callout");
     var offersBadge = document.getElementById("drv-offers-badge");
@@ -749,7 +842,7 @@
         return [b.id, b.my_requested ? 1 : 0, b.request_count || 0, b.estimated_fare || 0, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || ""].join("~");
       }).join(";"),
       myAllottedToday.map(function (b) {
-        return [b.id, b.status || "", b.final_fare || 0, b.estimated_fare || 0, b.customer_phone || "", b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || ""].join("~");
+        return [b.id, b.status || "", b.final_fare || 0, b.estimated_fare || 0, b.customer_phone || "", b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.ac_preference ? 1 : 0, b.trip_type || "", state.contacted[String(b.id)] ? 1 : 0].join("~");
       }).join(";"),
       allottedSlim.map(function (b) {
         return [b.id, b.pickup || "", b.destination || "", b.travel_datetime || "", b.customer_name || "", b.passengers || 1, b.estimated_fare || 0, b.driver_action || ""].join("~");
@@ -757,6 +850,10 @@
       allottedAll.length
     ].join("||");
     if (state.lastSigs.bcast === sig) return;
+    var activeBcastEl = document.activeElement;
+    if (silentMode && activeBcastEl && activeBcastEl.closest && activeBcastEl.closest("#drv-broadcast-bar") && activeBcastEl.matches && activeBcastEl.matches("[data-offer-fare]")) {
+      return;
+    }
     state.lastSigs.bcast = sig;
 
     if (state.isLoadingFeed && !waitItems.length && !myAllottedToday.length && !allottedSlim.length) {
@@ -882,21 +979,11 @@
       var fareVal = Number(b.final_fare || b.estimated_fare || 0);
       var fareTxt = fareVal > 0 ? ((b.final_fare ? "Locked " : "Est. ") + "&#8377;" + esc(fareVal.toLocaleString("en-IN"))) : "";
       var custPhone = isDone ? "" : cleanPhone10(b.customer_phone);
-      var waMsg = encodeURIComponent(
-        "Hello " + rider + ", I am " + (vObj.driver || "Bandikui Taxi Driver") +
-        " (" + (vObj.model || "Cab") + ") calling regarding your Booking #" + b.id + " (" + (b.pickup || "") + " -> " + (b.destination || "") + ")."
-      );
       var statusBadge = isDone
         ? '<span class="drv-badge drv-b-ok">ALLOTTED TO YOU &bull; COMPLETED &#10003;</span>'
         : (isLocked
-            ? '<span class="drv-badge drv-b-ok">ALLOTTED TO YOU &bull; APPROVED &#10003;</span>'
+            ? '<span class="drv-badge drv-b-ok">FARE LOCKED &bull; APPROVED &#10003;</span>'
             : '<span class="drv-badge drv-b-ok">ALLOTTED TO YOU &#10003;</span>');
-      var contactBtns = (!isDone && custPhone)
-        ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">' +
-            '<a class="drv-btn-sm" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1;" data-ride-contact="' + esc(b.id) + '" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:16px;height:16px;"></i><span>Call Customer</span></a>' +
-            '<a class="drv-btn-sm" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" data-ride-contact="' + esc(b.id) + '" href="https://wa.me/91' + esc(custPhone) + '?text=' + waMsg + '" target="_blank" rel="noopener"><i data-lucide="message-circle" style="width:16px;height:16px;"></i><span>WhatsApp</span></a>' +
-          '</div>'
-        : '';
 
       return (
         '<div class="drv-bcast-chip" style="border:2px solid #16a34a;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 34%);">' +
@@ -914,14 +1001,14 @@
             '<span class="drv-pill-info drv-pill-oneway">' + (b.ac_preference ? "AC" : "Non-AC") + '</span>' +
           '</div>' +
           renderTimelineRoute(b.pickup, b.destination, whenTxt) +
-          '<div style="padding:9px 11px;border-radius:11px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:800;line-height:1.45;">' +
+          '<div style="padding:10px 12px;border-radius:11px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:13.5px;font-weight:800;line-height:1.45;">' +
             '&#10003; \u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0906\u092A\u0915\u094B \u0905\u0932\u0949\u091F \u0915\u0930 \u0926\u0940 \u0917\u0908 \u0939\u0948 &bull; Allotted to You' +
             (custPhone ? ' &bull; +91 ' + esc(custPhone) : '') +
           '</div>' +
-          contactBtns +
-          '<button type="button" class="drv-btn drv-btn-green" data-open-ride="' + esc(b.id) + '" style="width:100%;min-height:44px;margin-top:8px;font-size:13px;border-radius:11px;">' +
-            '<span>' + (isDone || isLocked ? 'View Details &bull; \u0935\u093F\u0935\u0930\u0923 \u0926\u0947\u0916\u0947\u0902 &rarr;' : 'View Details &amp; Lock Fare &bull; \u0906\u0917\u0947 \u0915\u093E\u0930\u094D\u092F \u0915\u0930\u0947\u0902 &rarr;') + '</span>' +
-          '</button>' +
+          renderAllottedActionBox(b, isDone, true) +
+          (isDone
+            ? '<button type="button" class="drv-btn-sm" data-open-ride="' + esc(b.id) + '" style="width:100%;margin-top:8px;background:#ffffff;color:#1d4ed8;border-color:#bfdbfe;"><span>View Details &rarr;</span></button>'
+            : '') +
         '</div>'
       );
     }).join("");
@@ -947,8 +1034,8 @@
             'Not allotted to you? Get the Verified Blue Badge (&#10003;) next to your name to boost allotment priority.<br />' +
             '<span style="font-weight:700;">\u092F\u0939 \u092C\u0941\u0915\u093F\u0902\u0917 \u0906\u092A\u0915\u094B \u0905\u0932\u0949\u091F \u0928\u0939\u0940\u0902 \u0939\u0941\u0908 \u0939\u0948 &mdash; \u0905\u0917\u0932\u0940 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u0947\u0902 \u0905\u092A\u0928\u093E \u091A\u093E\u0902\u0938 \u092C\u0922\u093C\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0905\u092A\u0928\u0947 \u0928\u093E\u092E \u0915\u0947 \u0906\u0917\u0947 Verified Blue Badge (&#10003;) \u0932\u0917\u0935\u093E\u090F\u0901 \u0914\u0930 \u091F\u0940\u092E \u0938\u0947 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
           '</div>' +
-          '<a href="https://wa.me/' + OWNER_WA + '?text=' + badgeWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-green" style="width:100%;min-height:44px;font-size:12.5px;border-radius:11px;">' +
-            '<i data-lucide="message-circle" style="width:17px;height:17px;"></i>' +
+          '<a href="https://wa.me/' + OWNER_WA + '?text=' + badgeWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:48px;font-size:13.5px;border-radius:12px;">' +
+            ICON_WA_SVG +
             '<span>Get Verified Badge on WhatsApp &bull; \u092C\u0948\u091C \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F WhatsApp \u0915\u0930\u0947\u0902</span>' +
           '</a>' +
         '</div>'
@@ -1028,7 +1115,7 @@
   function renderRides(silentMode) {
     var list = document.getElementById("drv-rides-list");
     if (!list) return;
-    renderBroadcastBar();
+    renderBroadcastBar(silentMode);
     document.querySelectorAll("#drv-ride-chips [data-r-filter]").forEach(function (c) {
       c.classList.toggle("active", c.getAttribute("data-r-filter") === state.rFilter);
     });
@@ -1143,50 +1230,7 @@
         : (needsReview ? "ALLOTTED \u2022 REVIEW" : (st === "confirmed" ? "APPROVED \u2022 LOCKED \u2713" : st.toUpperCase()));
       var custPhone = isReadOnly ? "" : cleanPhone10(b.customer_phone);
       var mapsUrl = isReadOnly ? "" : buildDirectionsUrl(b);
-      var waMsg = encodeURIComponent(
-        "Hello " + (b.customer_name || "Guest") + ", I am " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
-        " (" + ((state.driver && state.driver.model) || "Cab") + ") calling regarding your Booking #" + b.id + " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") fare and timing."
-      );
-      var isContacted = Boolean(state.contacted[String(b.id)]);
-
-      var bodyActions = "";
-      if (isReadOnly) {
-        bodyActions = "";
-      } else if (needsReview) {
-        bodyActions =
-          '<div class="drv-offer-box">' +
-            '<div class="drv-stepper">' +
-              '<span class="drv-step-pill ' + (isContacted ? 'done' : '') + '">' + (isContacted ? '&#10003; 1. Contacted' : '1. Contact Rider') + '</span>' +
-              '<span class="drv-step-line ' + (isContacted ? 'done' : '') + '"></span>' +
-              '<span class="drv-step-pill ' + (isContacted ? '' : 'muted') + '">2. Lock Fare &amp; Approve</span>' +
-            '</div>' +
-            '<div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:8px;">' +
-              (isContacted
-                ? 'Rider contacted &mdash; enter agreed amount and approve or reject:'
-                : 'Call or WhatsApp the customer to finalize fare &amp; time / \u092A\u0939\u0932\u0947 \u0917\u094D\u0930\u093E\u0939\u0915 \u0938\u0947 \u0915\u093F\u0930\u093E\u092F\u093E \u0935 \u0938\u092E\u092F \u0924\u092F \u0915\u0930\u0947\u0902:') +
-            '</div>' +
-            '<div class="drv-contact-grid">' +
-              (custPhone ? '<a class="drv-btn-sm" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1;" data-ride-contact="' + esc(b.id) + '" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:17px;height:17px;"></i><span>Call Customer</span></a>' : '') +
-              (custPhone ? '<a class="drv-btn-sm" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" data-ride-contact="' + esc(b.id) + '" href="https://wa.me/91' + esc(custPhone) + '?text=' + waMsg + '" target="_blank" rel="noopener"><i data-lucide="message-circle" style="width:17px;height:17px;"></i><span>WhatsApp</span></a>' : '') +
-            '</div>' +
-            '<div class="drv-fare-row">' +
-              '<span>Final Fare &#8377;</span>' +
-              '<input type="number" inputmode="numeric" min="50" data-offer-fare="' + esc(b.id) + '" value="' + esc(fare) + '" placeholder="Agreed amount"' + (isContacted ? '' : ' disabled') + ' />' +
-            '</div>' +
-            '<div class="drv-decision-grid">' +
-              '<button type="button" class="drv-btn-sm" style="background:#16a34a;color:#fff;border-color:#15803d;" data-ride-accept="' + esc(b.id) + '"' + (isContacted ? '' : ' disabled') + '>Lock Fare &amp; Approve &#10003;</button>' +
-              '<button type="button" class="drv-btn-sm" style="background:#fef2f2;color:#b91c1c;border-color:#fca5a5;" data-ride-reject="' + esc(b.id) + '"' + (isContacted ? '' : ' disabled') + '>Reject Ride</button>' +
-            '</div>' +
-          '</div>';
-      } else {
-        bodyActions =
-          '<div class="drv-actions">' +
-            (custPhone ? '<a class="drv-btn-sm" style="background:#f8fafc;color:#0f172a;border-color:#cbd5e1;" href="tel:+91' + esc(custPhone) + '"><i data-lucide="phone" style="width:16px;height:16px;"></i><span>Call</span></a>' : '') +
-            (custPhone ? '<a class="drv-btn-sm" style="background:#f0fdf4;color:#15803d;border-color:#86efac;" href="https://wa.me/91' + esc(custPhone) + '?text=' + waMsg + '" target="_blank" rel="noopener"><i data-lucide="message-circle" style="width:16px;height:16px;"></i><span>WhatsApp</span></a>' : '') +
-            (mapsUrl ? '<a class="drv-btn-sm drv-map-btn full" href="' + esc(mapsUrl) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" style="width:17px;height:17px;color:#d97706;"></i><span>Open Google Maps Directions</span></a>' : '') +
-            (st === "confirmed" ? '<button type="button" class="drv-btn-sm full" style="background:#16a34a;color:#ffffff;border-color:#15803d;" data-ride-done="' + esc(b.id) + '">Mark Ride Completed &#10003;</button>' : '') +
-          '</div>';
-      }
+      var bodyActions = renderAllottedActionBox(b, isReadOnly, false);
 
       return (
         '<div class="drv-card' + (needsReview ? ' drv-card-offer' : '') + '" id="drv-ride-card-' + esc(b.id) + '">' +
@@ -1380,8 +1424,8 @@
                 'Verified Blue Badge (&#10003;) drivers get top booking allotment priority.<br />' +
                 '<span style="font-weight:600;">\u0905\u092A\u0928\u0947 \u0928\u093E\u092E \u0915\u0947 \u0906\u0917\u0947 Verified Blue Badge (&#10003;) \u0932\u0917\u0935\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u091F\u0940\u092E \u0938\u0947 WhatsApp \u092A\u0930 \u092C\u093E\u0924 \u0915\u0930\u0947\u0902\u0964</span>' +
               '</div>' +
-              '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-green" style="width:100%;min-height:44px;font-size:12.5px;border-radius:11px;">' +
-                '<i data-lucide="message-circle" style="width:17px;height:17px;"></i>' +
+              '<a href="https://wa.me/' + OWNER_WA + '?text=' + reqWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:48px;font-size:13.5px;border-radius:12px;">' +
+                ICON_WA_SVG +
                 '<span>Get Verified Badge on WhatsApp &bull; \u092C\u0948\u091C \u0932\u0917\u0935\u093E\u090F\u0901</span>' +
               '</a>' +
             '</div>') +
@@ -1459,7 +1503,7 @@
     var dutyCard = document.getElementById("drv-duty-card");
     if (dutyCard) dutyCard.style.display = state.tab === "today" ? "flex" : "none";
     renderStats();
-    renderBroadcastBar();
+    renderBroadcastBar(silentMode);
     if (state.tab === "rides") renderRides(silentMode);
     else if (state.tab === "profile" && (!silentMode || !document.getElementById("drv-profile-card").hasChildNodes())) renderProfile();
   }
@@ -1813,7 +1857,10 @@
       if (contactLink) {
         var cid = contactLink.getAttribute("data-ride-contact");
         markContacted(cid);
-        setTimeout(function () { renderRides(); }, 250);
+        setTimeout(function () {
+          renderBroadcastBar(false);
+          renderRides(false);
+        }, 250);
         return;
       }
 
@@ -1939,7 +1986,8 @@
         if (!state.contacted[String(accId)]) {
           return toast("Please Call / WhatsApp the customer first to finalize the fare.", true);
         }
-        var fInp = document.querySelector('[data-offer-fare="' + accId + '"]');
+        var cardScope = t.closest ? t.closest(".drv-bcast-chip, .drv-card") : null;
+        var fInp = (cardScope && cardScope.querySelector('[data-offer-fare="' + accId + '"]')) || document.querySelector('[data-offer-fare="' + accId + '"]');
         var fVal = Number(fInp ? fInp.value : 0);
         if (!fVal || fVal < 50) {
           return toast("Please enter the agreed final fare (minimum \u20B950).", true);
@@ -1964,8 +2012,9 @@
         }
         if (rAcc) { rAcc.status = "confirmed"; rAcc.final_fare = fVal; }
         renderStats();
-        renderRides();
-        return toast("Fare \u20B9" + fVal + " locked & Ride Approved \u2713");
+        renderBroadcastBar(false);
+        renderRides(false);
+        return toast("Fare \u20B9" + fVal + " locked! Share details with customer \u2713");
       }
 
       var rejId = t.getAttribute("data-ride-reject");
@@ -2005,7 +2054,8 @@
           rRej.customer_name = "";
         }
         renderStats();
-        renderRides();
+        renderBroadcastBar(false);
+        renderRides(false);
         return toast("Ride #" + rejId + " rejected \u2014 saved in History & returned to Dispatch");
       }
 
@@ -2037,7 +2087,8 @@
         }
         if (rObj) rObj.status = "completed";
         renderStats();
-        renderRides();
+        renderBroadcastBar(false);
+        renderRides(false);
         toast("Ride #" + doneId + " Completed (+1 trip) \u2713");
       }
     });
