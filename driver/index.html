@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>BT Driver — Bandikui Taxi Partner</title>
+  <title>Bandikui Taxi — Partner App</title>
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="color-scheme" content="light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="BT Driver" />
+  <meta name="apple-mobile-web-app-title" content="Bandikui Taxi" />
   <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
@@ -19,14 +19,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --drv-bg: #f3f6fb;
+      --drv-bg: #f8fafc;
       --drv-surface: #ffffff;
       --drv-ink: #0f172a;
-      --drv-muted: #64748b;
+      --drv-muted: #475569;
       --drv-line: #e2e8f0;
       --drv-volt: #facc15;
-      --drv-cobalt: #2563eb;
+      --drv-gold: #f59e0b;
+      --drv-gold-deep: #d97706;
+      --drv-cobalt: #0f172a;
       --drv-green: #16a34a;
+      --drv-red: #dc2626;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -64,33 +67,37 @@
       align-items: center;
       justify-content: center;
       padding: 18px;
-      background: linear-gradient(155deg, #eff6ff 0%, #f8fafc 45%, #ecfdf5 100%);
+      background: linear-gradient(155deg, #fffbeb 0%, #f8fafc 50%, #f1f5f9 100%);
     }
     .drv-gate-card {
       width: 100%;
       max-width: 400px;
       background: #ffffff;
       border: 1px solid var(--drv-line);
-      border-top: 4px solid var(--drv-cobalt);
+      border-top: 4px solid #0f172a;
       border-radius: 22px;
       padding: 26px 20px;
-      box-shadow: 0 20px 44px rgba(37, 99, 235, 0.1);
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.1);
       animation: drvFade 0.22s ease both;
     }
-    .drv-ico {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #fde047, #eab308);
-      color: #0f172a;
-      font-weight: 900;
-      font-size: 13.5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .drv-brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      object-fit: cover;
+      display: block;
       flex-shrink: 0;
-      box-shadow: 0 4px 10px rgba(234, 179, 8, 0.28);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
     }
+    .drv-brand-word {
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .drv-brand-word span { color: #d97706; }
     .drv-field { margin-bottom: 13px; }
     .drv-field label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
     .drv-pass-wrap { position: relative; }
@@ -105,7 +112,7 @@
       color: #0f172a;
       outline: none;
     }
-    .drv-input:focus { border-color: var(--drv-cobalt); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.16); }
+    .drv-input:focus { border-color: #f59e0b; background: #fff; box-shadow: 0 0 0 3px rgba(245,158,11,0.18); }
     .drv-eye-btn {
       position: absolute;
       right: 10px;
@@ -137,16 +144,16 @@
     .drv-btn:active { transform: scale(0.96); }
     .drv-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .drv-btn-volt { background: #facc15; color: #0f172a; border-color: #eab308; }
-    .drv-btn-cobalt { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+    .drv-btn-cobalt { background: #0f172a; color: #ffffff; border-color: #0f172a; }
     .drv-btn-green { background: #16a34a; color: #ffffff; border-color: #15803d; }
     .drv-btn-wa { background: #f0fdf4; color: #15803d; border-color: #86efac; }
-    .drv-btn-call { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+    .drv-btn-call { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
     .drv-btn-del { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
     .drv-btn-dark { background: #0f172a; color: #ffffff; }
     .drv-btn-sm { padding: 10px 14px; min-height: 44px; border-radius: 12px; font-size: 13px; font-weight: 700; border: 1px solid var(--drv-line); background: #f8fafc; color: #0f172a; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; }
     .drv-btn-sm:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Crisp Light Topbar */
+    /* Crisp Cohesive Topbar */
     .drv-topbar {
       position: sticky;
       top: 0;
@@ -154,7 +161,7 @@
       background: rgba(255,255,255,0.97);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--drv-line);
+      border-bottom: 1.5px solid var(--drv-line);
       padding: 10px 14px;
       display: flex;
       align-items: center;
@@ -162,14 +169,13 @@
       gap: 10px;
     }
     .drv-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .drv-top-title { font-weight: 800; font-size: 15.5px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .drv-top-sub { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drv-top-sub { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
     .drv-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .drv-icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      border: 1px solid var(--drv-line);
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1.5px solid var(--drv-line);
       background: #f8fafc;
       color: #0f172a;
       display: inline-flex;
@@ -177,83 +183,154 @@
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      transition: background 0.14s ease, transform 0.12s ease;
+      transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
     }
     .drv-icon-btn:active { transform: scale(0.94); }
     .drv-icon-btn.is-muted { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
 
     .drv-wrap { max-width: 720px; width: 100%; margin: 0 auto; padding: 12px 12px 104px; }
 
-    /* Compact 1-Row Duty Banner */
+    /* Partner Status & Sliding ON/OFF Switch Card */
     .drv-duty-card {
-      background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 72%);
+      background: #ffffff;
       color: #0f172a;
-      border: 1.5px solid #86efac;
-      border-radius: 16px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.08);
+      border: 1.5px solid #cbd5e1;
+      border-top: 4px solid #16a34a;
+      border-radius: 18px;
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .drv-duty-card.is-off {
+      border-top-color: #64748b;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .drv-partner-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .drv-partner-info { flex: 1; min-width: 0; }
+    .drv-partner-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .drv-partner-name { font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }
+    .drv-ver-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #86efac;
+      white-space: nowrap;
+    }
+    .drv-ver-pill.unver {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    .drv-duty-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f0fdf4;
+      border: 1.5px solid #bbf7d0;
       transition: background 0.2s ease, border-color 0.2s ease;
     }
-    .drv-duty-card.is-off {
-      background: linear-gradient(135deg, #f8fafc 0%, #ffffff 72%);
-      border-color: #cbd5e1;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    .drv-duty-card.is-off .drv-duty-bar {
+      background: #f8fafc;
+      border-color: #e2e8f0;
     }
-    .drv-duty-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .drv-duty-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #16a34a;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+    .drv-duty-card.is-off .drv-duty-tag { background: #64748b; }
     .drv-sync-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 800;
-      color: #15803d;
-      background: #dcfce7;
-      border: 1px solid #bbf7d0;
-      padding: 2px 7px;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 3px 8px;
       border-radius: 9999px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
-    .drv-duty-card.is-off .drv-sync-pill { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
-    .drv-duty-btn {
+    /* Real Sliding Toggle Switch */
+    .drv-switch-btn {
+      position: relative;
+      width: 82px;
+      height: 44px;
+      padding: 4px;
       border: 0;
       border-radius: 9999px;
-      padding: 9px 13px;
-      font-size: 12px;
-      font-weight: 800;
+      background: #16a34a;
+      color: #ffffff;
       cursor: pointer;
+      flex-shrink: 0;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      white-space: nowrap;
-      transition: transform 0.12s ease, background 0.16s ease;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(22, 163, 74, 0.25);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
     }
-    .drv-duty-btn:active { transform: scale(0.95); }
-    .drv-duty-btn.is-on { background: #16a34a; color: #ffffff; box-shadow: 0 4px 12px rgba(22,163,74,0.28); }
-    .drv-duty-btn.is-off { background: #64748b; color: #ffffff; }
-    .drv-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; }
-    .drv-duty-btn.is-on .drv-dot { animation: drvPulse 2s infinite; }
+    .drv-switch-btn.is-off {
+      background: #64748b;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+    .drv-switch-knob {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.26);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drv-switch-btn.is-on .drv-switch-knob { transform: translateX(38px); }
+    .drv-switch-lbl { z-index: 1; padding: 0 8px; letter-spacing: 0.4px; pointer-events: none; }
 
-    /* Tappable Color-Accented Stats Strip */
+    /* Tappable Stats Strip (Unified Navy / Gold / Emerald) */
     .drv-stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 7px;
-      margin-bottom: 11px;
+      margin-bottom: 12px;
     }
     .drv-stat {
       appearance: none;
       width: 100%;
       background: #ffffff;
       border: 1px solid var(--drv-line);
-      border-top: 3px solid var(--drv-cobalt);
+      border-top: 3px solid #0f172a;
       border-radius: 13px;
-      padding: 8px 4px;
+      padding: 9px 4px;
       text-align: center;
       cursor: pointer;
       font-family: inherit;
@@ -263,10 +340,10 @@
     .drv-stat:active { transform: scale(0.96); }
     .drv-stat.st-active { border-top-color: #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%); }
     .drv-stat.st-done { border-top-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 55%); }
-    .drv-stat.st-total { border-top-color: #2563eb; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 55%); }
-    .drv-stat.st-earn { border-top-color: #0d9488; background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 55%); }
-    .drv-stat.is-selected { box-shadow: 0 4px 12px rgba(37,99,235,0.14); border-color: #93c5fd; }
-    .drv-stat span { display: block; font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: var(--drv-muted); letter-spacing: 0.35px; }
+    .drv-stat.st-total { border-top-color: #0f172a; background: linear-gradient(180deg, #f8fafc 0%, #ffffff 55%); }
+    .drv-stat.st-earn { border-top-color: #16a34a; background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 55%); }
+    .drv-stat.is-selected { box-shadow: 0 4px 12px rgba(15,23,42,0.12); border-color: #0f172a; }
+    .drv-stat span { display: block; font-size: 9.5px; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.35px; }
     .drv-stat strong { display: block; font-size: 16.5px; font-weight: 800; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
     /* Full-Width Segmented Chips (Zero Right-Side Gap!) */
@@ -387,17 +464,17 @@
     }
     .drv-tl-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; position: relative; z-index: 1; }
     .drv-tl-dot.pick { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
-    .drv-tl-dot.drop { background: #2563eb; border-radius: 3px; box-shadow: 0 0 0 3px #dbeafe; }
+    .drv-tl-dot.drop { background: #0f172a; border-radius: 3px; box-shadow: 0 0 0 3px #e2e8f0; }
     .drv-tl-lbl { font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 0.4px; display: block; text-transform: uppercase; }
     .drv-bcast-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .drv-bcast-id { font-size: 13px; font-weight: 800; color: #0f172a; background: #e2e8f0; padding: 3px 9px; border-radius: 9999px; }
+    .drv-bcast-id { font-size: 13px; font-weight: 800; color: #0f172a; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 9px; border-radius: 9999px; }
     .drv-bcast-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .drv-pill-info { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 5px; }
-    .drv-pill-rider { background: #eef2ff; color: #3730a3; }
-    .drv-pill-pax { background: #ecfeff; color: #155e75; }
-    .drv-pill-fare { background: #ecfdf5; color: #15803d; }
-    .drv-pill-oneway { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
-    .drv-pill-round { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    .drv-pill-info { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 5px; background: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0; }
+    .drv-pill-rider { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+    .drv-pill-pax { background: #f8fafc; color: #334155; }
+    .drv-pill-fare { background: #f0fdf4; color: #15803d; border-color: #86efac; }
+    .drv-pill-oneway { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+    .drv-pill-round { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
     .drv-bcast-routebox {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -427,10 +504,11 @@
     .drv-req-btn {
       width: 100%;
       border: 0;
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 12px 14px;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #ffffff;
+      min-height: 46px;
+      background: #0f172a;
+      color: #facc15;
       font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
@@ -438,7 +516,13 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    }
+    .drv-req-btn.is-locked-off {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1.5px solid #f59e0b;
+      box-shadow: none;
     }
     .drv-req-btn:disabled { opacity: 0.65; cursor: default; }
     .drv-req-sent {
@@ -475,7 +559,7 @@
     }
     .drv-badge { font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .drv-b-warn { background: #fef9c3; color: #92400e; border: 1px solid #fde047; }
-    .drv-b-info { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .drv-b-info { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
     .drv-b-ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
     .drv-b-err { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
 
@@ -653,12 +737,12 @@
       width: 64px;
       height: 64px;
       border-radius: 20px;
-      background: #eff6ff;
-      color: #2563eb;
+      background: #fffbeb;
+      color: #d97706;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid #bfdbfe;
+      border: 1.5px solid #fde68a;
     }
     .drv-empty-hero.is-off .drv-empty-ico {
       background: #f1f5f9;
@@ -719,24 +803,24 @@
       cursor: pointer;
       transition: background 0.14s ease, color 0.14s ease;
     }
-    .drv-bnav-btn.active { background: #eff6ff; color: #1d4ed8; font-weight: 800; }
+    .drv-bnav-btn.active { background: #f1f5f9; color: #0f172a; font-weight: 800; }
     .drv-bnav-btn.active::before {
       content: "";
       position: absolute;
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: 34px;
+      width: 36px;
       height: 3.5px;
       border-radius: 0 0 4px 4px;
-      background: #2563eb;
+      background: #f59e0b;
     }
     .drv-bnav-av {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #ffffff;
+      background: #0f172a;
+      color: #facc15;
       font-size: 10px;
       font-weight: 800;
       display: inline-flex;
@@ -746,7 +830,7 @@
       border: 1.5px solid #cbd5e1;
       flex-shrink: 0;
     }
-    .drv-bnav-btn.active .drv-bnav-av { border-color: #2563eb; }
+    .drv-bnav-btn.active .drv-bnav-av { border-color: #f59e0b; }
     .drv-bnav-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .drv-bnav-badge {
       position: absolute;
@@ -769,25 +853,31 @@
 
     #drv-toast {
       position: fixed;
-      top: 16px;
-      right: 16px;
+      top: 14px;
+      left: 12px;
+      right: 12px;
+      max-width: 480px;
+      margin: 0 auto;
       z-index: 999;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid;
-      font-size: 12.5px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      border: 1.5px solid;
+      font-size: 13.5px;
       font-weight: 800;
       display: none;
-      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24);
+      animation: drvFade 0.18s ease both;
     }
   </style>
 </head>
 <body>
   <div id="drv-gate" class="drv-gate">
     <form class="drv-gate-card" id="drv-login-form">
-      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;">
-        <div class="drv-ico">BT</div>
-        <div style="font-size:20px;font-weight:800;color:#0f172a;">BT Driver Partner</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
+        <img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" class="drv-brand-logo" />
+        <div class="drv-brand-word" style="font-size:21px;">Bandikui<span>Taxi</span></div>
       </div>
       <p style="font-size:13px;color:#64748b;margin:0 0 18px;text-align:center;line-height:1.5;">Enter your registered <strong>Mobile Number</strong> and the <strong>Password</strong> provided by Dispatch to sign in.<br /><span style="font-size:12px;">साइन इन करने के लिए पंजीकृत मोबाइल नंबर और पासवर्ड दर्ज करें।</span></p>
       <div class="drv-field">
@@ -810,36 +900,47 @@
   <div id="drv-app" style="display:none;">
     <header class="drv-topbar">
       <div class="drv-top-left">
-        <div class="drv-ico" style="width:36px;height:36px;border-radius:11px;font-size:13px;">BT</div>
+        <img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" class="drv-brand-logo" />
         <div style="min-width:0;">
-          <div style="display:flex;align-items:center;gap:5px;min-width:0;">
-            <div class="drv-top-title" id="drv-head-name">BT Driver</div>
-            <span id="drv-head-ver" style="display:none;align-items:center;" title="Verified Partner"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg></span>
-          </div>
-          <div class="drv-top-sub" id="drv-head-sub">Bandikui Taxi Partner</div>
+          <div class="drv-brand-word">Bandikui<span>Taxi</span></div>
+          <div class="drv-top-sub">Partner Driver App</div>
         </div>
       </div>
       <div class="drv-top-right">
-        <button type="button" id="drv-install-btn" class="drv-btn-sm" style="display:none;min-height:38px;background:#2563eb;color:#fff;border-color:#2563eb;padding:6px 12px;font-size:12px;"><i data-lucide="smartphone" style="width:16px;height:16px;"></i><span>Install</span></button>
-        <button type="button" id="drv-sound-btn" class="drv-icon-btn" title="Alert Sound" aria-label="Toggle Alert Sound"><i data-lucide="volume-2" style="width:18px;height:18px;"></i></button>
-        <button type="button" id="drv-refresh-btn" class="drv-icon-btn" title="Refresh Rides" aria-label="Refresh Rides"><i data-lucide="refresh-cw" style="width:18px;height:18px;"></i></button>
+        <button type="button" id="drv-install-btn" class="drv-btn-sm" style="display:none;min-height:42px;background:#0f172a;color:#facc15;border-color:#0f172a;padding:6px 12px;font-size:12px;"><i data-lucide="smartphone" style="width:17px;height:17px;"></i><span>Install</span></button>
+        <button type="button" id="drv-notify-btn" class="drv-icon-btn" title="Enable Notifications" aria-label="Enable Browser Notifications" style="display:none;"><i data-lucide="bell" style="width:20px;height:20px;"></i></button>
+        <button type="button" id="drv-sound-btn" class="drv-icon-btn" title="Alert Sound" aria-label="Toggle Alert Sound"><i data-lucide="volume-2" style="width:20px;height:20px;"></i></button>
+        <button type="button" id="drv-refresh-btn" class="drv-icon-btn" title="Refresh Rides" aria-label="Refresh Rides"><i data-lucide="refresh-cw" style="width:20px;height:20px;"></i></button>
       </div>
     </header>
 
     <main class="drv-wrap">
       <section class="drv-duty-card" id="drv-duty-card">
-        <div style="min-width:0;flex:1;">
-          <div class="drv-duty-meta">
-            <span style="font-size:11.5px;font-weight:700;color:#475569;" id="drv-car-sub">Bandikui Taxi Partner</span>
-            <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
+        <div class="drv-partner-row">
+          <div class="drv-av" id="drv-card-avatar" style="width:48px;height:48px;font-size:16px;border-width:2px;">BT</div>
+          <div class="drv-partner-info">
+            <div class="drv-partner-name-row">
+              <span class="drv-partner-name" id="drv-card-name">Partner Driver</span>
+              <span class="drv-ver-pill unver" id="drv-card-ver">Unverified Driver</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;color:#475569;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="drv-car-sub">Bandikui Taxi Partner</div>
           </div>
-          <div style="font-size:16.5px;font-weight:800;color:#0f172a;margin-top:2px;line-height:1.2;" id="drv-duty-title">On Duty &amp; Ready</div>
-          <div style="font-size:12px;color:#475569;margin-top:2px;" id="drv-duty-sub">Live dispatch alerts active &bull; आप ड्यूटी पर हैं</div>
+          <span class="drv-sync-pill" id="drv-sync-pill">Live &bull; Ready</span>
         </div>
-        <button type="button" id="drv-duty-toggle" class="drv-duty-btn is-on" style="min-height:42px;">
-          <span class="drv-dot"></span>
-          <span id="drv-duty-btn-txt">ON DUTY</span>
-        </button>
+        <div class="drv-duty-bar">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="drv-duty-tag" id="drv-duty-tag">ON DUTY</span>
+              <strong style="font-size:13.5px;color:#0f172a;" id="drv-duty-title">Ready for Bookings</strong>
+            </div>
+            <div style="font-size:11.5px;color:#475569;font-weight:600;margin-top:3px;line-height:1.4;" id="drv-duty-sub">अब आप बुकिंग लेने के लिए तैयार हैं। उपलब्ध न हों तो बंद करें।</div>
+          </div>
+          <button type="button" id="drv-duty-toggle" class="drv-switch-btn is-on" role="switch" aria-checked="true" aria-label="Toggle On or Off Duty">
+            <span class="drv-switch-lbl" id="drv-switch-on-lbl">ON</span>
+            <span class="drv-switch-lbl" id="drv-switch-off-lbl" style="opacity:0.45;">OFF</span>
+            <span class="drv-switch-knob"></span>
+          </button>
+        </div>
       </section>
 
       <section id="dpane-today">
@@ -865,9 +966,23 @@
 
       <section id="dpane-profile" style="display:none;">
         <div id="drv-profile-card"></div>
+        <div class="drv-card" id="drv-share-card" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#ffffff;border-color:#0f172a;">
+          <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px;">
+            <img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" class="drv-brand-logo" style="width:40px;height:40px;" />
+            <div>
+              <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#facc15;">Share Bandikui Taxi &bull; ऐप शेयर करें</h3>
+              <div style="font-size:12px;color:#cbd5e1;font-weight:600;">Promote rides &amp; invite fellow drivers</div>
+            </div>
+          </div>
+          <p style="margin:0 0 12px;font-size:12.5px;color:#e2e8f0;line-height:1.55;">यात्रियों को राइड बुक करने और अन्य ड्राइवरों को पार्टनर बनने के लिए दोनों लिंक एक साथ शेयर करें।</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="drv-share-native" class="drv-btn drv-btn-volt" style="min-height:46px;"><i data-lucide="share-2" style="width:18px;height:18px;"></i><span>Share Links</span></button>
+            <a id="drv-share-wa" href="#" target="_blank" rel="noopener" class="drv-btn drv-btn-green" style="min-height:46px;"><i data-lucide="message-circle" style="width:18px;height:18px;"></i><span>WhatsApp</span></a>
+          </div>
+        </div>
         <div class="drv-card" id="drv-profile-support">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-            <div style="width:40px;height:40px;border-radius:12px;background:#eff6ff;color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="headphones" style="width:20px;height:20px;"></i></div>
+            <div style="width:42px;height:42px;border-radius:12px;background:#fffbeb;color:#d97706;border:1px solid #fde68a;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i data-lucide="headphones" style="width:20px;height:20px;"></i></div>
             <div>
               <h3 style="margin:0;font-size:16.5px;font-weight:800;color:#0f172a;">Dispatch Support &bull; सहायता केंद्र</h3>
               <div style="font-size:12px;color:#64748b;font-weight:600;">Ride allotments, fare locks, or password help</div>
@@ -902,12 +1017,12 @@
     </nav>
   </div>
 
-  <div id="drv-toast"></div>
+  <div id="drv-toast" role="status" aria-live="polite"></div>
 
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=3.2"></script>
+  <script src="./driver.js?v=3.3"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>
