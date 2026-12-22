@@ -994,27 +994,35 @@
     }
     .drv-toast-x:active { transform: scale(0.92); background: #e2e8f0; }
 
-    /* Pull-to-Refresh Pill */
+    /* Pull-to-Refresh Floating Text Indicator (no screen shift) */
     .drv-ptr {
-      height: 0;
+      position: fixed;
+      top: calc(70px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 98;
       opacity: 0;
-      overflow: hidden;
-      display: flex;
+      pointer-events: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      padding: 6px 14px;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-size: 12px;
       font-weight: 800;
+      line-height: 1.25;
       color: #1d4ed8;
-      background: #eff6ff;
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid #bfdbfe;
       border-radius: 9999px;
-      margin: 0 auto;
-      max-width: 290px;
-      transition: height 0.18s ease, opacity 0.18s ease, margin-bottom 0.18s ease;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      transition: opacity 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     }
-    .drv-ptr.is-ready { background: #ecfdf5; border-color: #86efac; color: #15803d; }
-    .drv-ptr.is-loading svg { animation: drvSpin 0.8s linear infinite; }
+    .drv-ptr.is-ready { background: rgba(236, 253, 245, 0.98); border-color: #86efac; color: #15803d; }
+    .drv-ptr.is-loading { background: rgba(239, 246, 255, 0.98); border-color: #93c5fd; color: #1d4ed8; }
   </style>
 </head>
 <body>
@@ -1061,8 +1069,7 @@
 
     <main class="drv-wrap">
       <div id="drv-ptr" class="drv-ptr" aria-hidden="true">
-        <i data-lucide="arrow-down" style="width:15px;height:15px;"></i>
-        <span id="drv-ptr-txt">Pull down to refresh &bull; नीचे खींचें</span>
+        <span id="drv-ptr-txt">&#8595; Pull down to refresh &bull; नीचे खींचें</span>
       </div>
       <section class="drv-duty-card" id="drv-duty-card" aria-label="Driver Partner ID Card">
         <div class="drv-id-strip">
@@ -1189,7 +1196,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=3.7"></script>
+  <script src="./driver.js?v=3.8"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

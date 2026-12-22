@@ -1950,7 +1950,7 @@
       if (state.phone && state.sig) authenticateAndSync(state.phone, "", state.sig, false);
     });
 
-    // Pull-to-refresh when pulled down from top of screen
+    // Pull-to-refresh floating text indicator (no screen movement)
     var ptrEl = document.getElementById("drv-ptr");
     var ptrTxt = document.getElementById("drv-ptr-txt");
     if (ptrEl) {
@@ -1959,15 +1959,13 @@
         pActive = false;
         pPull = 0;
         if (!pLoading) {
-          ptrEl.style.height = "0";
           ptrEl.style.opacity = "0";
-          ptrEl.style.marginBottom = "0";
           ptrEl.classList.remove("is-ready", "is-loading");
         }
       }
       document.addEventListener("touchstart", function (ev) {
         if (pLoading || !state.driver || window.scrollY > 2) { pActive = false; return; }
-        if (ev.target && ev.target.closest && ev.target.closest("#drv-toast,input,textarea,select")) { pActive = false; return; }
+        if (ev.target && ev.target.closest && ev.target.closest("#drv-toast,input,textarea,select,.drv-sheet-backdrop,.drv-modal")) { pActive = false; return; }
         if (ev.touches && ev.touches.length === 1) {
           pStartY = ev.touches[0].clientY;
           pActive = true;
@@ -1978,23 +1976,20 @@
         if (!pActive || pLoading || !ev.touches || !ev.touches[0]) return;
         if (window.scrollY > 2) { resetPtr(); return; }
         var dy = ev.touches[0].clientY - pStartY;
-        if (dy <= 12) {
-          ptrEl.style.height = "0";
+        if (dy <= 14) {
           ptrEl.style.opacity = "0";
-          ptrEl.style.marginBottom = "0";
+          ptrEl.classList.remove("is-ready");
           pPull = 0;
           return;
         }
         pPull = Math.min(88, dy * 0.55);
         var ready = pPull >= 46;
-        ptrEl.style.height = Math.round(pPull) + "px";
-        ptrEl.style.opacity = String(Math.min(1, pPull / 38));
-        ptrEl.style.marginBottom = "10px";
+        ptrEl.style.opacity = String(Math.min(1, pPull / 34));
         ptrEl.classList.toggle("is-ready", ready);
         if (ptrTxt) {
           ptrTxt.textContent = ready
-            ? "Release to refresh \u2022 \u091B\u094B\u0921\u093C\u0947\u0902 \u0914\u0930 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902"
-            : "Pull down to refresh \u2022 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0947\u0902";
+            ? "\u21BB Release to refresh \u2022 \u091B\u094B\u0921\u093C\u0947\u0902 \u0914\u0930 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902"
+            : "\u2193 Pull down to refresh \u2022 \u0928\u0940\u091A\u0947 \u0916\u0940\u0902\u091A\u0947\u0902";
         }
       }, { passive: true });
       document.addEventListener("touchend", async function () {
@@ -2002,11 +1997,10 @@
         if (pPull >= 46 && state.phone && state.sig && !pLoading) {
           pLoading = true;
           pActive = false;
-          ptrEl.style.height = "42px";
           ptrEl.style.opacity = "1";
-          ptrEl.style.marginBottom = "10px";
+          ptrEl.classList.remove("is-ready");
           ptrEl.classList.add("is-loading");
-          if (ptrTxt) ptrTxt.textContent = "Refreshing bookings... \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0939\u094B \u0930\u0939\u093E \u0939\u0948...";
+          if (ptrTxt) ptrTxt.textContent = "\u21BB Refreshing bookings... \u2022 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0939\u094B \u0930\u0939\u093E \u0939\u0948...";
           try { await authenticateAndSync(state.phone, "", state.sig, false); } catch (e) {}
           pLoading = false;
           resetPtr();
