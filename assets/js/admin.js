@@ -623,6 +623,10 @@
         ? '<div class="adm-drv-av"><img src="' + esc(meta.avatar) + '" alt="' + esc(v.driver || "Driver") + '" /></div>'
         : '<div class="adm-drv-av">' + esc(initials) + '</div>';
       var docCount = meta.docs ? ["selfie", "dl", "rc", "aadhaar", "aadhaar_back", "car"].filter(function (k) { return Boolean(meta.docs[k]); }).length : 0;
+      var rawKycNote = String(meta.note || "").trim();
+      var isKycAction = rawKycNote.indexOf("ACTION_NEEDED:") === 0;
+      var cleanKycNote = rawKycNote.replace(/^ACTION_NEEDED:\s*/i, "").trim();
+      var kycPill = isKycAction ? '<span class="adm-badge adm-b-err">KYC Action Needed</span>' : '';
 
       return (
         '<div class="adm-card' + (isReq ? " adm-card-req" : "") + '">' +
@@ -635,6 +639,7 @@
                     '<strong style="font-size:15px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong>' +
                     (!isReq && isVerified ? VERIFIED_TICK_SVG : '') +
                     (isReq ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>' : '') +
+                    (kycPill ? kycPill : '') +
                     (passPill ? passPill : '') +
                     (dutyPill ? dutyPill : '') +
                   '</div>' +
@@ -709,7 +714,11 @@
                   '<option value="on"' + (meta.duty !== "off" ? " selected" : "") + '>App Duty: ON</option>' +
                   '<option value="off"' + (meta.duty === "off" ? " selected" : "") + '>App Duty: OFF</option>' +
                 '</select></div>' +
-                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">OWNER NOTE</label><input type="text" data-ve-note="' + esc(v.id) + '" value="' + esc(meta.note || "") + '" placeholder="Note for driver" /></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">KYC STATUS (DRIVER APP)</label><select data-ve-kyc="' + esc(v.id) + '">' +
+                  '<option value="verified"' + (!isKycAction ? " selected" : "") + '>KYC Verified</option>' +
+                  '<option value="action"' + (isKycAction ? " selected" : "") + '>Unverified &bull; Documents Needed</option>' +
+                '</select></div>' +
+                '<div><label style="display:block;font-size:10.5px;font-weight:800;color:#64748b;margin-bottom:3px;">OWNER / KYC NOTE</label><input type="text" data-ve-note="' + esc(v.id) + '" value="' + esc(cleanKycNote) + '" placeholder="Note or required docs message" /></div>' +
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-badge="' + esc(v.id) + '"' + (isVerified ? " checked" : "") + ' /> Verified</label>' +
                 '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" data-ve-ac="' + esc(v.id) + '"' + (v.has_ac !== false ? " checked" : "") + ' /> AC</label>' +
               '</div>' +
@@ -1485,11 +1494,17 @@
           return toast("Ye number (" + newPhone + ") pehle se " + (dup.driver || "doosre driver") + " ke paas registered hai!", true);
         }
 
+        var kycSel = (document.querySelector('[data-ve-kyc="' + vSave + '"]') || {}).value || "verified";
+        var rawEditNote = (document.querySelector('[data-ve-note="' + vSave + '"]').value || "").trim();
+        var defaultDocPrompt = "Documents needed \u2014 please submit your KYC documents to Admin Team.";
+        var finalNote = kycSel === "action"
+          ? ("ACTION_NEEDED: " + (rawEditNote || defaultDocPrompt))
+          : (rawEditNote === defaultDocPrompt ? "" : rawEditNote);
         var nextLangs = buildUpdatedLangs(curV, {
           area: (document.querySelector('[data-ve-area="' + vSave + '"]').value || "").trim(),
           dl_no: (document.querySelector('[data-ve-dlno="' + vSave + '"]').value || "").trim().toUpperCase(),
           duty: document.querySelector('[data-ve-duty="' + vSave + '"]').value || "on",
-          note: (document.querySelector('[data-ve-note="' + vSave + '"]').value || "").trim()
+          note: finalNote
         });
 
         var payload = {

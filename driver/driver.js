@@ -1686,21 +1686,17 @@
     if (!el || !state.driver) return;
     var v = state.driver;
     var m = state.meta || parseDriverMeta(v);
-    var docs = m.docs || {};
-    var kycItems = [
-      ["selfie", "Driver Selfie"],
-      ["dl", "Driving License"],
-      ["rc", "Vehicle RC"],
-      ["aadhaar", "Aadhaar Front"],
-      ["aadhaar_back", "Aadhaar Back"],
-      ["car", "Vehicle Photo"]
-    ];
     var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
-    var av = getActiveAvatar();
-    var initials = getInitials(v.driver);
+    var rawNote = String(m.note || "").trim();
+    var isKycAction = rawNote.indexOf("ACTION_NEEDED:") === 0;
+    var cleanNote = rawNote.replace(/^ACTION_NEEDED:\s*/i, "").trim();
     var reqWaMsg = encodeURIComponent(
       "Hello Bandikui Taxi Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", Partner #DRV-" + (v.id || "-") + ", " + (v.model || "Cab") + ").\n" +
       "I want to get the Verified Blue Badge (✓) on my BT Driver Profile to boost my booking priority. Please share the details."
+    );
+    var docWaMsg = encodeURIComponent(
+      "Hello Bandikui Taxi Admin Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", Partner #DRV-" + (v.id || "-") + ").\n" +
+      "I am sending my KYC documents as requested."
     );
 
     var isLangOnly = /^(hindi|english|rajasthani|marwari|hinglish|urdu)(\s*[,\/&]\s*(hindi|english|rajasthani|marwari|hinglish|urdu))*$/i.test(String(m.area || "").trim());
@@ -1743,7 +1739,24 @@
           (m.area ? '<div><b>' + (isLangOnly ? 'Languages' : 'Base Stand / Exp') + ':</b> ' + esc(m.area) + '</div>' : '') +
           '<div><b>Completed Trips:</b> ' + esc(v.trips || 0) + ' &bull; <b>Rating:</b> ' + esc(v.rating || 5.0) + ' &#9733;</div>' +
         '</div>' +
-        (m.note ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(m.note) + '</div>' : '') +
+        (!isKycAction && cleanNote ? '<div style="padding:10px 12px;border-radius:12px;background:#fefce8;border:1px solid #fde047;font-size:12.5px;color:#854d0e;margin-bottom:10px;"><b>Owner Note:</b> ' + esc(cleanNote) + '</div>' : '') +
+        '<div style="margin-top:12px;padding:12px;border-radius:14px;background:' + (isKycAction ? '#fffbeb;border:1.5px solid #f59e0b;' : '#ecfdf5;border:1.5px solid #86efac;') + '">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span style="font-size:13.5px;font-weight:800;color:#0f172a;">KYC Status</span>' +
+            (isKycAction
+              ? '<span class="drv-badge drv-b-err">Unverified &bull; Action Needed</span>'
+              : '<span class="drv-badge drv-b-ok">KYC Verified &#10003;</span>') +
+          '</div>' +
+          (isKycAction
+            ? '<div style="margin-top:8px;font-size:13px;font-weight:700;color:#92400e;line-height:1.5;">' +
+                esc(cleanNote || "Documents needed \u2014 please submit your KYC documents to Admin Team.") +
+              '</div>' +
+              '<a href="https://wa.me/' + OWNER_WA + '?text=' + docWaMsg + '" target="_blank" rel="noopener" class="drv-btn drv-btn-wa-solid" style="width:100%;min-height:46px;margin-top:9px;font-size:13.5px;border-radius:11px;">' +
+                ICON_WA_SVG +
+                '<span>Submit Documents on WhatsApp &bull; \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092D\u0947\u091C\u0947\u0902</span>' +
+              '</a>'
+            : '<div style="margin-top:6px;font-size:12.5px;font-weight:700;color:#166534;line-height:1.45;">&#10003; \u0906\u092A\u0915\u093E KYC \u0938\u0924\u094D\u092F\u093E\u092A\u093F\u0924 \u0939\u0948\u0964 \u0915\u094B\u0908 \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u092C\u093E\u0915\u0940 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964</div>') +
+        '</div>' +
         '<form id="drv-phone-edit-form" style="margin-top:12px;padding:12px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;">' +
           '<div style="margin-bottom:8px;">' +
             '<div style="font-size:13px;font-weight:800;color:#0f172a;">Update Driver Name &amp; Mobile Number</div>' +
@@ -1757,28 +1770,6 @@
             '</div>' +
           '</div>' +
         '</form>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;">' +
-          '<span style="font-size:13px;font-weight:800;color:#0f172a;">KYC Documents Status</span>' +
-          (kycItems.some(function (it) { return Boolean(docs[it[0]]); })
-            ? '<span class="drv-badge drv-b-ok">Documents Approved &#10003;</span>'
-            : '<span class="drv-badge drv-b-ok">Offline Visit Verified &#10003;</span>') +
-        '</div>' +
-        (kycItems.some(function (it) { return Boolean(docs[it[0]]); })
-          ? '<div style="margin-top:8px;padding:9px 11px;border-radius:11px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:700;line-height:1.45;">&#10003; Uploaded KYC documents approved &amp; verified. / \u0906\u092A\u0915\u0947 \u0905\u092A\u0932\u094B\u0921 \u0915\u093F\u090F \u0917\u090F \u0921\u0949\u0915\u094D\u092F\u0942\u092E\u0947\u0902\u091F \u0935\u0947\u0930\u093F\u092B\u093E\u0907\u0921 \u0939\u094B \u0917\u090F \u0939\u0948\u0902\u0964</div>' +
-            '<div class="drv-kyc-grid">' +
-              kycItems.map(function (it) {
-                var ok = Boolean(docs[it[0]]);
-                return '<div class="drv-kyc-item' + (ok ? '' : ' miss') + '"><span>' + esc(it[1]) + '</span><span style="white-space:nowrap;flex-shrink:0;font-size:11px;">' + (ok ? 'Approved &#10003;' : 'Pending') + '</span></div>';
-              }).join("") +
-            '</div>'
-          : '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:12px;font-weight:700;line-height:1.5;">' +
-              '&#10003; <strong>Offline Visit Verified:</strong> \u0906\u092A\u0915\u093E KYC \u091F\u0940\u092E \u0926\u094D\u0935\u093E\u0930\u093E \u0911\u092B\u0932\u093E\u0907\u0928 \u0935\u093F\u091C\u093F\u091F \u0915\u0947 \u092E\u093E\u0927\u094D\u092F\u092E \u0938\u0947 \u0935\u0947\u0930\u093F\u092B\u093E\u0907\u0921 \u0915\u0930 \u0932\u093F\u092F\u093E \u0917\u092F\u093E \u0939\u0948\u0964' +
-            '</div>' +
-            '<div class="drv-kyc-grid">' +
-              kycItems.map(function (it) {
-                return '<div class="drv-kyc-item"><span>' + esc(it[1]) + '</span><span style="white-space:nowrap;flex-shrink:0;font-size:11px;">Verified &#10003;</span></div>';
-              }).join("") +
-            '</div>') +
       '</div>';
 
     if (window.lucide) lucide.createIcons({ nodes: [el] });
