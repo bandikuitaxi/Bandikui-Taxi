@@ -880,30 +880,25 @@
   function renderDutyCard() {
     var isOn = state.duty === "on";
     var card = document.getElementById("drv-duty-card");
-    var mini = document.getElementById("drv-duty-mini");
+    var btn = document.getElementById("drv-duty-toggle");
+    var tag = document.getElementById("drv-duty-tag");
+    var onLbl = document.getElementById("drv-switch-on-lbl");
+    var offLbl = document.getElementById("drv-switch-off-lbl");
+    var title = document.getElementById("drv-duty-title");
+    var sub = document.getElementById("drv-duty-sub");
     if (card) card.classList.toggle("is-off", !isOn);
-    if (mini) mini.classList.toggle("is-off", !isOn);
-    [
-      { btn: "drv-duty-toggle", on: "drv-switch-on-lbl", off: "drv-switch-off-lbl", tag: "drv-duty-tag", title: "drv-duty-title", sub: "drv-duty-sub", subOn: "Ready to accept bookings \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964", subOff: "Duty paused \u2022 \u0905\u092D\u0940 \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948\u0964 \u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964" },
-      { btn: "drv-duty-mini-toggle", on: "drv-mini-on-lbl", off: "drv-mini-off-lbl", tag: "drv-mini-tag", title: "drv-mini-title", sub: "drv-mini-sub", subOn: "\u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0915\u0930\u0947\u0902", subOff: "\u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948 \u2014 \u092C\u0941\u0915\u093F\u0902\u0917 \u092E\u093E\u0902\u0917\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902" }
-    ].forEach(function (cfg) {
-      var btn = document.getElementById(cfg.btn);
-      var onLbl = document.getElementById(cfg.on);
-      var offLbl = document.getElementById(cfg.off);
-      var tag = document.getElementById(cfg.tag);
-      var title = document.getElementById(cfg.title);
-      var sub = document.getElementById(cfg.sub);
-      if (btn) {
-        btn.classList.toggle("is-on", isOn);
-        btn.classList.toggle("is-off", !isOn);
-        btn.setAttribute("aria-checked", isOn ? "true" : "false");
-      }
-      if (onLbl) onLbl.style.opacity = isOn ? "1" : "0.45";
-      if (offLbl) offLbl.style.opacity = isOn ? "0.45" : "1";
-      if (tag) tag.textContent = isOn ? "ON DUTY" : "OFF DUTY";
-      if (title) title.textContent = isOn ? "Ready for Bookings" : "Duty Off";
-      if (sub) sub.textContent = isOn ? cfg.subOn : cfg.subOff;
-    });
+    if (btn) {
+      btn.classList.toggle("is-on", isOn);
+      btn.classList.toggle("is-off", !isOn);
+      btn.setAttribute("aria-checked", isOn ? "true" : "false");
+    }
+    if (onLbl) onLbl.style.opacity = isOn ? "1" : "0.45";
+    if (offLbl) offLbl.style.opacity = isOn ? "0.45" : "1";
+    if (tag) tag.textContent = isOn ? "ON DUTY" : "OFF DUTY";
+    if (title) title.textContent = isOn ? "Ready for Bookings" : "Duty Off";
+    if (sub) sub.textContent = isOn
+      ? "Ready to accept bookings \u2022 \u0905\u092C \u0906\u092A \u092C\u0941\u0915\u093F\u0902\u0917 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0924\u0948\u092F\u093E\u0930 \u0939\u0948\u0902\u0964 \u0909\u092A\u0932\u092C\u094D\u0927 \u0928 \u0939\u094B\u0902 \u0924\u094B \u092C\u0902\u0926 \u0915\u0930\u0947\u0902\u0964"
+      : "Duty paused \u2022 \u0905\u092D\u0940 \u0921\u094D\u092F\u0942\u091F\u0940 \u092C\u0902\u0926 \u0939\u0948\u0964 \u0938\u0935\u093E\u0930\u0940 \u0932\u0947\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0909\u092A\u0932\u092C\u094D\u0927 \u0939\u094B\u0902 \u0924\u094B \u091A\u093E\u0932\u0942 \u0915\u0930\u0947\u0902\u0964";
     updateSyncPill(false);
     renderBroadcastBar();
   }
@@ -2154,8 +2149,6 @@
     }
     var dutyBtn = document.getElementById("drv-duty-toggle");
     if (dutyBtn) dutyBtn.addEventListener("click", toggleDriverDuty);
-    var dutyMiniBtn = document.getElementById("drv-duty-mini-toggle");
-    if (dutyMiniBtn) dutyMiniBtn.addEventListener("click", toggleDriverDuty);
 
     document.addEventListener("click", async function (e) {
       var contactLink = e.target && e.target.closest ? e.target.closest("[data-ride-contact]") : null;
