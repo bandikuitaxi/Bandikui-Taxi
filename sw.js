@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v37";
+const CACHE_NAME = "bandikuitaxi-v38";
 const CORE_ASSETS = [
   "./",
   "./index.html",
