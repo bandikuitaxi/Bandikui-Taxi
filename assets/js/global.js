@@ -563,13 +563,18 @@
       });
     });
 
+    var toggleQcTrain = function () {
+      var w = document.getElementById("qc-train-wrap");
+      if (!w || !pickupInput) return;
+      var pv = (pickupInput.value || "").toLowerCase();
+      var show = pv.indexOf("station") !== -1 || pv.indexOf("railway") !== -1 || pv.indexOf("junction") !== -1;
+      w.style.display = show ? "" : "none";
+      if (!show && w.open) w.open = false;
+      var qcT = document.getElementById("qc-train");
+      if (show && qcT && qcT.value.trim()) w.open = true;
+    };
+
     if (pickupInput) {
-      var toggleQcTrain = function () {
-        var w = document.getElementById("qc-train-wrap");
-        if (!w) return;
-        var pv = (pickupInput.value || "").toLowerCase();
-        w.style.display = (pv.indexOf("station") !== -1 || pv.indexOf("railway") !== -1 || pv.indexOf("junction") !== -1) ? "" : "none";
-      };
       toggleQcTrain();
       pickupInput.addEventListener("input", function () {
         syncHeroLocTags();
@@ -582,11 +587,7 @@
         pickupInput.value = btn.getAttribute("data-qc-pickup");
         if (pickupSuggEl) pickupSuggEl.classList.remove("show");
         syncHeroLocTags();
-        var w = document.getElementById("qc-train-wrap");
-        if (w) {
-          var pv = (pickupInput.value || "").toLowerCase();
-          w.style.display = (pv.indexOf("station") !== -1 || pv.indexOf("railway") !== -1 || pv.indexOf("junction") !== -1) ? "" : "none";
-        }
+        toggleQcTrain();
       });
     });
 

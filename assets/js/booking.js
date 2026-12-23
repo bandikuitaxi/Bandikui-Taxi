@@ -208,7 +208,11 @@
   function toggleTrainField() {
     var p = (elPickup.value || "").toLowerCase();
     var isStation = p.indexOf("station") !== -1 || p.indexOf("junction") !== -1 || p.indexOf("platform") !== -1 || p.indexOf("exit gate") !== -1;
-    if (elTrainWrap) elTrainWrap.style.display = isStation ? "block" : "none";
+    if (elTrainWrap) {
+      elTrainWrap.style.display = isStation ? "block" : "none";
+      if (!isStation && elTrainWrap.open) elTrainWrap.open = false;
+      if (isStation && elTrain && elTrain.value.trim()) elTrainWrap.open = true;
+    }
   }
 
   if (window.BC_UTIL && window.BC_UTIL.bindPickupSuggest && elPickupSugg) {
@@ -1108,15 +1112,17 @@
     if (pCab && DATA.fleet.some(function (f) { return f.id === pCab; })) {
       state.cabFilter = pCab;
     }
-    if (params.get("ac") === "nonac") {
-      state.ac = false;
+    var pAc = (params.get("ac") || "").toLowerCase();
+    if (pAc === "nonac" || pAc === "ac") {
+      state.ac = pAc === "ac";
       document.querySelectorAll("[data-ac-pref]").forEach(function (b) {
-        b.classList.toggle("selected", b.getAttribute("data-ac-pref") === "nonac");
+        b.classList.toggle("selected", b.getAttribute("data-ac-pref") === pAc);
       });
     }
-    if (params.get("trip") === "oneway" && elTripSel) {
-      state.tripType = "oneway";
-      elTripSel.value = "oneway";
+    var pTrip = (params.get("trip") || "").toLowerCase();
+    if ((pTrip === "oneway" || pTrip === "sameday" || pTrip === "multiday") && elTripSel) {
+      state.tripType = pTrip;
+      elTripSel.value = pTrip;
     }
     if (params.get("bookingType") === "scheduled") {
       state.rideMode = "scheduled";

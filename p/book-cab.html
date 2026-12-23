@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=17.3" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=17.4" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -97,10 +97,15 @@
         </div>
       </div>
 
-      <div class="bc-form-group" id="bk-train-wrap">
-        <label class="bc-soft-label" for="bk-train"><i data-lucide="train-front" style="width:15px;height:15px;"></i> Train No. / Name (Optional)</label>
-        <input class="bc-soft-input" id="bk-train" placeholder="e.g. 12915 Ashram Exp (helps driver meet you on time)" maxlength="50" />
-      </div>
+      <details class="bc-train-opt" id="bk-train-wrap">
+        <summary>
+          <span class="bc-train-opt-lbl"><i data-lucide="train-front" style="width:15px;height:15px;flex-shrink:0;"></i> Arriving by train? <small>Add Train No. (Optional)</small></span>
+          <i data-lucide="chevron-down" style="width:15px;height:15px;flex-shrink:0;"></i>
+        </summary>
+        <div class="bc-train-opt-body">
+          <input class="bc-soft-input" id="bk-train" placeholder="e.g. 12915 Ashram Exp (skip if local pickup)" maxlength="50" />
+        </div>
+      </details>
 
       <div class="bc-form-group">
         <label class="bc-soft-label" for="bk-dest"><i data-lucide="navigation" style="width:15px;height:15px;color:#f97316;"></i> Destination *</label>
@@ -356,7 +361,7 @@
 <script defer src="../assets/js/data.js?v=12.0"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=18.3"></script>
-<script defer src="../assets/js/booking.js?v=17.4"></script>
+<script defer src="../assets/js/global.js?v=18.4"></script>
+<script defer src="../assets/js/booking.js?v=17.5"></script>
 </body>
 </html>

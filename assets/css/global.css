@@ -352,16 +352,11 @@ main, .bc-section { max-width: 100%; min-width: 0; }
 }
 
 .bc-hero-trust-pills {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
   gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.bc-hero-trust-pills::-webkit-scrollbar {
-  display: none;
+  width: 100%;
 }
 .bc-hero-cta-row {
   display: flex;
@@ -388,16 +383,23 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   display: flex;
 }
 .bc-glass-pill {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--line);
   color: var(--ink);
-  padding: 8px 14px;
+  padding: 8px 10px;
   border-radius: 12px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: var(--sh-sm);
   transition: transform 0.25s var(--ease-anim), border-color 0.25s ease;
 }
@@ -2465,11 +2467,123 @@ body.bc-app-book #bc-pwa-banner {
   grid-column: span 8;
 }
 .bc-bento-trust-wrap {
-  max-width: 960px;
+  max-width: 780px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Verified Founder Badge, Quick-Book Help Button & Optional Train Toggle */
+.bc-founder-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bc-verified-tick {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+.bc-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+.bc-about-founder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.bc-about-founder-av {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #facc15;
+  color: #0f172a;
+  border: 2.5px solid #facc15;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+.bc-qc-help-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.bc-qc-help-btn:hover {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #15803d;
+}
+.bc-train-opt {
+  margin-bottom: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+.bc-train-opt summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+.bc-train-opt summary::-webkit-details-marker { display: none; }
+.bc-train-opt-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.bc-train-opt-lbl small {
+  color: #64748b;
+  font-weight: 600;
+}
+.bc-train-opt[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.bc-train-opt summary svg:last-child {
+  transition: transform 0.16s ease;
+}
+.bc-train-opt-body {
+  padding: 0 10px 10px;
 }
 .bc-trust-bar {
   display: grid;
@@ -3362,7 +3476,7 @@ body.bc-app-book #bc-pwa-banner {
   .bc-mobility-hero { padding: 28px 0 36px; }
   .bc-hero-visual p.lead { margin-bottom: 14px; font-size: 14.5px; }
   .bc-hero-trust-pills { gap: 6px; }
-  .bc-glass-pill { padding: 6px 10px; font-size: 11.5px; gap: 5px; white-space: nowrap; }
+  .bc-glass-pill { padding: 7px 6px; font-size: 11px; gap: 4px; white-space: nowrap; }
   .bc-hero-cta-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; gap: 8px; }
   .bc-hero-book-btn,
   .bc-hero-track-btn { width: 100%; padding: 12px 10px; font-size: 13.5px; text-align: center; justify-content: center; }
@@ -3457,7 +3571,7 @@ body.bc-app-book #bc-pwa-banner {
 
 @media (max-width: 390px) {
   .bc-hero-trust-pills { gap: 5px; }
-  .bc-glass-pill { padding: 5px 8px; font-size: 10.5px; gap: 4px; }
+  .bc-glass-pill { padding: 6px 4px; font-size: 10px; gap: 3px; }
 }
 
 
