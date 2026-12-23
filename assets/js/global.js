@@ -228,7 +228,8 @@
       var km = Number(el.getAttribute("data-fare-km")) || 0;
       if (km <= 0) return;
       var trip = el.getAttribute("data-fare-trip") || "sameday";
-      var txt = formatFareRange(calcFareRange(km, trip, 0, 1));
+      var rName = el.getAttribute("data-fare-name") || "";
+      var txt = formatFareRange(calcFareRange(km, trip, 0, 1, rName));
       if (txt) el.textContent = txt + " \u2192";
     });
   }
@@ -274,14 +275,14 @@
       if (hasDupKey) return;
       var copy = Object.assign({}, p);
       if (remoteKm > 0) copy.km = remoteKm;
-      if (ov && ov.cat) { copy.category = ov.cat.toLowerCase(); copy.type = ov.cat.toLowerCase(); }
-      if (ov && ov.dur) copy.duration = ov.dur;
       Object.keys(remoteFix).forEach(function (fk) {
         if (n.indexOf(fk) !== -1) {
           copy.km = remoteFix[fk].km;
           copy.duration = remoteFix[fk].duration;
         }
       });
+      if (ov && ov.cat) { copy.category = ov.cat.toLowerCase(); copy.type = ov.cat.toLowerCase(); }
+      if (ov && ov.dur) copy.duration = ov.dur;
       byNorm[n] = copy;
       base.push(copy);
     });
@@ -679,7 +680,7 @@
       }
 
       var isRound = tripSel.value === "round";
-      var estRange = calcFareRange(destObj.km || 35, isRound ? "sameday" : "oneway", 0, 1, destObj.name);
+      var estRange = calcFareRange(destObj.km || 35, isRound ? "sameday" : "oneway", 0, getCabMult(cabObj.id), destObj.name);
       var estText = formatFareRange(estRange);
       fareOut.textContent = estText;
       metaOut.textContent = destObj.km + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + cabObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";
@@ -2824,7 +2825,14 @@
     var placesList = (window.BC_DATA.destinations || []).slice();
 
     function render() {
-      var list = placesList.filter(function (d) {
+      var list = placesList.map(function (d) {
+        var ov = getRouteOverride(d.name);
+        if (!ov || (!ov.cat && !ov.dur)) return d;
+        var clone = Object.assign({}, d);
+        if (ov.cat) { clone.category = ov.cat.toLowerCase(); clone.type = ov.cat.toLowerCase(); }
+        if (ov.dur) clone.duration = ov.dur;
+        return clone;
+      }).filter(function (d) {
         var c = (d.category || d.type || "").toLowerCase();
         var tags = Array.isArray(d.tags) ? d.tags.join(" ").toLowerCase() : "";
         if (cat !== "all" && c !== cat && !tags.includes(cat) && !(cat === "temple" && tags.includes("religious")) && !(cat === "wildlife" && tags.includes("nature"))) return false;
@@ -2967,7 +2975,7 @@
       '<div class="bc-skel-card"><div class="bc-skel-img"></div><div class="bc-skel-line w-60"></div><div class="bc-skel-line w-85"></div></div>' +
       '<div class="bc-skel-card"><div class="bc-skel-img"></div><div class="bc-skel-line w-60"></div><div class="bc-skel-line w-85"></div></div>' +
       '<div class="bc-skel-card"><div class="bc-skel-img"></div><div class="bc-skel-line w-60"></div><div class="bc-skel-line w-85"></div></div>';
-    fetch(ROOT + "routes-list.json?v=11.7").then(function (r) { return r.json(); }).then(function (extraRoutes) {
+    fetch(ROOT + "routes-list.json?v=12.3").then(function (r) { return r.json(); }).then(function (extraRoutes) {
       destExtraLoaded = true;
       if (Array.isArray(extraRoutes) && extraRoutes.length) {
         var existingNames = {};

@@ -463,15 +463,18 @@
       return;
     }
     var cfg = sanitizeFareCfg(raw);
+    var jaipurKey = (cfg.route_overrides && cfg.route_overrides[normKey("Jaipur City & Airport JAI")])
+      ? "Jaipur City & Airport JAI"
+      : "Jaipur";
     prev.innerHTML =
       '<strong>Customer Preview:</strong> ' +
       'Balaji (35 km) 1-Way <b>' + fmtAdminRange(35, true, cfg, 1, "Mehndipur Balaji Temple") + '</b> / RT <b>' + fmtAdminRange(35, false, cfg, 1, "Mehndipur Balaji Temple") + '</b> &bull; ' +
       'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg, 1, "Abhaneri Chand Baori") + '</b><br/>' +
       '<strong>Jaipur (90 km) 1-Way:</strong> ' +
-      'Base <b>' + fmtAdminRange(90, true, cfg, 1, "Jaipur") + '</b> &bull; ' +
-      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.sedan, "Jaipur") + '</b> &bull; ' +
-      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.suv, "Jaipur") + '</b> &bull; ' +
-      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.tempo, "Jaipur") + '</b>';
+      'Base <b>' + fmtAdminRange(90, true, cfg, 1, jaipurKey) + '</b> &bull; ' +
+      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.sedan, jaipurKey) + '</b> &bull; ' +
+      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.suv, jaipurKey) + '</b> &bull; ' +
+      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.tempo, jaipurKey) + '</b>';
   }
   function populateRoutesDatalist() {
     var dl = document.getElementById("adm-all-routes-dl");
@@ -1548,7 +1551,7 @@
     document.addEventListener("click", async function (e) {
       var rawTarget = e.target;
       if (!rawTarget || !rawTarget.closest) return;
-      var t = rawTarget.closest("[data-b-chip],[data-b-quick-allot],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick-allot],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-ov-edit],[data-ov-del],[data-p-clear-ov],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
 
       var qAllotBid = t.getAttribute("data-b-quick-allot");
@@ -2324,7 +2327,7 @@
     var ovForm = document.getElementById("adm-ov-form");
     var ovClearBtn = document.getElementById("adm-ov-clear");
     applyFareConfigUi(loadFareConfig());
-    fetch("../routes-list.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
+    fetch("../routes-list.json?v=12.3").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
       if (Array.isArray(arr)) {
         staticRouteNames = arr.map(function (x) { return x && x.name ? String(x.name) : ""; }).filter(Boolean);
         populateRoutesDatalist();
