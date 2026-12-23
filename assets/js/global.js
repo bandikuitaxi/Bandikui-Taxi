@@ -3156,16 +3156,16 @@
           if (focusEl && focusEl.focus) focusEl.focus();
           return false;
         }
-        if (!compressedDocs.selfie) return failStep2("Pehle apni saaf selfie photo lein (upar Camera Kholein button dabayein).", document.querySelector(".jd-selfie-bar"));
-        if (!/^[6-9]\d{9}$/.test(phone)) return failStep2("Sahi 10-digit mobile / WhatsApp number daalein.", elPhone);
-        if (!name || name.length < 2) return failStep2("Apna poora naam daalein.", elName);
-        if (!model) return failStep2("Apni gaadi ka naam / model likhein (jaise Eeco, Dzire, Ertiga).", elModel);
-        if (!plate || plate.length < 4) return failStep2("Sahi gaadi number (RC No.) daalein.", elPlate);
-        if (!dlNo || dlNo.length < 6) return failStep2("Sahi Driving License (DL) number daalein.", elDlNo);
+        if (!compressedDocs.selfie) return failStep2("Please take your selfie photo first.", document.querySelector(".jd-selfie-bar"));
+        if (!/^[6-9]\d{9}$/.test(phone)) return failStep2("Enter a valid 10-digit mobile number.", elPhone);
+        if (!name || name.length < 2) return failStep2("Enter your full name.", elName);
+        if (!model) return failStep2("Enter your vehicle model (e.g. Eeco, Dzire, Ertiga).", elModel);
+        if (!plate || plate.length < 4) return failStep2("Enter a valid vehicle RC number.", elPlate);
+        if (!dlNo || dlNo.length < 6) return failStep2("Enter a valid Driving License (DL) number.", elDlNo);
         var cached = checkedPhoneCache[phone];
         if (cached && cached.st && cached.st !== "rejected" && cached.hasDocs) {
           if (elPhoneAlert && elPhoneAlert.scrollIntoView) elPhoneAlert.scrollIntoView({ behavior: "smooth", block: "center" });
-          return failStep2("Ye number pehle se registered hai (" + cached.st + "). Upar Status Dekhein.", elPhone);
+          return failStep2("This number is already registered (" + cached.st + "). Check Status above.", elPhone);
         }
         return true;
       }
@@ -3328,7 +3328,7 @@
           var prev = document.getElementById("jd-prev-" + key);
           var card = inp.closest(".jd-selfie-bar") || inp.closest(".jd-sub-slot") || inp.closest(".jd-doc-card");
           var parentCard = inp.closest(".jd-doc-card");
-          if (badge) badge.textContent = "Taiyaar ho rahi...";
+          if (badge) badge.textContent = "Optimizing...";
           try {
             var blob = await compressDocImage(file, 1200, 0.75);
             compressedDocs[key] = blob;
@@ -3339,7 +3339,7 @@
               var aCount = (compressedDocs.aadhaar ? 1 : 0) + (compressedDocs.aadhaar_back ? 1 : 0);
               var bothReady = aCount === 2;
               var combBadge = document.getElementById("jd-aadhaar-combined-badge");
-              if (combBadge) combBadge.textContent = bothReady ? "\u2713 Dono Side Ready" : (aCount + " / 2 Ready");
+              if (combBadge) combBadge.textContent = bothReady ? "\u2713 Both Ready" : (aCount + " / 2 Ready");
               if (parentCard) parentCard.classList.toggle("is-ready", bothReady);
             }
             if (prev) {
@@ -3349,7 +3349,7 @@
             updateKycCounter();
           } catch (err) {
             compressedDocs[key] = null;
-            if (badge) badge.textContent = "Dobara Lein";
+            if (badge) badge.textContent = "Retry";
             if (card) card.classList.remove("is-ready");
             if (key === "aadhaar" || key === "aadhaar_back") {
               if (parentCard) parentCard.classList.remove("is-ready");
@@ -3358,7 +3358,7 @@
               if (combBadge2) combBadge2.textContent = aCount2 + " / 2 Ready";
             }
             updateKycCounter();
-            showJdStatus(err.message || "Sahi photo chunein (JPG/PNG).", true);
+            showJdStatus(err.message || "Please select a valid image (JPG/PNG).", true);
           }
         });
       });
@@ -3377,24 +3377,24 @@
           elPhoneAlert.style.border = "1px solid #86efac";
           elPhoneAlert.style.color = "#166534";
           elPhoneAlert.innerHTML =
-            '&#10003; Aapka profile pehle se <strong>Approved</strong> hai! ' +
-            '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener" style="color:#1d4ed8;text-decoration:underline;margin-left:4px;">Open BT Driver App &rarr;</a>';
+            '&#10003; Your profile is already <strong>Approved</strong>. ' +
+            '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener" style="color:#0f172a;text-decoration:underline;margin-left:4px;font-weight:800;">Open Driver App &rarr;</a>';
         } else if (m.st === "rejected") {
           elPhoneAlert.style.display = "block";
           elPhoneAlert.style.background = "#fef2f2";
           elPhoneAlert.style.border = "1px solid #fecaca";
           elPhoneAlert.style.color = "#991b1b";
           elPhoneAlert.innerHTML =
-            'Pichhli request update ke liye roki gayi thi' + (m.note ? (': <strong>' + escapeHtml(m.note) + '</strong>') : '.') +
-            ' Fresh photos upload karke submit karein.';
+            'Previous application needs updates' + (m.note ? (': <strong>' + escapeHtml(m.note) + '</strong>') : '.') +
+            ' Upload fresh photos and resubmit.';
         } else if (m.docs) {
           elPhoneAlert.style.display = "block";
           elPhoneAlert.style.background = "#fffbeb";
           elPhoneAlert.style.border = "1px solid #fde047";
           elPhoneAlert.style.color = "#92400e";
           elPhoneAlert.innerHTML =
-            'Is number par application pehle se <strong>Pending Review</strong> me hai. ' +
-            '<button type="button" data-jd-go-status="' + escapeHtml(phone10) + '" style="background:none;border:0;padding:0;color:#1d4ed8;font-weight:800;text-decoration:underline;cursor:pointer;font-size:12.5px;">Live Status Dekhein &rarr;</button>';
+            'An application is already <strong>Pending Review</strong> for this number. ' +
+            '<button type="button" data-jd-go-status="' + escapeHtml(phone10) + '" style="background:none;border:0;padding:0;color:#1d4ed8;font-weight:800;text-decoration:underline;cursor:pointer;font-size:12.5px;">Check Live Status &rarr;</button>';
         } else {
           elPhoneAlert.style.display = "none";
         }
@@ -3459,27 +3459,27 @@
 
       function updateOwnerHelpLink(phone, name) {
         if (!elOwnerChatBtn) return;
-        var txt = "Namaste Bandikui Taxi Owner Team! " +
-          (name ? ("Mera naam " + name + " hai" + (phone ? " (+91 " + phone + ")" : "") + ". ") : "") +
-          "Mujhe apni driver request ke baare me help chahiye.";
+        var txt = "Hello Bandikui Taxi Dispatch Team, " +
+          (name ? ("my name is " + name + (phone ? " (+91 " + phone + ")" : "") + ". ") : "") +
+          "I need help with my driver application.";
         elOwnerChatBtn.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(txt);
       }
 
       function renderDriverStatusHtml(row, phone10) {
         if (!row) {
           return '<div class="bc-card" style="padding:18px;border:1px dashed #cbd5e1;text-align:center;">' +
-            '<strong style="display:block;font-size:15px;color:#0f172a;margin-bottom:4px;">Koi Request Nahi Mili</strong>' +
-            '<p style="font-size:13px;color:#64748b;margin:0;">+91 ' + escapeHtml(phone10) + ' number par abhi koi driver request registered nahi hai. Naya form bharein ya Owner Team se baat karein.</p>' +
+            '<strong style="display:block;font-size:15px;color:#0f172a;margin-bottom:4px;">No Application Found</strong>' +
+            '<p style="font-size:13px;color:#64748b;margin:0;">No driver application is registered with +91 ' + escapeHtml(phone10) + '. Submit a new application or contact WhatsApp Support.</p>' +
           '</div>';
         }
         var meta = parseDriverMeta(row);
         var st = meta.st;
         var badgeCfg = {
-          pending: { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Aapki request Owner Team ke paas review me hai." },
-          reviewing: { label: "Under Verification", bg: "#eff6ff", fg: "#1d4ed8", bd: "#bfdbfe", msg: "Owner Team aapke RC / DL documents verify kar rahi hai." },
-          approved: { label: "Approved & Active ✓", bg: "#dcfce7", fg: "#15803d", bd: "#86efac", msg: "Badhai ho! Aapka driver profile Bandikui Taxi par live ho chuka hai." },
-          rejected: { label: "Action Needed / Rejected", bg: "#fef2f2", fg: "#b91c1c", bd: "#fecaca", msg: "Request abhi approve nahi hui hai — kripya niche Owner Team se baat karein." }
-        }[st] || { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Request review me hai." };
+          pending: { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Your application is queued for review by our dispatch team." },
+          reviewing: { label: "Under Verification", bg: "#eff6ff", fg: "#1d4ed8", bd: "#bfdbfe", msg: "Our team is verifying your RC and Driving License details." },
+          approved: { label: "Approved & Active ✓", bg: "#dcfce7", fg: "#15803d", bd: "#86efac", msg: "Congratulations! Your driver profile is now live on Bandikui Taxi." },
+          rejected: { label: "Action Needed", bg: "#fef2f2", fg: "#b91c1c", bd: "#fecaca", msg: "Your application needs attention. Please contact WhatsApp Support below." }
+        }[st] || { label: "Pending Review", bg: "#fef9c3", fg: "#92400e", bd: "#fde047", msg: "Your application is under review." };
 
         var docCount = meta.docs ? Object.keys(meta.docs).filter(function (k) { return Boolean(meta.docs[k]); }).length : 0;
         var docTotal = meta.docs ? (meta.docs.selfie ? 6 : (Object.prototype.hasOwnProperty.call(meta.docs, "aadhaar_back") ? 5 : Math.max(4, docCount))) : 6;
@@ -3512,10 +3512,10 @@
               ? '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;color:#0f172a;margin-bottom:12px;"><strong>Owner Team Message:</strong> ' + escapeHtml(meta.note) + '</div>'
               : '') +
             (st === "approved"
-              ? '<div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;color:#0f172a;border-radius:14px;padding:14px;margin-bottom:12px;">' +
-                  '<div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:4px;">BT Driver App Ready Hai &#10003;</div>' +
-                  '<div style="font-size:12.5px;color:#166534;line-height:1.5;margin-bottom:10px;">Apni rides, profile aur Duty On/Off ke liye BT Driver App open &amp; install karein:</div>' +
-                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open &amp; Install Driver App &rarr;</a>' +
+              ? '<div style="background:#f0fdf4;border:1.5px solid #86efac;color:#0f172a;border-radius:14px;padding:14px;margin-bottom:12px;">' +
+                  '<div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:4px;">Driver App Ready &#10003;</div>' +
+                  '<div style="font-size:12.5px;color:#166534;line-height:1.5;margin-bottom:10px;">Manage your assigned rides, profile, and Duty status inside the Driver App:</div>' +
+                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open Driver App &rarr;</a>' +
                 '</div>'
               : '') +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -3530,13 +3530,13 @@
         var out = targetEl || elLookupRes;
         if (!out) return;
         if (!/^[6-9]\d{9}$/.test(phone10)) {
-          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Kripya sahi 10-digit mobile number daalein.</div>';
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Please enter a valid 10-digit mobile number.</div>';
           return;
         }
         try { localStorage.setItem("bc_last_driver_phone", phone10); } catch (e) {}
         out.innerHTML = '<div style="padding:14px;font-size:13px;color:#64748b;font-weight:700;">Checking live status...</div>';
         if (!window.BC_SB) {
-          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Database connection unavailable. Owner Team se baat karein.</div>';
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Unable to connect right now. Please try WhatsApp Support.</div>';
           return;
         }
         try {
@@ -3546,7 +3546,7 @@
           updateOwnerHelpLink(phone10, match && match.driver);
           out.innerHTML = renderDriverStatusHtml(match, phone10);
         } catch (err) {
-          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Status load nahi ho paya (' + escapeHtml(err.message || "error") + ').</div>';
+          out.innerHTML = '<div style="padding:12px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:700;">Could not load status (' + escapeHtml(err.message || "error") + ').</div>';
         }
       }
 
@@ -3603,12 +3603,12 @@
           return;
         }
         if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.aadhaar_back || !compressedDocs.car) {
-          showJdStatus("Kripya sabhi 5 photos daalein: DL, RC, Aadhaar (aage + peeche) aur Gaadi ki photo.", true);
+          showJdStatus("Please upload all 5 documents: DL, RC, Aadhaar (Front & Back), and Vehicle Photo.", true);
           return;
         }
-        if (elDocs && !elDocs.checked) { showJdStatus("Kripya upar wale box par tick lagayein (sabhi photos sahi hain).", true); return; }
+        if (elDocs && !elDocs.checked) { showJdStatus("Please tick the confirmation checkbox before submitting.", true); return; }
 
-        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Check ho raha hai..."; }
+        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Checking application..."; }
         if (elStatus) elStatus.style.display = "none";
 
         var rates = RATE_MAP[type] || [12, 14];
@@ -3619,8 +3619,8 @@
         updateOwnerHelpLink(phone, name);
 
         if (!window.BC_SB) {
-          showJdStatus("Internet / database connect nahi hua. Niche WhatsApp Help par message karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
+          showJdStatus("Connection unavailable. Please contact WhatsApp Support below.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Application \u2192"; }
           return;
         }
 
@@ -3650,7 +3650,7 @@
               uploadedPaths[k] = await uploadDriverDoc(path, compressedDocs[k]);
             }
 
-            if (elSubmit) elSubmit.textContent = "Saving Request...";
+            if (elSubmit) elSubmit.textContent = "Submitting application...";
             var reqLangs = "REQ:" + JSON.stringify({ st: "pending", area: area || "Bandikui", note: "", dl_no: dlNo, avatar: selfieAvatarData || undefined, docs: uploadedPaths });
             var insRes = await window.BC_SB.rpc("driver_submit_application", {
               p_driver: name,
@@ -3667,8 +3667,8 @@
             if (insRes.error || !insRes.data || !insRes.data.ok) {
               var errMsg = (insRes.error && insRes.error.message) || "Insert rejected";
               if (exMeta && exMeta.st === "rejected") {
-                showJdStatus("Nayi photos upload ho gayi hain! Dobara verify karwane ke liye niche 'WhatsApp Help' par apna number bhejein.", true);
-                if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
+                showJdStatus("Updated documents uploaded. Please message WhatsApp Support to activate re-verification.", true);
+                if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Application \u2192"; }
                 return;
               }
               throw new Error(errMsg);
@@ -3694,15 +3694,15 @@
           if (elSuccess) elSuccess.style.display = "block";
           if (elSuccessMsg) {
             elSuccessMsg.textContent = alreadyExists
-              ? "Is mobile number par aapki request pehle se registered hai! Niche apna live status dekhein:"
-              : "Aapki request, Selfie aur 5 KYC photos hamari team ko mil gayi hain. Niche live status dekhein:";
+              ? "An application is already registered with this mobile number. Live status is shown below:"
+              : "Your application, selfie, and 5 KYC documents have been received for verification. Track live status below:";
           }
           if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
           if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
-          showToast(alreadyExists ? "Existing request status loaded" : "Request & photos submit ho gayi!");
+          showToast(alreadyExists ? "Existing application status loaded" : "Application submitted successfully");
         } catch (err) {
-          showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Niche WhatsApp Help par message karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
+          showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Please contact WhatsApp Support.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Application \u2192"; }
         }
       });
     }

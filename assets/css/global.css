@@ -4103,68 +4103,72 @@ main.bc-pjax-in {
   .jd-doc-grid { grid-template-columns: 1fr; }
 }
 
-/* Bright Light, Driver-Friendly Join-Driver App Styles */
+/* Executive, Light Join-Driver App Styles */
 .jd-hero-shell {
-  padding: 14px 0 8px;
-  background: linear-gradient(180deg, #fffdf4 0%, #f8fafc 100%);
-  border-bottom: 1px solid #f1f5f9;
+  padding: 18px 0 14px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
 }
 .jd-hero-shell + .bc-prose-wrap {
   margin-top: 0;
-  padding-top: 12px;
-  padding-bottom: 40px;
+  padding-top: 14px;
+  padding-bottom: 44px;
 }
 .jd-hero-card {
-  background: #ffffff;
-  border: 1px solid #fde68a;
-  border-radius: 18px;
-  padding: 14px 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
   color: #0f172a;
-  box-shadow: 0 6px 20px rgba(234, 179, 8, 0.1);
+  box-shadow: none;
 }
 .jd-hero-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: 800;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #15803d;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
   padding: 3px 10px;
   border-radius: 9999px;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 .jd-hero-card h1 {
-  font-size: clamp(20px, 4.2vw, 26px);
-  line-height: 1.2;
-  margin: 0 0 4px;
+  font-size: clamp(22px, 4.6vw, 28px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  margin: 0 0 5px;
   color: #0f172a;
 }
 .jd-hero-card p {
-  font-size: 13px;
-  color: #475569;
+  font-size: 13.5px;
+  color: #64748b;
   line-height: 1.45;
-  margin: 0 0 10px;
+  margin: 0 0 11px;
 }
 .jd-perks-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px 14px;
+  align-items: center;
 }
 .jd-perk {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: #334155;
-  background: #fefce8;
-  border: 1px solid #fde047;
-  padding: 4px 10px;
-  border-radius: 9999px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
 }
-.jd-perk svg { width: 13px; height: 13px; color: #a16207; }
+.jd-perk svg { width: 14px; height: 14px; color: #16a34a; flex-shrink: 0; }
 .jd-step-tag {
   font-size: 11px;
   font-weight: 800;
@@ -4371,9 +4375,11 @@ main.bc-pjax-in {
 .jd-help-banner {
   margin-top: 14px;
   padding: 15px 16px;
-  border-radius: 18px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3.5px solid #16a34a;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4557,8 +4563,8 @@ main.bc-pjax-in {
   line-height: 1.45;
 }
 @media (max-width: 640px) {
-  .jd-hero-shell { padding: 10px 0 6px; }
-  .jd-hero-card { padding: 13px 14px; border-radius: 16px; }
+  .jd-hero-shell { padding: 14px 0 12px; }
+  .jd-hero-card { padding: 0; border-radius: 0; }
   .jd-app-card { padding: 15px 14px; border-radius: 18px; }
   .jd-cab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .jd-cab-tile img { height: 74px; }
