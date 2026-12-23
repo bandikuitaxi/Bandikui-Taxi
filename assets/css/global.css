@@ -4177,11 +4177,12 @@ body.bc-support-page #bc-wa-widget {
   flex: 1;
   border: none;
   background: transparent;
-  padding: 10px 8px;
+  padding: 9px 4px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--txt-3);
+  white-space: nowrap;
   cursor: pointer;
 }
 

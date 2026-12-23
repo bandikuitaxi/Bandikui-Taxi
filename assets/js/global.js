@@ -1605,7 +1605,7 @@
   function initRotateTextHeader() {
     var navWa = document.querySelector(".bc-nav-wa");
     if (navWa && !navWa.hasAttribute("data-rotate-text")) {
-      navWa.setAttribute("data-rotate-text", "WhatsApp +91 80940 06019|10-Min Station Pickup|0% Surge \u2022 Instant Book");
+      navWa.setAttribute("data-rotate-text", "Help & Support|10-Min Station Pickup|Book Online \u2022 0% Surge");
     }
     var targets = document.querySelectorAll("[data-rotate-text]");
     if (!targets.length || prefersReducedMotion()) return;
@@ -2911,7 +2911,11 @@
 
   function initSupportPage() {
     var desk = document.getElementById("bc-support-desk");
-    if (!desk || desk.dataset.bcBound === "1") return;
+    if (!desk) return;
+    if (desk.dataset.bcBound === "1") {
+      if (window.BC_SYNC_SUPPORT_TAB) window.BC_SYNC_SUPPORT_TAB(window.location.search, window.location.hash);
+      return;
+    }
     desk.dataset.bcBound = "1";
 
     var sLang = "en";
@@ -2955,11 +2959,21 @@
         switchSupportPane(t.getAttribute("data-s-pane"));
       });
     });
-    try {
-      if (new URLSearchParams(window.location.search).get("tab") === "email") {
-        switchSupportPane("email");
-      }
-    } catch (e) {}
+    window.BC_SYNC_SUPPORT_TAB = function (searchStr, hashStr) {
+      try {
+        var qs = new URLSearchParams(searchStr || window.location.search || "");
+        var tab = qs.get("tab");
+        if (tab === "email" || tab === "fare" || tab === "chat" || tab === "book") {
+          switchSupportPane(tab);
+          if (hashStr === "#bc-support-desk" || tab === "email") {
+            setTimeout(function () {
+              if (document.body.contains(desk)) desk.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
+          }
+        }
+      } catch (e) {}
+    };
+    window.BC_SYNC_SUPPORT_TAB(window.location.search, window.location.hash);
     var emailTile = document.getElementById("bc-tile-email");
     if (emailTile) {
       emailTile.addEventListener("click", function (e) {
@@ -4138,6 +4152,9 @@
       if (window.BC_SYNC_DEST_TAB && url.pathname.toLowerCase().indexOf("destinations") !== -1) {
         window.BC_SYNC_DEST_TAB(url.hash);
       }
+      if (window.BC_SYNC_SUPPORT_TAB && url.pathname.toLowerCase().indexOf("support") !== -1) {
+        window.BC_SYNC_SUPPORT_TAB(url.search, url.hash);
+      }
     }
 
     function fetchHtml(urlHref) {
@@ -4236,6 +4253,11 @@
           if (window.BC_SYNC_DEST_TAB && url.pathname.toLowerCase().indexOf("destinations") !== -1) {
             window.BC_SYNC_DEST_TAB(url.hash);
             try { history.replaceState({ bcPjax: true }, "", url.href); } catch (e) {}
+          }
+          if (window.BC_SYNC_SUPPORT_TAB && url.pathname.toLowerCase().indexOf("support") !== -1) {
+            window.BC_SYNC_SUPPORT_TAB(url.search, url.hash);
+            try { history.replaceState({ bcPjax: true }, "", url.href); } catch (e) {}
+            return;
           }
           scrollPageTo(0, "smooth");
           return;
