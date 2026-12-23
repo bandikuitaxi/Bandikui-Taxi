@@ -2924,9 +2924,9 @@
     function applySupportLang(selected) {
       sLang = selected;
       var hi = sLang === "hi";
-      document.getElementById("bc-st-fare").textContent = hi ? "\u0915\u093f\u0930\u093e\u092f\u093e" : "Check Fare";
+      document.getElementById("bc-st-fare").textContent = hi ? "\u0915\u093f\u0930\u093e\u092f\u093e" : "Fare";
       document.getElementById("bc-st-chat").textContent = hi ? "\u091a\u0948\u091f" : "Chat";
-      document.getElementById("bc-st-book").textContent = hi ? "\u0915\u0948\u092c \u092c\u0941\u0915" : "Quick Book";
+      document.getElementById("bc-st-book").textContent = hi ? "\u092c\u0941\u0915\u093f\u0902\u0917" : "Book";
       var stEmail = document.getElementById("bc-st-email");
       if (stEmail) stEmail.textContent = hi ? "\u0908\u092e\u0947\u0932" : "Email";
       document.getElementById("bc-sb-fare").textContent = hi ? "WhatsApp \u092a\u0930 \u0915\u093f\u0930\u093e\u092f\u093e \u092a\u0942\u091b\u0947\u0902" : "Get Fare on WhatsApp";
@@ -2947,6 +2947,7 @@
 
     var sTabs = desk.querySelectorAll("[data-s-pane]");
     function switchSupportPane(pane) {
+      desk.setAttribute("data-active-pane", pane);
       sTabs.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-s-pane") === pane); });
       document.getElementById("bc-sp-fare").style.display = pane === "fare" ? "block" : "none";
       document.getElementById("bc-sp-chat").style.display = pane === "chat" ? "block" : "none";

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=18.4" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=18.5" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How quickly can I get a cab confirmed on WhatsApp?", "acceptedAnswer": {"@type": "Answer", "text": "Simply tap WhatsApp Book or message +91 80940 06019 — our Bandikui dispatch team confirms driver details within minutes, 24/7."}}, {"@type": "Question", "name": "How do I track my booking status online?", "acceptedAnswer": {"@type": "Answer", "text": "Open Track Ride, enter your 10-digit phone number, and view live Pending or Confirmed status directly from our database."}}, {"@type": "Question", "name": "Do you provide same-day waiting at Mehndipur Balaji or Abhaneri?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Select Same-Day Return or pick one of our Darshan/Heritage Packages — our driver waits comfortably while your family completes darshan."}}]}
@@ -65,59 +65,83 @@
   <a class="bc-mobile-cta" href="#bc-support-desk">Need Help? Support Desk</a>
 </div>
 
-<main>
-<section class="bc-page-hero">
-  <h1>24/7 Support &amp; WhatsApp Desk</h1>
-  <p>Ask fare, chat in English or हिन्दी, or send a quick cab request directly on WhatsApp (+91 80940 06019).</p>
+<main class="bc-sup-main">
+<section class="bc-sup-hero">
+  <div class="bc-sup-hero-inner">
+    <span class="bc-sup-live-pill"><span class="bc-dot-live"></span> 24/7 Bandikui Support Online</span>
+    <h1>How Can We Help You Today?</h1>
+    <p>Check estimated fares online, track your ride live, or reach our local support team using the fastest option below.</p>
+    <div class="bc-sup-hero-ctas">
+      <a class="bc-sup-cta-primary" href="book-cab.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+        <span>Book Cab Online &rarr;</span>
+      </a>
+      <a class="bc-sup-cta-secondary" href="track.html">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Track Live Ride</span>
+      </a>
+    </div>
+    <div class="bc-sup-sla-strip">
+      <div class="bc-sup-sla-item"><strong>~2 Min</strong><span>Avg. Reply</span></div>
+      <div class="bc-sup-sla-item"><strong>0%</strong><span>Advance Paid</span></div>
+      <div class="bc-sup-sla-item"><strong>24/7</strong><span>Local Team</span></div>
+    </div>
+  </div>
 </section>
 
-<div class="bc-prose-wrap">
-  <div class="bc-support-card" id="bc-support-desk">
-    <div class="bc-support-head">
+<div class="bc-sup-wrap">
+  <div class="bc-support-card bc-sup-widget" id="bc-support-desk" data-active-pane="fare">
+    <div class="bc-support-head bc-sup-head">
       <div class="bc-support-head-left">
-        <div class="bc-support-avatar">BC</div>
+        <div class="bc-support-avatar bc-sup-av">BT<span class="bc-sup-av-dot" aria-hidden="true"></span></div>
         <div>
-          <h2>Bandikui Taxi WhatsApp Support</h2>
-          <p>Text or WA Call &bull; +91 80940 06019</p>
+          <h2>Bandikui Taxi Concierge</h2>
+          <p>Fast Help &bull; English &amp; हिन्दी</p>
         </div>
       </div>
-      <div class="bc-support-lang" role="group" aria-label="Language">
-        <button type="button" class="active" data-s-lang="en">English</button>
+      <div class="bc-support-lang bc-sup-lang" role="group" aria-label="Language">
+        <button type="button" class="active" data-s-lang="en">EN</button>
         <button type="button" data-s-lang="hi">हिन्दी</button>
       </div>
     </div>
 
-    <div class="bc-support-tabs" role="tablist">
-      <button type="button" class="active" data-s-pane="fare" id="bc-st-fare">Check Fare</button>
+    <div class="bc-support-tabs bc-sup-tabs" role="tablist">
+      <button type="button" class="active" data-s-pane="fare" id="bc-st-fare">Fare</button>
       <button type="button" data-s-pane="chat" id="bc-st-chat">Chat</button>
-      <button type="button" data-s-pane="book" id="bc-st-book">Quick Book</button>
+      <button type="button" data-s-pane="book" id="bc-st-book">Book</button>
       <button type="button" data-s-pane="email" id="bc-st-email">Email</button>
     </div>
 
-    <div class="bc-support-body">
+    <div class="bc-support-body bc-sup-body">
       <div id="bc-sp-fare">
-        <div class="bc-quick-tags" style="margin-top:0;margin-bottom:12px;">
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Mehndipur Balaji">Bandikui &rarr; Mehndipur</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Jaipur">Bandikui &rarr; Jaipur</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Abhaneri">Bandikui &rarr; Abhaneri</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Dausa">Bandikui &rarr; Dausa</button>
+        <div class="bc-sup-tip-bar">
+          <span>Tip: Want an instant fare range without waiting?</span>
+          <a href="destinations.html">View All Routes &rarr;</a>
         </div>
-        <div class="bc-form-group">
-          <label for="bc-sw-from" id="bc-slbl-from">From</label>
-          <input class="bc-input" id="bc-sw-from" value="Bandikui" maxlength="80" />
+        <div class="bc-quick-tags bc-sup-chips">
+          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Mehndipur Balaji">Balaji Temple</button>
+          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Jaipur">Jaipur / JAI</button>
+          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Abhaneri">Abhaneri</button>
+          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Dausa">Dausa</button>
         </div>
-        <div class="bc-form-group">
-          <label for="bc-sw-to" id="bc-slbl-to">Destination</label>
-          <input class="bc-input" id="bc-sw-to" placeholder="e.g. Mehndipur Balaji / Jaipur" maxlength="80" />
+        <div class="bc-grid-2 bc-sup-row">
+          <div class="bc-form-group">
+            <label for="bc-sw-from" id="bc-slbl-from">From</label>
+            <input class="bc-input bc-sup-input" id="bc-sw-from" value="Bandikui" maxlength="80" />
+          </div>
+          <div class="bc-form-group">
+            <label for="bc-sw-to" id="bc-slbl-to">Destination</label>
+            <input class="bc-input bc-sup-input" id="bc-sw-to" placeholder="e.g. Balaji / Jaipur" maxlength="80" />
+          </div>
         </div>
-        <button type="button" class="bc-wa-submit" id="bc-sw-fare-go">
-          <i data-lucide="message-circle"></i>
+        <button type="button" class="bc-wa-submit bc-sup-btn-wa" id="bc-sw-fare-go">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span id="bc-sb-fare">Get Fare on WhatsApp</span>
         </button>
       </div>
 
       <div id="bc-sp-chat" style="display:none;">
-        <div class="bc-quick-tags" id="bc-sw-chat-chips" style="margin-top:0;margin-bottom:12px;">
+        <div class="bc-quick-tags bc-sup-chips" id="bc-sw-chat-chips">
           <button type="button" class="bc-loc-tag" data-sq-en="Is AC available in the cab?" data-sq-hi="गाड़ी में AC है क्या?">AC available?</button>
           <button type="button" class="bc-loc-tag" data-sq-en="How long will it take to get a cab right now?" data-sq-hi="अभी कैब मिलने में कितनी देर लगेगी?">Wait time now?</button>
           <button type="button" class="bc-loc-tag" data-sq-en="Is a cab available for an outstation trip?" data-sq-hi="आउटस्टेशन ट्रिप के लिए गाड़ी उपलब्ध है क्या?">Outstation?</button>
@@ -125,78 +149,80 @@
         </div>
         <div class="bc-form-group">
           <label for="bc-sw-chat-msg" id="bc-slbl-msg">Your Message</label>
-          <textarea class="bc-input" id="bc-sw-chat-msg" rows="3" placeholder="Type your question..." maxlength="240"></textarea>
+          <textarea class="bc-input bc-sup-input" id="bc-sw-chat-msg" rows="3" placeholder="Type your question or booking issue..." maxlength="240"></textarea>
         </div>
-        <button type="button" class="bc-wa-submit" id="bc-sw-chat-go">
-          <i data-lucide="message-circle"></i>
+        <button type="button" class="bc-wa-submit bc-sup-btn-wa" id="bc-sw-chat-go">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span id="bc-sb-chat">Send on WhatsApp</span>
         </button>
       </div>
 
       <div id="bc-sp-book" style="display:none;">
-        <div style="display:flex;gap:6px;margin-bottom:12px;">
-          <button type="button" class="bc-loc-tag active" data-sw-btype="Instant (10 Min)" style="flex:1;justify-content:center;">Instant</button>
-          <button type="button" class="bc-loc-tag" data-sw-btype="Scheduled" style="flex:1;justify-content:center;">Scheduled</button>
+        <div class="bc-sup-seg">
+          <button type="button" class="bc-loc-tag active" data-sw-btype="Instant (10 Min)">Instant (10 Min)</button>
+          <button type="button" class="bc-loc-tag" data-sw-btype="Scheduled">Scheduled</button>
         </div>
-        <div class="bc-form-group">
-          <label for="bc-sw-name" id="bc-slbl-name">Your Name</label>
-          <input class="bc-input" id="bc-sw-name" placeholder="Full Name" maxlength="60" />
+        <div class="bc-grid-2 bc-sup-row">
+          <div class="bc-form-group">
+            <label for="bc-sw-name" id="bc-slbl-name">Your Name</label>
+            <input class="bc-input bc-sup-input" id="bc-sw-name" placeholder="Full Name" maxlength="60" />
+          </div>
+          <div class="bc-form-group">
+            <label for="bc-sw-cab" id="bc-slbl-cab">Cab Type</label>
+            <select class="bc-select bc-sup-input" id="bc-sw-cab">
+              <option selected>Maruti Eeco / Van (7-8 Seater)</option>
+              <option>Mini / Hatchback</option>
+              <option>Premium Sedan</option>
+              <option>SUV (Innova / Ertiga)</option>
+              <option>Tempo Traveller</option>
+            </select>
+          </div>
         </div>
         <div class="bc-form-group">
           <label for="bc-sw-pick" id="bc-slbl-pick">Pickup</label>
-          <input class="bc-input" id="bc-sw-pick" value="Bandikui Railway Station (Exit Gate, Platform 1)" maxlength="100" />
+          <input class="bc-input bc-sup-input" id="bc-sw-pick" value="Bandikui Railway Station (Exit Gate, Platform 1)" maxlength="100" />
         </div>
         <div class="bc-form-group">
           <label for="bc-sw-drop" id="bc-slbl-drop">Drop</label>
-          <input class="bc-input" id="bc-sw-drop" placeholder="Destination" maxlength="100" />
+          <input class="bc-input bc-sup-input" id="bc-sw-drop" placeholder="Destination" maxlength="100" />
         </div>
-        <div class="bc-grid-2" id="bc-sw-sched-row" style="display:none;margin-bottom:10px;">
-          <div class="bc-form-group" style="margin:0;"><label for="bc-sw-date">Date</label><input class="bc-input" id="bc-sw-date" type="date" style="padding:9px;" /></div>
-          <div class="bc-form-group" style="margin:0;"><label for="bc-sw-time">Time</label><input class="bc-input" id="bc-sw-time" type="time" style="padding:9px;" /></div>
+        <div class="bc-grid-2 bc-sup-row" id="bc-sw-sched-row" style="display:none;">
+          <div class="bc-form-group"><label for="bc-sw-date">Date</label><input class="bc-input bc-sup-input" id="bc-sw-date" type="date" /></div>
+          <div class="bc-form-group"><label for="bc-sw-time">Time</label><input class="bc-input bc-sup-input" id="bc-sw-time" type="time" /></div>
         </div>
-        <div class="bc-form-group">
-          <label for="bc-sw-cab" id="bc-slbl-cab">Cab Type</label>
-          <select class="bc-select" id="bc-sw-cab">
-            <option selected>Maruti Eeco / Van (7-8 Seater)</option>
-            <option>Mini / Hatchback</option>
-            <option>Premium Sedan</option>
-            <option>SUV (Innova / Ertiga)</option>
-            <option>Tempo Traveller</option>
-          </select>
-        </div>
-        <button type="button" class="bc-wa-submit" id="bc-sw-book-go">
-          <i data-lucide="message-circle"></i>
+        <button type="button" class="bc-wa-submit bc-sup-btn-dark" id="bc-sw-book-go">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span id="bc-sb-book">Send Request on WhatsApp</span>
         </button>
       </div>
 
       <div id="bc-sp-email" style="display:none;">
-        <div class="bc-quick-tags" id="bc-em-chips" style="margin-top:0;margin-bottom:12px;">
+        <div class="bc-quick-tags bc-sup-chips" id="bc-em-chips">
           <button type="button" class="bc-loc-tag" data-em-subj="Booking Help / Issue">Booking Issue</button>
           <button type="button" class="bc-loc-tag" data-em-subj="Fare / Receipt Query">Fare / Receipt</button>
           <button type="button" class="bc-loc-tag" data-em-subj="Driver Feedback / Complaint">Feedback</button>
           <button type="button" class="bc-loc-tag" data-em-subj="Data &amp; Booking Deletion Request">Data Deletion</button>
         </div>
-        <div class="bc-grid-2" style="gap:10px;margin-bottom:10px;">
-          <div class="bc-form-group" style="margin:0;">
+        <div class="bc-grid-2 bc-sup-row">
+          <div class="bc-form-group">
             <label for="bc-em-name" id="bc-elbl-name">Your Name *</label>
-            <input class="bc-input" id="bc-em-name" placeholder="Full Name" maxlength="60" />
+            <input class="bc-input bc-sup-input" id="bc-em-name" placeholder="Full Name" maxlength="60" />
           </div>
-          <div class="bc-form-group" style="margin:0;">
+          <div class="bc-form-group">
             <label for="bc-em-ref" id="bc-elbl-ref">Mobile / Booking ID</label>
-            <input class="bc-input" id="bc-em-ref" placeholder="Optional" maxlength="40" />
+            <input class="bc-input bc-sup-input" id="bc-em-ref" placeholder="Optional" maxlength="40" />
           </div>
         </div>
         <div class="bc-form-group">
           <label for="bc-em-subj" id="bc-elbl-subj">Subject *</label>
-          <input class="bc-input" id="bc-em-subj" placeholder="e.g. Help with Booking #123" maxlength="100" />
+          <input class="bc-input bc-sup-input" id="bc-em-subj" placeholder="e.g. Help with Booking #123" maxlength="100" />
         </div>
         <div class="bc-form-group">
           <label for="bc-em-msg" id="bc-elbl-msg">Your Message *</label>
-          <textarea class="bc-input" id="bc-em-msg" rows="4" placeholder="Write your issue or message here. Pressing Send opens Gmail / Mail app with your draft auto-filled." maxlength="800"></textarea>
+          <textarea class="bc-input bc-sup-input" id="bc-em-msg" rows="4" placeholder="Write your issue or message here. Pressing Send opens Gmail / Mail app with your draft auto-filled." maxlength="800"></textarea>
         </div>
-        <button type="button" class="bc-gmail-submit" id="bc-em-send">
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <button type="button" class="bc-gmail-submit bc-sup-btn-gmail" id="bc-em-send">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M2 6.8V18a2 2 0 0 0 2 2h2.2v-9.6L2 6.8z"/>
             <path fill="#34A853" d="M22 6.8V18a2 2 0 0 1-2 2h-2.2v-9.6L22 6.8z"/>
             <path fill="#FBBC05" d="M17.8 10.4L22 6.8V6a2 2 0 0 0-3.2-1.6L17.8 5.2v5.2z"/>
@@ -205,29 +231,23 @@
           </svg>
           <span id="bc-sb-email">Open Email Draft &amp; Send</span>
         </button>
-        <p style="font-size:11.5px;color:#64748b;text-align:center;margin:8px 0 0;">Your Mail app / Gmail opens with recipient, subject &amp; message pre-filled — just tap Send.</p>
+        <p class="bc-sup-hint">Your Mail / Gmail app opens with recipient, subject &amp; message pre-filled — just tap Send.</p>
       </div>
     </div>
   </div>
 
-  <div class="bc-prose-card" style="margin-top:20px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:10px 12px;margin-bottom:14px;">
-      <p style="margin:0;font-size:12.5px;color:#78350f;line-height:1.45;flex:1;min-width:200px;"><strong>For booking help &amp; urgent issues only.</strong> Please use our online fare calculator &amp; booking form first — reserve direct phone calls for active ride support or issues.</p>
-      <a href="book-cab.html" style="display:inline-flex;align-items:center;padding:8px 14px;border-radius:10px;background:#0f172a;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;white-space:nowrap;">Book Online &rarr;</a>
+  <div class="bc-sup-channels-card">
+    <div class="bc-sup-channels-head">
+      <div>
+        <span class="bc-sup-kicker">Direct Channels</span>
+        <h2>Reach Our Team</h2>
+      </div>
+      <a class="bc-sup-book-chip" href="book-cab.html">Book Online &rarr;</a>
     </div>
-    <div class="bc-contact-grid" style="margin-top:0;">
-      <a class="bc-contact-tile" href="tel:+918094006019">
-        <div class="ico">&#128222;</div>
-        <small>Direct Phone Call</small>
-        <strong>+91 80940 06019</strong>
-      </a>
-      <a class="bc-contact-tile" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20help%20chahiye." target="_blank" rel="noopener noreferrer">
-        <div class="ico">&#128172;</div>
-        <small>Direct WhatsApp</small>
-        <strong>+91 80940 06019</strong>
-      </a>
-      <a class="bc-contact-tile" href="#bc-support-desk" id="bc-tile-email" style="border-color:#dadce0;">
-        <div class="ico" style="display:flex;justify-content:center;">
+    <p class="bc-sup-policy-note"><strong>For active ride help &amp; urgent issues only.</strong> Please check estimated fares and book online first so phone lines stay free for passengers who need immediate assistance.</p>
+    <div class="bc-sup-ch-grid">
+      <a class="bc-sup-ch-tile is-gmail" href="#bc-support-desk" id="bc-tile-email">
+        <span class="bc-sup-ch-ico">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M2 6.8V18a2 2 0 0 0 2 2h2.2v-9.6L2 6.8z"/>
             <path fill="#34A853" d="M22 6.8V18a2 2 0 0 1-2 2h-2.2v-9.6L22 6.8z"/>
@@ -235,27 +255,44 @@
             <path fill="#EA4335" d="M6.2 10.4L12 14.8l5.8-4.4V5.2L12 9.6 6.2 5.2v5.2z"/>
             <path fill="#C5221F" d="M2 6v.8l4.2 3.6V5.2L5.2 4.4A2 2 0 0 0 2 6z"/>
           </svg>
-        </div>
-        <small>Email Support</small>
-        <strong>Send Draft via Gmail</strong>
+        </span>
+        <strong>Email Support</strong>
+        <small>Auto-filled Gmail draft</small>
       </a>
-      <a class="bc-contact-tile" href="https://maps.app.goo.gl/t37sC3Nw535McnMA7" target="_blank" rel="noopener noreferrer">
-        <div class="ico">&#128205;</div>
-        <small>Dispatch Stand</small>
-        <strong>Bandikui, Rajasthan 303313</strong>
+      <a class="bc-sup-ch-tile is-wa" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%20Support%2C%20mujhe%20booking%20ya%20trip%20mein%20help%20chahiye." target="_blank" rel="noopener noreferrer">
+        <span class="bc-sup-ch-ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </span>
+        <strong>WhatsApp Help</strong>
+        <small>Booking &amp; ride issues</small>
+      </a>
+      <a class="bc-sup-ch-tile is-call" href="tel:+918094006019">
+        <span class="bc-sup-ch-ico">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </span>
+        <strong>Urgent Call</strong>
+        <small>Active trip help only</small>
+      </a>
+      <a class="bc-sup-ch-tile is-map" href="https://maps.app.goo.gl/t37sC3Nw535McnMA7" target="_blank" rel="noopener noreferrer">
+        <span class="bc-sup-ch-ico">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <strong>Station Stand</strong>
+        <small>Bandikui, RJ 303313</small>
       </a>
     </div>
   </div>
 
-  <div style="margin-top:28px;">
-    <div class="bc-section-head" style="margin-bottom:18px;">
-      <span class="bc-eyebrow">FAQ</span>
-      <h2 style="font-size:clamp(22px,3vw,28px);">Common Questions</h2>
+  <div class="bc-sup-faq-section">
+    <div class="bc-sup-faq-head">
+      <span class="bc-sup-kicker">Quick Answers</span>
+      <h2>Frequently Asked Questions</h2>
     </div>
-    <div class="bc-faq-list">
-      <div class="bc-faq-item"><button class="bc-faq-q" type="button">How quickly can I get a cab confirmed on WhatsApp? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Simply tap WhatsApp Book or message +91 80940 06019—our Bandikui dispatch team confirms driver details within minutes, 24/7.</div></div>
-      <div class="bc-faq-item"><button class="bc-faq-q" type="button">How do I track my booking status online? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Open <a href="../p/track.html" style="color:var(--cobalt);font-weight:700;text-decoration:underline;">Track Ride</a>, enter your 10-digit phone number, and view live Pending / Confirmed status directly from our database.</div></div>
-      <div class="bc-faq-item"><button class="bc-faq-q" type="button">Do you provide same-day waiting at Mehndipur Balaji or Abhaneri? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Yes. Select Same-Day Return or pick one of our Darshan/Heritage Packages—our driver waits comfortably while your family completes darshan.</div></div>
+    <div class="bc-faq-list bc-sup-faq-list">
+      <div class="bc-faq-item"><button class="bc-faq-q" type="button">How quickly can I get a cab confirmed? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Submit a booking online — our Bandikui dispatch team assigns a verified driver within minutes, 24/7.</div></div>
+      <div class="bc-faq-item"><button class="bc-faq-q" type="button">How do I track my booking status online? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Open <a href="../p/track.html" style="color:var(--cobalt);font-weight:700;text-decoration:underline;">Track Ride</a>, enter your 10-digit phone number, and view live Pending / Confirmed status directly from our system.</div></div>
+      <div class="bc-faq-item"><button class="bc-faq-q" type="button">Is the online fare final? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Online fares are indicative estimates only. Actual fare may vary slightly based on toll tax, parking, waiting, halts, and exact route — final fare is confirmed directly with your driver before trip start.</div></div>
+      <div class="bc-faq-item"><button class="bc-faq-q" type="button">Do you provide same-day waiting at Mehndipur Balaji or Abhaneri? <i data-lucide="chevron-down"></i></button><div class="bc-faq-a">Yes. Select Same-Day Return or pick one of our Darshan/Heritage Packages — our driver waits comfortably while your family completes darshan.</div></div>
     </div>
   </div>
 </div>
@@ -287,6 +324,6 @@
 <script defer src="../assets/js/data.js?v=12.3"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=19.1"></script>
+<script defer src="../assets/js/global.js?v=19.2"></script>
 </body>
 </html>
