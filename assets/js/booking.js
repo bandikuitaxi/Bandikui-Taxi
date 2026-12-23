@@ -77,8 +77,23 @@
     if (typeof lucide !== "undefined") lucide.createIcons();
   }
 
+  var _bkToastTimer = null;
   function showToast(msg) {
-    alert(msg);
+    var el = document.getElementById("bc-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bc-toast";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    el.textContent = String(msg || "");
+    el.className = "is-error";
+    void el.offsetWidth;
+    el.classList.add("is-show");
+    clearTimeout(_bkToastTimer);
+    _bkToastTimer = setTimeout(function () {
+      el.classList.remove("is-show");
+    }, 3000);
   }
 
   function switchTab(tab) {

@@ -1,9 +1,8 @@
-const ADMIN_CACHE = "bt-admin-v17";
+const ADMIN_CACHE = "bt-admin-v18";
 const ADMIN_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "../assets/css/global.css",
   "../assets/js/supabase-client.js",
   "../assets/js/admin.js?v=18.0",
   "../assets/img/logo.svg",
@@ -14,7 +13,15 @@ const ADMIN_ASSETS = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(ADMIN_CACHE).then((cache) => cache.addAll(ADMIN_ASSETS).catch(() => {}))
+    caches.open(ADMIN_CACHE).then((cache) =>
+      Promise.all(
+        ADMIN_ASSETS.map((u) =>
+          fetch(u, { cache: "no-store" })
+            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
 });
 

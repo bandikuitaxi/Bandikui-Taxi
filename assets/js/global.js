@@ -637,7 +637,7 @@
       waBtn.addEventListener("click", function () {
         var pickup = (pickupInput.value || DEFAULT_PICKUP).trim();
         var drop = (destInput.value || "").trim();
-        if (!drop) { alert("Please type or select a drop destination first."); destInput.focus(); return; }
+        if (!drop) { showToast("Please type or select a drop destination first.", "error"); destInput.focus(); return; }
         var info = updateQuickFare();
         if (!qcWaOverlay) return;
         document.getElementById("qc-m-route").textContent = pickup + " → " + drop;
@@ -668,9 +668,9 @@
         var f = Math.max(0, parseInt((document.getElementById("qc-m-female") || {}).value || "0", 10) || 0);
         var c = Math.max(0, parseInt((document.getElementById("qc-m-child") || {}).value || "0", 10) || 0);
         var total = m + f + c;
-        if (!name) { alert("Please enter your name."); if (qcNameIn) qcNameIn.focus(); return; }
-        if (!/^[6-9]\d{9}$/.test(phone)) { alert("Please enter a valid 10-digit WhatsApp / mobile number."); if (qcPhoneIn) qcPhoneIn.focus(); return; }
-        if (total < 1) { alert("Please enter at least 1 passenger."); return; }
+        if (!name) { showToast("Please enter your name.", "error"); if (qcNameIn) qcNameIn.focus(); return; }
+        if (!/^[6-9]\d{9}$/.test(phone)) { showToast("Please enter a valid 10-digit WhatsApp / mobile number.", "error"); if (qcPhoneIn) qcPhoneIn.focus(); return; }
+        if (total < 1) { showToast("Please enter at least 1 passenger.", "error"); return; }
 
         var pickup = (pickupInput.value || DEFAULT_PICKUP).trim().slice(0, 120);
         var drop = (destInput.value || "Custom").trim().slice(0, 120);
@@ -1249,7 +1249,7 @@
     document.getElementById("bc-w-fare-go").addEventListener("click", function () {
       var from = (wFrom.value || "Bandikui").trim();
       var to = wTo.value.trim();
-      if (!to) { alert(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination."); return; }
+      if (!to) { showToast(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
       var msg = lang === "hi"
         ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
         : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
@@ -1271,7 +1271,7 @@
       var cab = document.getElementById("bc-w-cab").value;
       var dVal = document.getElementById("bc-w-date").value;
       var tVal = document.getElementById("bc-w-time").value;
-      if (!name || !pick || !drop) { alert(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop."); return; }
+      if (!name || !pick || !drop) { showToast(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop.", "error"); return; }
       var msg = "Namaste Bandikui Taxi! Quick Cab Booking:\nName: " + name + "\nType: " + wBookType + (wBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nCab: " + cab;
       window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     });
@@ -2861,7 +2861,7 @@
     document.getElementById("bc-sw-fare-go").addEventListener("click", function () {
       var from = (swFrom.value || "Bandikui").trim();
       var to = swTo.value.trim();
-      if (!to) { alert(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination."); return; }
+      if (!to) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
       var msg = sLang === "hi"
         ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
         : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
@@ -2883,7 +2883,7 @@
       var cab = document.getElementById("bc-sw-cab").value;
       var dVal = document.getElementById("bc-sw-date").value;
       var tVal = document.getElementById("bc-sw-time").value;
-      if (!name || !pick || !drop) { alert(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop."); return; }
+      if (!name || !pick || !drop) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop.", "error"); return; }
       var msg = "Namaste Bandikui Taxi! Quick Cab Booking:\nName: " + name + "\nType: " + sBookType + (sBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nCab: " + cab;
       window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     });
