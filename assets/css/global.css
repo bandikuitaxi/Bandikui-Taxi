@@ -36,9 +36,11 @@
   --sh-lg: 0 26px 56px rgba(13, 19, 33, 0.14);
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+@media (min-width: 1025px) {
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #f1f5f9; }
+  ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+}
 
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html {
@@ -4059,6 +4061,15 @@ body.bc-app-book #bc-pwa-banner {
     overscroll-behavior-x: none;
     background: inherit;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html.bc-shell-on #bc-app-scroll::-webkit-scrollbar,
+  html.bc-shell-on ::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+    background: transparent !important;
   }
   html.bc-shell-on body.bc-has-bottom-nav #bc-app-scroll {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));

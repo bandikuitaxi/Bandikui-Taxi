@@ -12,7 +12,7 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "18.3"
+CSS_VER = "18.4"
 DATA_VER = "12.3"
 JS_VER = "19.1"
 DEFAULT_MIN_RATE = 35
