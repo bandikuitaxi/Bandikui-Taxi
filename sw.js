@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v52";
+const CACHE_NAME = "bandikuitaxi-v53";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);
@@ -33,6 +33,7 @@ const CORE_ASSETS = [
   "./p/track.html",
   "./p/destinations.html",
   "./p/fare-calculator.html",
+  "./p/payment-policy.html",
   "./p/support.html",
   "./p/join-driver.html"
 ];

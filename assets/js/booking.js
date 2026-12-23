@@ -741,7 +741,7 @@
           '<div class="bc-drate">' +
             '<div>' +
               '<div class="bc-drate-amt" style="font-size:15px;">' + (usingAc ? "AC Included" : "Standard Non-AC") + '</div>' +
-              '<div class="bc-drate-lbl">Zero Advance &bull; Pay UPI/Cash</div>' +
+              '<div class="bc-drate-lbl">&#8377;0 Online &bull; 30% Start / 70% Drop</div>' +
             '</div>' +
             '<div style="text-align:right;">' +
               '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:clamp(15.5px,3.8vw,18px);font-weight:700;color:#16a34a;white-space:nowrap;">' + esc(estLabel) + '</div>' +
@@ -829,7 +829,7 @@
       ? '<div class="bc-price-box">' +
           '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare Range (' + esc(tripLabel) + ')</div>' +
           '<div class="bc-price-amt">' + esc(estFareText) + '</div>' +
-          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">ZERO ADVANCE &bull; PAY DRIVER DIRECTLY</div>' +
+          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">&#8377;0 ONLINE BOOKING &bull; 30% AT PICKUP, 70% AT DROP</div>' +
         '</div>'
       : '<div class="bc-price-box">' +
           '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Fare Dispatch</div>' +
@@ -853,7 +853,7 @@
       passengers: Math.max(1, paxInfo.total),
       trip_type: state.rideMode === "instant" ? "instant" : "schedule",
       ac_preference: usingAc,
-      travel_datetime: (scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : "") + reqDriverNote).slice(0, 160),
+      travel_datetime: (scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : "") + " | Pol:OK" + reqDriverNote).slice(0, 160),
       estimated_fare: estFare,
       status: "pending",
       _estFareText: estFareText,
@@ -865,6 +865,14 @@
     var directWaEl = document.getElementById("bk-m-direct-wa");
     if (directWaEl) {
       directWaEl.href = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(buildWhatsAppMsg(state.pendingPayload, "NEW"));
+    }
+
+    var policyChk = document.getElementById("bk-policy-accept");
+    var policyBox = document.getElementById("bk-policy-box");
+    if (policyChk) policyChk.checked = false;
+    if (policyBox) policyBox.classList.remove("is-err");
+    if (elConfirmBtn) {
+      elConfirmBtn.classList.toggle("bc-btn-gated", Boolean(policyChk && !policyChk.checked));
     }
 
     elModalDef.style.display = "block";
@@ -909,7 +917,26 @@
     } catch (e) { return []; }
   }
 
+  var elPolicyChk = document.getElementById("bk-policy-accept");
+  var elPolicyBox = document.getElementById("bk-policy-box");
+  if (elPolicyChk) {
+    elPolicyChk.addEventListener("change", function () {
+      if (elPolicyBox) elPolicyBox.classList.remove("is-err");
+      if (elConfirmBtn) elConfirmBtn.classList.toggle("bc-btn-gated", !elPolicyChk.checked);
+    });
+  }
+
   elConfirmBtn.addEventListener("click", async function () {
+    if (elPolicyChk && !elPolicyChk.checked) {
+      if (elPolicyBox) {
+        elPolicyBox.classList.remove("is-err");
+        void elPolicyBox.offsetWidth;
+        elPolicyBox.classList.add("is-err");
+        elPolicyBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      showToast("Please read and accept the Payment Policy first.");
+      return;
+    }
     if (!state.pendingPayload || state._savingBooking) return;
     state._savingBooking = true;
     var p = state.pendingPayload;
@@ -976,7 +1003,7 @@
     setTimeout(function () { state._savingBooking = false; }, 1500);
 
     var waText = buildWhatsAppMsg(p, refId);
-    window._bcLastRideSlip = waText + "\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
+    window._bcLastRideSlip = waText + "\nPayment Policy: Accepted (30% pickup / 70% drop, UPI valid on receipt)\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
     document.getElementById("bk-ref-code").textContent = refId;
     document.getElementById("bk-success-note").textContent = "Status: PENDING \u2022 Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track live updates below.";
     var waSendBtn = document.getElementById("bk-wa-send-btn");
@@ -1094,7 +1121,7 @@
                 '</div>' +
                 '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
                   '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name || "Pending Admin Dispatch") + ' &bull; ' + esc(x.vehicle_model || "-") + ' (' + esc(x.ac_preference || "AC") + ')</div>' +
-                  '<div><strong>Schedule:</strong> ' + esc(String(x.travel_datetime || "Immediate").replace(/\s*\|\s*Req:.*$/, "")) + ' &bull; <strong>' + (x.final_fare ? 'Fare Locked:' : 'Est. Fare:') + '</strong> ' + (x.final_fare ? ('\u20B9' + Number(x.final_fare).toLocaleString("en-IN")) : (x.estimated_fare ? ('~\u20B9' + Number(x.estimated_fare).toLocaleString("en-IN") + ' (indicative)') : 'Quote')) + '</div>' +
+                  '<div><strong>Schedule:</strong> ' + esc(String(x.travel_datetime || "Immediate").replace(/\s*\|\s*Pol:OK/i, "").replace(/\s*\|\s*Req:.*$/, "")) + ' &bull; <strong>' + (x.final_fare ? 'Fare Locked:' : 'Est. Fare:') + '</strong> ' + (x.final_fare ? ('\u20B9' + Number(x.final_fare).toLocaleString("en-IN")) : (x.estimated_fare ? ('~\u20B9' + Number(x.estimated_fare).toLocaleString("en-IN") + ' (indicative)') : 'Quote')) + '</div>' +
                 '</div>' +
                 reassignNoticeHtml +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=18.7" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=18.8" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -336,12 +336,28 @@
         <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल, पार्किंग, वेटिंग और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>
       </div>
 
+      <div class="bc-pp-consent" id="bk-policy-box">
+        <div class="bc-pp-consent-head">
+          <strong>Payment Policy (30% / 70%)</strong>
+          <a href="payment-policy.html" target="_blank" rel="noopener noreferrer">Why &amp; Full Policy &rarr;</a>
+        </div>
+        <ul>
+          <li><strong>30%</strong> at pickup (before trip starts) &bull; <strong>70%</strong> at drop point before stepping out <em>(round trips: before darshan/sightseeing)</em>.</li>
+          <li><strong>UPI or Cash:</strong> UPI is valid only once <strong>received in the account</strong> (screenshots alone not accepted).</li>
+          <li>पिकअप पर <strong>30%</strong> व ड्रॉप पॉइंट पर उतरने से पहले <strong>70%</strong>। UPI भुगतान राशि खाते में प्राप्त होने पर ही मान्य होगा।</li>
+        </ul>
+        <label class="bc-pp-check" for="bk-policy-accept">
+          <input type="checkbox" id="bk-policy-accept" />
+          <span>I have read and accept the <a href="payment-policy.html" target="_blank" rel="noopener noreferrer">Payment &amp; Trip Policy</a>.<br /><small>मैंने भुगतान नियम पढ़ लिया है और मुझे स्वीकार है।</small></span>
+        </label>
+      </div>
+
       <div style="display:grid;gap:10px;">
-        <button type="button" class="bc-btn bc-btn-wa bc-btn-shine" id="bk-m-confirm-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
+        <button type="button" class="bc-btn bc-btn-wa bc-btn-shine bc-btn-gated" id="bk-m-confirm-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
           Confirm Booking
         </button>
       </div>
-      <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px;">Zero advance required. Confirming saves your booking as <strong>Pending</strong> &mdash; once a driver is allotted, you can call or WhatsApp them directly from Track Status.</p>
+      <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px;">&#8377;0 online while booking. Your booking saves as <strong>Pending</strong> &mdash; once a driver is allotted, call or WhatsApp them directly from Track Status.</p>
     </div>
 
     <div class="bc-modal-body" id="bk-modal-success" style="display:none;text-align:center;padding:28px 22px;">
@@ -372,6 +388,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=19.7"></script>
-<script defer src="../assets/js/booking.js?v=18.0"></script>
+<script defer src="../assets/js/booking.js?v=18.1"></script>
 </body>
 </html>
