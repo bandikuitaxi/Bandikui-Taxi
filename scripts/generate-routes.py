@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import glob
 import json
 import os
 import urllib.parse
@@ -9,6 +10,12 @@ ROUTES_FILE = os.path.join(ROOT, "routes-list.json")
 OUT_DIR = os.path.join(ROOT, "routes")
 SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
+BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
+BRAND_NAME = "Bandikui Taxi"
+CSS_VER = "17.3"
+DATA_VER = "12.0"
+JS_VER = "18.3"
+
 os.makedirs(OUT_DIR, exist_ok=True)
 
 with open(ROUTES_FILE, "r", encoding="utf-8") as fp:
@@ -18,44 +25,50 @@ TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bandikui to {name} Taxi Service | Cab Fare, Distance ({km} km) &amp; Online Booking | BandikuiCabs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Bandikui to {name} Taxi Service | Cab Fare, Distance ({km} km) &amp; Online Booking | {brand}</title>
   <meta name="description" content="Book Bandikui to {name} cab ({km} km, {time}) for {cat}. {keywords}. Verified AC/Non-AC cabs, transparent estimated fare Rs.{ow_fare} one-way / Rs.{rt_fare} return." />
-  <meta name="keywords" content="{keywords}, BandikuiCabs, Bandikui Junction cab, 8094006019" />
-  <link rel="canonical" href="https://bandikuicabs.in/routes/bandikui-to-{slug}-taxi.html" />
-  <meta property="og:title" content="Bandikui to {name} Taxi ({km} km) | BandikuiCabs" />
+  <meta name="keywords" content="{keywords}, {brand}, Bandikui Junction cab, 8094006019" />
+  <link rel="canonical" href="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
+  <meta property="og:title" content="Bandikui to {name} Taxi ({km} km) | {brand}" />
   <meta property="og:description" content="Direct cab from Bandikui Junction to {name}. Estimated fare Rs.{ow_fare}. Zero advance, verified drivers." />
-  <meta property="og:image" content="https://bandikuicabs.in/assets/img/{img}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
+  <meta property="og:image" content="{base_url}/assets/img/{img}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="{base_url}/assets/img/{img}" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="../favicon.ico" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=11.5" />
+  <link rel="stylesheet" href="../assets/css/global.css?v={css_ver}" />
   <script type="application/ld+json">
   {{
     "@context": "https://schema.org",
     "@type": "TaxiService",
-    "name": "Bandikui to {name} Taxi - BandikuiCabs",
+    "name": "Bandikui to {name} Taxi - {brand}",
     "provider": {{
       "@type": "LocalBusiness",
-      "name": "BandikuiCabs",
+      "name": "{brand}",
       "telephone": "+91-8094006019",
       "address": "Bandikui Railway Station, Dausa, Rajasthan 303313"
     }},
     "areaServed": ["Bandikui", "{name}", "Dausa", "Rajasthan"],
-    "url": "https://bandikuicabs.in/routes/bandikui-to-{slug}-taxi.html"
+    "url": "{base_url}/routes/bandikui-to-{slug}-taxi.html"
   }}
   </script>
 </head>
 <body>
 <header class="bc-nav">
   <div class="bc-nav-inner">
-    <a class="bc-brand" href="../index.html"><span class="bc-brand-name">Bandikui<span>Cabs</span></span></a>
-    <nav class="bc-nav-links">
+    <a class="bc-brand" href="../index.html"><img src="../assets/img/logo.svg" alt="{brand} Logo" /><span class="bc-brand-name">Bandikui<span>Taxi</span></span></a>
+    <nav class="bc-nav-links" aria-label="Main navigation">
       <a class="bc-nav-link" href="../index.html">Home</a>
       <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
-      <a class="bc-nav-link" href="../p/drivers.html">Drivers</a>
       <a class="bc-nav-link" href="../p/destinations.html">Destinations</a>
+      <a class="bc-nav-link" href="../p/blog.html">Travel Guides</a>
     </nav>
     <div class="bc-nav-actions">
       <a class="bc-btn bc-btn-wa bc-nav-wa" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer">
@@ -71,11 +84,13 @@ TEMPLATE = """<!DOCTYPE html>
   <a href="../index.html">Home</a>
   <a href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
-  <a href="../p/drivers.html">Drivers</a>
-  <a class="active" href="../p/destinations.html">Destinations</a>
+  <a href="../p/destinations.html">Destinations</a>
+  <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
   <a href="../p/blog.html">Travel Guides</a>
-  <a href="../p/contact.html">Contact</a>
-  <a class="bc-mobile-cta" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer">WhatsApp +91 80940 06019</a>
+  <a href="../p/about.html">About &amp; Vision</a>
+  <a href="../p/join-driver.html">Join as Driver</a>
+  <a href="../p/support.html">Support &amp; Help</a>
+  <a class="bc-mobile-cta" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer">WhatsApp Message / WA Call</a>
 </div>
 
 <section class="bc-page-hero">
@@ -114,8 +129,8 @@ TEMPLATE = """<!DOCTYPE html>
   </div>
 </main>
 <script defer src="https://unpkg.com/lucide@latest"></script>
-<script defer src="../assets/js/data.js?v=11.8"></script>
-<script defer src="../assets/js/global.js?v=11.8"></script>
+<script defer src="../assets/js/data.js?v={data_ver}"></script>
+<script defer src="../assets/js/global.js?v={js_ver}"></script>
 </body>
 </html>
 """
@@ -127,6 +142,11 @@ for r in routes:
     ow = max(400, rt - 100)
     slug = r["slug"]
     html = TEMPLATE.format(
+        base_url=BASE_URL,
+        brand=BRAND_NAME,
+        css_ver=CSS_VER,
+        data_ver=DATA_VER,
+        js_ver=JS_VER,
         name=r["name"],
         slug=slug,
         km=km,
@@ -138,30 +158,38 @@ for r in routes:
         rt_fare=rt,
         dest_q=urllib.parse.quote(r["name"]),
         map_q=urllib.parse.quote_plus(r["name"] + ", Rajasthan"),
-        wa_text=urllib.parse.quote(f"Namaste BandikuiCabs! Mujhe Bandikui se {r['name']} ({km} km) ke liye cab chahiye."),
+        wa_text=urllib.parse.quote(f"Namaste {BRAND_NAME}! Mujhe Bandikui se {r['name']} ({km} km) ke liye cab chahiye."),
     )
     out_path = os.path.join(OUT_DIR, f"bandikui-to-{slug}-taxi.html")
     with open(out_path, "w", encoding="utf-8") as fp:
         fp.write(html)
-    generated_urls.append(f"https://bandikuicabs.in/routes/bandikui-to-{slug}-taxi.html")
+    generated_urls.append(f"{BASE_URL}/routes/bandikui-to-{slug}-taxi.html")
 
-# Update sitemap.xml cleanly
+# Update sitemap.xml cleanly while preserving all public pages & blog posts
 today = date.today().isoformat()
 base_urls = [
-    "https://bandikuicabs.in/",
-    "https://bandikuicabs.in/p/book-cab.html",
-    "https://bandikuicabs.in/p/track.html",
-    "https://bandikuicabs.in/p/drivers.html",
-    "https://bandikuicabs.in/p/destinations.html",
-    "https://bandikuicabs.in/p/blog.html",
-    "https://bandikuicabs.in/p/bandikui-to-mehandipur-balaji-taxi.html",
+    (f"{BASE_URL}/", "weekly"),
+    (f"{BASE_URL}/p/book-cab.html", "weekly"),
+    (f"{BASE_URL}/p/track.html", "weekly"),
+    (f"{BASE_URL}/p/support.html", "weekly"),
+    (f"{BASE_URL}/p/destinations.html", "weekly"),
+    (f"{BASE_URL}/p/blog.html", "weekly"),
+    (f"{BASE_URL}/p/about.html", "weekly"),
+    (f"{BASE_URL}/p/better-alternative-to-ola-uber-in.html", "weekly"),
+    (f"{BASE_URL}/p/join-driver.html", "monthly"),
+    (f"{BASE_URL}/p/privacy.html", "monthly"),
+    (f"{BASE_URL}/p/terms.html", "monthly"),
 ]
-all_urls = base_urls + generated_urls
+post_urls = [
+    (f"{BASE_URL}/posts/{os.path.basename(p)}", "weekly")
+    for p in sorted(glob.glob(os.path.join(ROOT, "posts", "*.html")))
+]
+all_entries = base_urls + [(u, "weekly") for u in generated_urls] + post_urls
 sitemap_items = "\n".join(
-    f"  <url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq></url>"
-    for u in all_urls
+    f"  <url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>{freq}</changefreq></url>"
+    for u, freq in all_entries
 )
 with open(SITEMAP_FILE, "w", encoding="utf-8") as fp:
     fp.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sitemap_items}\n</urlset>\n')
 
-print(f"Generated {len(generated_urls)} route SEO pages and updated sitemap.xml ({len(all_urls)} total URLs).")
+print(f"Generated {len(generated_urls)} route SEO pages and updated sitemap.xml ({len(all_entries)} total URLs).")
