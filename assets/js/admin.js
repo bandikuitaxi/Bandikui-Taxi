@@ -325,7 +325,64 @@
   }
 
   var FARE_CFG_KEY = "bt_fare_config_v1";
-  var DEFAULT_FARE_CFG = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
+  var DEFAULT_CAB_MULTS = { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 };
+  var ALLOWED_ROUTE_CATS = ["City", "Temple", "Heritage", "Hospital", "Wildlife", "Town"];
+  var DEFAULT_FARE_CFG = {
+    min_rate: 35,
+    max_rate: 40,
+    return_buf: 100,
+    min_fare: 400,
+    cab_mults: { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 },
+    route_overrides: {}
+  };
+  var staticRouteNames = [];
+  function normKey(str) {
+    return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function sanitizeCabMults(raw) {
+    var src = (raw && typeof raw === "object") ? raw : {};
+    var out = {};
+    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+      var v = Number(src[k]);
+      if (!isFinite(v) || v < 0.5 || v > 5) v = DEFAULT_CAB_MULTS[k];
+      out[k] = Math.round(v * 100) / 100;
+    });
+    return out;
+  }
+  function sanitizeOverrideObj(item, fallbackLabel) {
+    if (!item || typeof item !== "object") return null;
+    var label = String(item.label || fallbackLabel || "").trim().slice(0, 80);
+    var catRaw = String(item.cat || "").trim();
+    var cat = ALLOWED_ROUTE_CATS.find(function (c) { return c.toLowerCase() === catRaw.toLowerCase(); }) || "";
+    var dur = String(item.dur || "").trim().slice(0, 32);
+    function posInt(x) {
+      var n = Math.round(Number(x) || 0);
+      return (isFinite(n) && n >= 50 && n <= 200000) ? n : 0;
+    }
+    var owMin = posInt(item.ow_min);
+    var owMax = posInt(item.ow_max);
+    var rtMin = posInt(item.rt_min);
+    var rtMax = posInt(item.rt_max);
+    if (owMin && !owMax) owMax = owMin;
+    if (owMax && !owMin) owMin = owMax;
+    if (owMax < owMin) owMax = owMin;
+    if (rtMin && !rtMax) rtMax = rtMin;
+    if (rtMax && !rtMin) rtMin = rtMax;
+    if (rtMax < rtMin) rtMax = rtMin;
+    if (!cat && !dur && !owMin && !rtMin) return null;
+    return { label: label, cat: cat, dur: dur, ow_min: owMin, ow_max: owMax, rt_min: rtMin, rt_max: rtMax };
+  }
+  function sanitizeRouteOverrides(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    Object.keys(raw).slice(0, 150).forEach(function (rawKey) {
+      var k = normKey(rawKey);
+      if (!k) return;
+      var clean = sanitizeOverrideObj(raw[rawKey], rawKey);
+      if (clean) out[k] = clean;
+    });
+    return out;
+  }
   function sanitizeFareCfg(raw) {
     var src = (raw && typeof raw === "object") ? raw : {};
     var minR = Number(src.min_rate);
@@ -341,7 +398,9 @@
       min_rate: Math.round(minR * 100) / 100,
       max_rate: Math.round(maxR * 100) / 100,
       return_buf: Math.round(buf),
-      min_fare: Math.round(floor)
+      min_fare: Math.round(floor),
+      cab_mults: sanitizeCabMults(src.cab_mults),
+      route_overrides: sanitizeRouteOverrides(src.route_overrides)
     };
   }
   function loadFareConfig() {
@@ -356,20 +415,43 @@
     try { localStorage.setItem(FARE_CFG_KEY, JSON.stringify(clean)); } catch (e) {}
     return clean;
   }
-  function fmtAdminRange(km, isOneWay, cfg) {
-    var loRt = Math.max(cfg.min_fare, Math.round(km * cfg.min_rate)) + cfg.return_buf;
-    var hiRt = Math.max(cfg.min_fare, Math.round(km * cfg.max_rate)) + cfg.return_buf;
-    var lo = isOneWay ? Math.max(cfg.min_fare, loRt - cfg.return_buf) : loRt;
-    var hi = isOneWay ? Math.max(cfg.min_fare, hiRt - cfg.return_buf) : hiRt;
+  function fmtAdminRange(km, isOneWay, cfg, mult, routeName) {
+    var ov = routeName && cfg.route_overrides ? cfg.route_overrides[normKey(routeName)] : null;
+    var lo = 0, hi = 0;
+    if (ov && isOneWay && (ov.ow_min > 0 || ov.ow_max > 0)) {
+      lo = ov.ow_min || ov.ow_max;
+      hi = ov.ow_max || ov.ow_min;
+    } else if (ov && !isOneWay && (ov.rt_min > 0 || ov.rt_max > 0)) {
+      lo = ov.rt_min || ov.rt_max;
+      hi = ov.rt_max || ov.rt_min;
+    } else {
+      var loRt = Math.max(cfg.min_fare, Math.round(km * cfg.min_rate)) + cfg.return_buf;
+      var hiRt = Math.max(cfg.min_fare, Math.round(km * cfg.max_rate)) + cfg.return_buf;
+      lo = isOneWay ? Math.max(cfg.min_fare, loRt - cfg.return_buf) : loRt;
+      hi = isOneWay ? Math.max(cfg.min_fare, hiRt - cfg.return_buf) : hiRt;
+    }
+    var m = Number(mult) > 0 ? Number(mult) : 1;
+    if (m !== 1) {
+      lo = Math.round((lo * m) / 50) * 50;
+      hi = Math.round((hi * m) / 50) * 50;
+    }
     if (hi < lo) hi = lo;
     return lo === hi ? ("\u20B9" + hi.toLocaleString("en-IN")) : ("\u20B9" + lo.toLocaleString("en-IN") + " \u2013 \u20B9" + hi.toLocaleString("en-IN"));
   }
   function readFareInputs() {
+    var cur = loadFareConfig();
+    var cm = {};
+    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+      var el = document.getElementById("adm-cm-" + k);
+      cm[k] = el ? Number(el.value) : cur.cab_mults[k];
+    });
     return {
       min_rate: Number((document.getElementById("adm-fare-min") || {}).value),
       max_rate: Number((document.getElementById("adm-fare-max") || {}).value),
       return_buf: Number((document.getElementById("adm-fare-buf") || {}).value),
-      min_fare: Number((document.getElementById("adm-fare-floor") || {}).value)
+      min_fare: Number((document.getElementById("adm-fare-floor") || {}).value),
+      cab_mults: cm,
+      route_overrides: cur.route_overrides || {}
     };
   }
   function updateFarePreview(cfgOverride) {
@@ -383,9 +465,68 @@
     var cfg = sanitizeFareCfg(raw);
     prev.innerHTML =
       '<strong>Customer Preview:</strong> ' +
-      'Balaji (35 km) 1-Way <b>' + fmtAdminRange(35, true, cfg) + '</b> / Return <b>' + fmtAdminRange(35, false, cfg) + '</b> &bull; ' +
-      'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg) + '</b> &bull; ' +
-      'Jaipur (90 km) 1-Way <b>' + fmtAdminRange(90, true, cfg) + '</b>';
+      'Balaji (35 km) 1-Way <b>' + fmtAdminRange(35, true, cfg, 1, "Mehndipur Balaji Temple") + '</b> / RT <b>' + fmtAdminRange(35, false, cfg, 1, "Mehndipur Balaji Temple") + '</b> &bull; ' +
+      'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg, 1, "Abhaneri Chand Baori") + '</b><br/>' +
+      '<strong>Jaipur (90 km) 1-Way:</strong> ' +
+      'Base <b>' + fmtAdminRange(90, true, cfg, 1, "Jaipur") + '</b> &bull; ' +
+      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.sedan, "Jaipur") + '</b> &bull; ' +
+      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.suv, "Jaipur") + '</b> &bull; ' +
+      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.tempo, "Jaipur") + '</b>';
+  }
+  function populateRoutesDatalist() {
+    var dl = document.getElementById("adm-all-routes-dl");
+    if (!dl) return;
+    var seen = {};
+    var names = [];
+    function add(nm) {
+      var s = String(nm || "").trim();
+      var k = normKey(s);
+      if (!s || !k || seen[k]) return;
+      seen[k] = true;
+      names.push(s);
+    }
+    staticRouteNames.forEach(add);
+    state.places.forEach(function (p) { add(p && p.name); });
+    names.sort(function (a, b) { return a.localeCompare(b); });
+    dl.innerHTML = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join("");
+  }
+  function renderOverridesList() {
+    var box = document.getElementById("adm-ov-list");
+    var cntEl = document.getElementById("adm-ov-count");
+    var cfg = loadFareConfig();
+    var ovMap = cfg.route_overrides || {};
+    var keys = Object.keys(ovMap).sort(function (a, b) {
+      return String(ovMap[a].label || a).localeCompare(String(ovMap[b].label || b));
+    });
+    if (cntEl) cntEl.textContent = keys.length + " active";
+    if (!box) return;
+    if (!keys.length) {
+      box.innerHTML = '<div style="grid-column:1/-1;font-size:12px;color:#64748b;padding:8px 4px;">No custom route overrides yet. All routes use the global formula above.</div>';
+      return;
+    }
+    box.innerHTML = keys.map(function (k) {
+      var ov = ovMap[k];
+      var hasPrice = Boolean(ov.ow_min || ov.rt_min);
+      var badges = [];
+      if (hasPrice) badges.push('<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:9999px;padding:1px 7px;">CUSTOM FARE</span>');
+      if (ov.cat) badges.push('<span style="font-size:10px;font-weight:700;background:#f1f5f9;color:#334155;border-radius:9999px;padding:1px 7px;">' + esc(ov.cat) + '</span>');
+      if (ov.dur) badges.push('<span style="font-size:10px;font-weight:700;background:#f1f5f9;color:#475569;border-radius:9999px;padding:1px 7px;">' + esc(ov.dur) + '</span>');
+      var owTxt = ov.ow_min ? ("\u20B9" + ov.ow_min.toLocaleString("en-IN") + (ov.ow_max > ov.ow_min ? " \u2013 \u20B9" + ov.ow_max.toLocaleString("en-IN") : "")) : "Auto";
+      var rtTxt = ov.rt_min ? ("\u20B9" + ov.rt_min.toLocaleString("en-IN") + (ov.rt_max > ov.rt_min ? " \u2013 \u20B9" + ov.rt_max.toLocaleString("en-IN") : "")) : "Auto";
+      return (
+        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">' +
+            '<strong style="font-size:13px;color:#0f172a;line-height:1.25;">' + esc(ov.label || k) + '</strong>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + badges.join("") + '</div>' +
+          '<div style="font-size:11.5px;color:#475569;">1-Way: <b>' + owTxt + '</b> &bull; RT: <b>' + rtTxt + '</b></div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="adm-btn-sm" data-ov-edit="' + esc(k) + '" style="flex:1;padding:6px 10px;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">Edit</button>' +
+            '<button type="button" class="adm-btn-sm adm-btn-del" data-ov-del="' + esc(k) + '" style="padding:6px 10px;">Remove</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
   }
   function applyFareConfigUi(cfg) {
     var clean = sanitizeFareCfg(cfg || loadFareConfig());
@@ -397,7 +538,12 @@
     if (elMax) elMax.value = String(clean.max_rate);
     if (elBuf) elBuf.value = String(clean.return_buf);
     if (elFlr) elFlr.value = String(clean.min_fare);
+    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+      var el = document.getElementById("adm-cm-" + k);
+      if (el) el.value = String(clean.cab_mults[k]);
+    });
     updateFarePreview(clean);
+    renderOverridesList();
   }
   async function syncFareConfigToSupabase(cfg) {
     var client = sb();
@@ -867,8 +1013,11 @@
   }
 
   function renderPlaces() {
+    populateRoutesDatalist();
     var list = document.getElementById("adm-places-list");
     if (!list) return;
+    var cfg = loadFareConfig();
+    var ovMap = cfg.route_overrides || {};
     var pq = state.pSearch.trim().toLowerCase();
     var filtered = state.places.filter(function (p) {
       return !pq || String(p.name || "").toLowerCase().indexOf(pq) !== -1;
@@ -879,14 +1028,41 @@
     }
     list.innerHTML = filtered.map(function (p) {
       var pid = p.id || p.name;
+      var pName = String(p.name || "");
+      var pKm = Number(p.km || p.distance_km || 0);
+      var ov = ovMap[normKey(pName)] || {};
+      var curCat = ov.cat || "";
+      var curDur = ov.dur || "";
+      var hasPriceOv = Boolean(ov.ow_min || ov.rt_min);
+      var owPrev = pKm > 0 || ov.ow_min ? fmtAdminRange(pKm, true, cfg, 1, pName) : "—";
+      var rtPrev = pKm > 0 || ov.rt_min ? fmtAdminRange(pKm, false, cfg, 1, pName) : "—";
+      var catOpts = ['<option value="">Auto</option>'].concat(ALLOWED_ROUTE_CATS.map(function (c) {
+        return '<option value="' + c + '"' + (curCat === c ? ' selected' : '') + '>' + (c === "Town" ? "Town / Village" : c) + '</option>';
+      })).join("");
       return (
-        '<div class="adm-card">' +
-          '<div class="adm-edit-grid">' +
-            '<input type="text" data-pe-name="' + esc(pid) + '" value="' + esc(p.name || "") + '" placeholder="Place Name" />' +
-            '<input type="number" data-pe-km="' + esc(pid) + '" value="' + esc(p.km || p.distance_km || 0) + '" placeholder="Km" />' +
+        '<div class="adm-card" data-old-name="' + esc(pName) + '">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#475569;margin-bottom:4px;">' +
+            '<span>1-Way: <strong style="color:#0f172a;">' + esc(owPrev) + '</strong> &bull; RT: <strong style="color:#0f172a;">' + esc(rtPrev) + '</strong></span>' +
+            (hasPriceOv ? '<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:9999px;padding:1px 7px;">CUSTOM</span>' : '') +
           '</div>' +
-          '<div class="adm-actions">' +
+          '<div class="adm-edit-grid">' +
+            '<input type="text" data-pe-name="' + esc(pid) + '" value="' + esc(pName) + '" placeholder="Place Name" />' +
+            '<input type="number" data-pe-km="' + esc(pid) + '" value="' + esc(pKm) + '" placeholder="Km" />' +
+            '<input type="text" maxlength="32" data-pe-dur="' + esc(pid) + '" value="' + esc(curDur) + '" placeholder="Time (e.g. 45 mins)" />' +
+            '<select data-pe-cat="' + esc(pid) + '">' + catOpts + '</select>' +
+          '</div>' +
+          '<details style="margin:4px 0 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:7px 9px;"' + (hasPriceOv ? ' open' : '') + '>' +
+            '<summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:#475569;">Custom Fare Override (optional)</summary>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px;">' +
+              '<input type="number" min="0" max="200000" step="50" data-pe-ow-min="' + esc(pid) + '" value="' + (ov.ow_min || "") + '" placeholder="1-Way Min \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
+              '<input type="number" min="0" max="200000" step="50" data-pe-ow-max="' + esc(pid) + '" value="' + (ov.ow_max || "") + '" placeholder="1-Way Max \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
+              '<input type="number" min="0" max="200000" step="50" data-pe-rt-min="' + esc(pid) + '" value="' + (ov.rt_min || "") + '" placeholder="Round Min \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
+              '<input type="number" min="0" max="200000" step="50" data-pe-rt-max="' + esc(pid) + '" value="' + (ov.rt_max || "") + '" placeholder="Round Max \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
+            '</div>' +
+          '</details>' +
+          '<div class="adm-actions" style="flex-direction:row;flex-wrap:wrap;gap:6px;">' +
             '<button type="button" class="adm-btn-sm adm-btn-save" data-p-save="' + esc(pid) + '">Save Place</button>' +
+            ((hasPriceOv || curCat || curDur) ? '<button type="button" class="adm-btn-sm" data-p-clear-ov="' + esc(pName) + '" style="background:#fff;border:1px solid #cbd5e1;color:#334155;">Clear Custom</button>' : '') +
             '<button type="button" class="adm-btn-sm adm-btn-del" data-p-del="' + esc(pid) + '">Delete</button>' +
           '</div>' +
         '</div>'
@@ -1764,26 +1940,120 @@
         return renderVehicles();
       }
 
+      var ovEdit = t.getAttribute("data-ov-edit");
+      if (ovEdit) {
+        var curOv = (loadFareConfig().route_overrides || {})[ovEdit];
+        if (!curOv) return;
+        var det = document.getElementById("adm-ov-details");
+        if (det) det.open = true;
+        var f = function (id, val) { var el = document.getElementById(id); if (el) el.value = val || ""; };
+        f("adm-ov-name", curOv.label || ovEdit);
+        f("adm-ov-cat", curOv.cat || "");
+        f("adm-ov-dur", curOv.dur || "");
+        f("adm-ov-ow-min", curOv.ow_min || "");
+        f("adm-ov-ow-max", curOv.ow_max || "");
+        f("adm-ov-rt-min", curOv.rt_min || "");
+        f("adm-ov-rt-max", curOv.rt_max || "");
+        var nmEl = document.getElementById("adm-ov-name");
+        if (nmEl) { nmEl.scrollIntoView({ behavior: "smooth", block: "center" }); nmEl.focus(); }
+        return;
+      }
+
+      var ovDel = t.getAttribute("data-ov-del");
+      if (ovDel && await admConfirm("Remove custom fare/info override for this route?", { title: "Remove Override", okText: "Remove" })) {
+        var cfgDel = loadFareConfig();
+        if (cfgDel.route_overrides) delete cfgDel.route_overrides[ovDel];
+        var savedDel = saveFareConfig(cfgDel);
+        var okDel = await syncFareConfigToSupabase(savedDel);
+        renderOverridesList();
+        renderPlaces();
+        updateFarePreview(savedDel);
+        return toast(okDel ? "Override removed & pushed live ✓" : "Removed locally — check Supabase sync", !okDel);
+      }
+
+      var pClearOv = t.getAttribute("data-p-clear-ov");
+      if (pClearOv && await admConfirm("Clear custom fare/category/time override for " + pClearOv + "?", { title: "Clear Custom Override", okText: "Clear" })) {
+        var cfgClr = loadFareConfig();
+        if (cfgClr.route_overrides) delete cfgClr.route_overrides[normKey(pClearOv)];
+        var savedClr = saveFareConfig(cfgClr);
+        var okClr = await syncFareConfigToSupabase(savedClr);
+        renderOverridesList();
+        renderPlaces();
+        updateFarePreview(savedClr);
+        return toast(okClr ? "Custom override cleared ✓" : "Cleared locally — check Supabase sync", !okClr);
+      }
+
       var pSave = t.getAttribute("data-p-save");
       if (pSave) {
+        var card = t.closest(".adm-card");
+        if (!card) return;
+        var oldName = card.getAttribute("data-old-name") || "";
+        var nmInput = card.querySelector("[data-pe-name]");
+        var kmInput = card.querySelector("[data-pe-km]");
+        var durInput = card.querySelector("[data-pe-dur]");
+        var catInput = card.querySelector("[data-pe-cat]");
+        var owMinIn = card.querySelector("[data-pe-ow-min]");
+        var owMaxIn = card.querySelector("[data-pe-ow-max]");
+        var rtMinIn = card.querySelector("[data-pe-rt-min]");
+        var rtMaxIn = card.querySelector("[data-pe-rt-max]");
         var pPayload = {
-          name: document.querySelector('[data-pe-name="' + pSave + '"]').value.trim(),
-          km: Number(document.querySelector('[data-pe-km="' + pSave + '"]').value || 0)
+          name: (nmInput ? nmInput.value : "").trim(),
+          km: Number((kmInput ? kmInput.value : 0) || 0)
         };
+        if (!pPayload.name || !(pPayload.km > 0)) return toast("Enter valid place name and km", true);
         var res = await client.from("places").update(pPayload).eq("id", pSave).select();
         if (res.error) return toast("Place save failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on places!", true);
         var p = state.places.find(function (x) { return String(x.id || x.name) === String(pSave); });
         if (p) Object.assign(p, pPayload);
+
+        var cfgP = loadFareConfig();
+        var oldKey = normKey(oldName);
+        var newKey = normKey(pPayload.name);
+        var hadOld = Boolean(oldKey && cfgP.route_overrides && cfgP.route_overrides[oldKey]);
+        var nextOv = sanitizeOverrideObj({
+          label: pPayload.name,
+          cat: catInput ? catInput.value : "",
+          dur: durInput ? durInput.value : "",
+          ow_min: owMinIn ? owMinIn.value : 0,
+          ow_max: owMaxIn ? owMaxIn.value : 0,
+          rt_min: rtMinIn ? rtMinIn.value : 0,
+          rt_max: rtMaxIn ? rtMaxIn.value : 0
+        }, pPayload.name);
+        var ovChanged = Boolean(nextOv || hadOld);
+        if (ovChanged) {
+          if (!cfgP.route_overrides) cfgP.route_overrides = {};
+          if (oldKey && oldKey !== newKey) delete cfgP.route_overrides[oldKey];
+          if (nextOv) cfgP.route_overrides[newKey] = nextOv;
+          else delete cfgP.route_overrides[newKey];
+          var savedP = saveFareConfig(cfgP);
+          var okOv = await syncFareConfigToSupabase(savedP);
+          renderOverridesList();
+          updateFarePreview(savedP);
+          renderPlaces();
+          return toast(okOv ? "Place & live fare settings saved ✓" : "Place saved, fare sync failed (check login)", !okOv);
+        }
+        renderPlaces();
         return toast("Place updated!");
       }
 
       var pDel = t.getAttribute("data-p-del");
       if (pDel && await admConfirm("Delete this destination / route?", { title: "Delete Place", okText: "Delete" })) {
+        var cardDel = t.closest(".adm-card");
+        var delName = cardDel ? (cardDel.getAttribute("data-old-name") || "") : "";
         var res = await client.from("places").delete().eq("id", pDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on places!", true);
         state.places = state.places.filter(function (x) { return String(x.id || x.name) !== String(pDel); });
+        var dk = normKey(delName);
+        var cfgAfterDel = loadFareConfig();
+        if (dk && cfgAfterDel.route_overrides && cfgAfterDel.route_overrides[dk]) {
+          delete cfgAfterDel.route_overrides[dk];
+          var savedAfterDel = saveFareConfig(cfgAfterDel);
+          await syncFareConfigToSupabase(savedAfterDel);
+          renderOverridesList();
+          updateFarePreview(savedAfterDel);
+        }
         return renderPlaces();
       }
 
@@ -1857,16 +2127,36 @@
         e.preventDefault();
         var client = sb();
         if (!client) return;
-        var payload = {
-          name: document.getElementById("p-name").value.trim(),
-          km: Number(document.getElementById("p-km").value || 0)
-        };
+        var pName = document.getElementById("p-name").value.trim();
+        var pKm = Number(document.getElementById("p-km").value || 0);
+        if (!pName || !(pKm > 0)) return toast("Enter valid place name and distance", true);
+        var payload = { name: pName, km: pKm };
         var res = await client.from("places").insert([payload]).select();
         if (res.error) return toast("Add place failed: " + res.error.message, true);
         if (res.data && res.data[0]) state.places.push(res.data[0]);
+
+        var newOv = sanitizeOverrideObj({
+          label: pName,
+          cat: (document.getElementById("p-cat") || {}).value || "",
+          dur: (document.getElementById("p-dur") || {}).value || "",
+          ow_min: (document.getElementById("p-ow-min") || {}).value || 0,
+          ow_max: (document.getElementById("p-ow-max") || {}).value || 0,
+          rt_min: (document.getElementById("p-rt-min") || {}).value || 0,
+          rt_max: (document.getElementById("p-rt-max") || {}).value || 0
+        }, pName);
+        var syncedOv = true;
+        if (newOv) {
+          var cfgNew = loadFareConfig();
+          if (!cfgNew.route_overrides) cfgNew.route_overrides = {};
+          cfgNew.route_overrides[normKey(pName)] = newOv;
+          var savedNew = saveFareConfig(cfgNew);
+          syncedOv = await syncFareConfigToSupabase(savedNew);
+          renderOverridesList();
+          updateFarePreview(savedNew);
+        }
         addP.reset();
         renderPlaces();
-        toast("Place added!");
+        toast(newOv ? (syncedOv ? "Place + live override added ✓" : "Place added, override sync failed") : "Place added & synced live ✓", newOv && !syncedOv);
       });
     }
 
@@ -2031,8 +2321,16 @@
     var fareForm = document.getElementById("adm-fare-form");
     var fareResetBtn = document.getElementById("adm-fare-reset");
     var fareStatus = document.getElementById("adm-fare-status");
+    var ovForm = document.getElementById("adm-ov-form");
+    var ovClearBtn = document.getElementById("adm-ov-clear");
     applyFareConfigUi(loadFareConfig());
-    ["adm-fare-min", "adm-fare-max", "adm-fare-buf", "adm-fare-floor"].forEach(function (fid) {
+    fetch("../routes-list.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
+      if (Array.isArray(arr)) {
+        staticRouteNames = arr.map(function (x) { return x && x.name ? String(x.name) : ""; }).filter(Boolean);
+        populateRoutesDatalist();
+      }
+    }).catch(function () {});
+    ["adm-fare-min", "adm-fare-max", "adm-fare-buf", "adm-fare-floor", "adm-cm-other", "adm-cm-hatchback", "adm-cm-sedan", "adm-cm-suv", "adm-cm-tempo"].forEach(function (fid) {
       var el = document.getElementById(fid);
       if (el) el.addEventListener("input", function () { updateFarePreview(); });
     });
@@ -2046,8 +2344,16 @@
       if (!isFinite(rawCfg.return_buf) || rawCfg.return_buf < 0 || !isFinite(rawCfg.min_fare) || rawCfg.min_fare < 0) {
         toast("Buffer and minimum floor cannot be negative", true); return;
       }
+      if (isReset) {
+        var existing = loadFareConfig();
+        rawCfg = Object.assign({}, DEFAULT_FARE_CFG, {
+          cab_mults: Object.assign({}, DEFAULT_CAB_MULTS),
+          route_overrides: existing.route_overrides || {}
+        });
+      }
       var clean = saveFareConfig(rawCfg);
       applyFareConfigUi(clean);
+      renderPlaces();
       var saveBtn = document.getElementById("adm-fare-save");
       if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Pushing Live..."; }
       var synced = await syncFareConfigToSupabase(clean);
@@ -2055,8 +2361,8 @@
       if (fareStatus) fareStatus.textContent = synced ? "Live across website ✓" : "Saved locally only (Supabase sync failed)";
       toast(
         synced
-          ? (isReset ? "Reset to default (35–40) & pushed live ✓" : "Fare range pushed live across website ✓")
-          : "Saved locally — check Supabase login/connection to push live",
+          ? (isReset ? "Reset to default (35\u201340 + default multipliers) & pushed live \u2713" : "Fare formula & cab multipliers pushed live \u2713")
+          : "Saved locally \u2014 check Supabase login/connection to push live",
         !synced
       );
     }
@@ -2070,6 +2376,41 @@
       fareResetBtn.addEventListener("click", async function () {
         await commitFareConfig(DEFAULT_FARE_CFG, true);
       });
+    }
+    if (ovForm) {
+      ovForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        var nm = (document.getElementById("adm-ov-name") || {}).value || "";
+        nm = nm.trim();
+        var k = normKey(nm);
+        if (!nm || !k) return toast("Enter a route / destination name", true);
+        var cleanOv = sanitizeOverrideObj({
+          label: nm,
+          cat: (document.getElementById("adm-ov-cat") || {}).value || "",
+          dur: (document.getElementById("adm-ov-dur") || {}).value || "",
+          ow_min: (document.getElementById("adm-ov-ow-min") || {}).value || 0,
+          ow_max: (document.getElementById("adm-ov-ow-max") || {}).value || 0,
+          rt_min: (document.getElementById("adm-ov-rt-min") || {}).value || 0,
+          rt_max: (document.getElementById("adm-ov-rt-max") || {}).value || 0
+        }, nm);
+        if (!cleanOv) return toast("Enter category, travel time, or at least one fare override (\u20B950+)", true);
+        var cfgOv = loadFareConfig();
+        if (!cfgOv.route_overrides) cfgOv.route_overrides = {};
+        cfgOv.route_overrides[k] = cleanOv;
+        var savedOv = saveFareConfig(cfgOv);
+        var btnOv = document.getElementById("adm-ov-save");
+        if (btnOv) { btnOv.disabled = true; btnOv.textContent = "Saving..."; }
+        var okOv = await syncFareConfigToSupabase(savedOv);
+        if (btnOv) { btnOv.disabled = false; btnOv.textContent = "Save Override & Push Live \u2192"; }
+        renderOverridesList();
+        renderPlaces();
+        updateFarePreview(savedOv);
+        ovForm.reset();
+        toast(okOv ? ("Override live for " + nm + " \u2713") : "Saved locally \u2014 check Supabase login", !okOv);
+      });
+    }
+    if (ovClearBtn && ovForm) {
+      ovClearBtn.addEventListener("click", function () { ovForm.reset(); });
     }
 
     var pinModal = document.getElementById("adm-pin-modal");

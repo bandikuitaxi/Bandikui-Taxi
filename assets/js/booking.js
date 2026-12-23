@@ -362,7 +362,11 @@
 
   function computeTripFareRange(oneWayKm, tripType, pkgKm) {
     if (window.BC_UTIL && window.BC_UTIL.calcFareRange) {
-      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, 1);
+      var rName = (elDest && elDest.value) ? elDest.value.trim() : "";
+      var cabMult = (state.cabFilter && state.cabFilter !== "all" && window.BC_UTIL.getCabMult)
+        ? window.BC_UTIL.getCabMult(state.cabFilter)
+        : 1;
+      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, cabMult, rName);
     }
     var cfg = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
     try {
