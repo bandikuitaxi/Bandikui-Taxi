@@ -12,9 +12,9 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "17.9"
+CSS_VER = "18.0"
 DATA_VER = "12.3"
-JS_VER = "18.8"
+JS_VER = "18.9"
 DEFAULT_MIN_RATE = 35
 DEFAULT_MAX_RATE = 40
 DEFAULT_RETURN_BUF = 100
@@ -88,8 +88,8 @@ TEMPLATE = """<!DOCTYPE html>
       <a class="bc-nav-link active" href="../p/destinations.html">Routes</a>
     </nav>
     <div class="bc-nav-actions">
-      <a class="bc-btn bc-btn-wa bc-nav-wa" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer">
-        <span class="bc-btn-text">WhatsApp +91 80940 06019</span>
+      <a class="bc-btn bc-nav-wa bc-nav-support-pill" href="../p/support.html">
+        <span class="bc-btn-text">Help &amp; Support</span>
       </a>
       <button class="bc-menu-btn" type="button" aria-label="Open menu">
         <i data-lucide="menu"></i>
@@ -106,7 +106,7 @@ TEMPLATE = """<!DOCTYPE html>
   <a href="../p/about.html">About &amp; Vision</a>
   <a href="../p/join-driver.html">Join as Driver</a>
   <a href="../p/support.html">Support &amp; Help</a>
-  <a class="bc-mobile-cta" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer">WhatsApp Message / WA Call</a>
+  <a class="bc-mobile-cta" href="../p/support.html">Need Help? Support Desk</a>
 </div>
 
 <section class="bc-page-hero">

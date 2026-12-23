@@ -262,9 +262,12 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   z-index: 99;
 }
 .bc-mobile-drawer.open { display: block; animation: bcDrawerIn 0.22s var(--ease-anim) both; }
-.bc-mobile-drawer a { display: block; padding: 11px 14px; border-radius: 10px; font-weight: 600; font-size: 15px; color: var(--txt-2); transition: background 0.18s, color 0.18s; }
-.bc-mobile-drawer a.active, .bc-mobile-drawer a:hover { background: var(--volt-soft); color: #b45309; }
-.bc-mobile-drawer .bc-mobile-cta { margin-top: 10px; background: linear-gradient(135deg, #25d366, #16a34a); color: #fff; text-align: center; }
+.bc-mobile-drawer a { display: flex; align-items: center; padding: 12px 14px; margin-bottom: 3px; border-radius: 12px; font-weight: 700; font-size: 14.5px; color: #334155; border: 1px solid transparent; transition: background 0.16s, color 0.16s, border-color 0.16s; }
+.bc-mobile-drawer a.active, .bc-mobile-drawer a:hover { background: #fef9c3; color: #0f172a; border-color: #fde047; }
+.bc-mobile-drawer .bc-mobile-cta { margin-top: 10px; justify-content: center; background: #0f172a; color: #ffffff !important; border-color: #0f172a; text-align: center; font-weight: 800; font-size: 14px; padding: 12px 16px; border-radius: 12px; }
+.bc-mobile-drawer .bc-mobile-cta:hover, .bc-mobile-drawer .bc-mobile-cta.active { background: #1e293b; color: #ffffff !important; border-color: #1e293b; }
+.bc-nav-support-pill { background: #0f172a !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16); }
+.bc-nav-support-pill:hover { background: #1e293b !important; box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24); }
 
 /* ---------- Sunlit Light Cab App Hero & Floating Ride Request Dock ---------- */
 .bc-mobility-hero {
@@ -1783,20 +1786,36 @@ body.bc-app-book #bc-pwa-banner {
 }
 .bc-footer a:hover { color: #111827; text-decoration: underline; transform: translateX(3px); }
 .bc-footer-bottom { border-top: 1px solid #e2e8f0; padding-top: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12.5px; color: #64748b; }
+.bc-footer-help-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #64748b !important;
+  margin: -4px 0 9px;
+}
+.bc-fd-btn.primary {
+  background: #0f172a;
+  color: #ffffff !important;
+  border: 1px solid #0f172a;
+}
+.bc-fd-btn.secondary {
+  background: #fef9c3;
+  color: #0f172a !important;
+  border: 1px solid #fde047;
+}
 .bc-footer-dispatch-btns {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .bc-fd-btn {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 10px;
+  padding: 10px 10px;
   border-radius: 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   text-decoration: none !important;
   white-space: nowrap;
@@ -3605,11 +3624,11 @@ body.bc-app-book #bc-pwa-banner {
   .bc-section { padding: 36px 0; }
   .bc-section-head { margin-bottom: 22px; }
   .bc-grid-2, .bc-compare-cols, .bc-dactions { grid-template-columns: 1fr; }
-  .bc-footer { padding: 18px 0 14px; }
+  .bc-footer { padding: 16px 0 14px; background: #f8fafc; }
   .bc-footer-brand { margin-bottom: 6px; }
   .bc-footer-brand img { width: 32px; height: 32px; }
-  .bc-footer-tagline { font-size: 12.5px; line-height: 1.4; max-width: none; }
-  .bc-footer-founder { margin-top: 6px; font-size: 12px; }
+  .bc-footer-tagline { font-size: 13.2px; line-height: 1.42; max-width: none; color: #475569; }
+  .bc-footer-founder { margin-top: 6px; font-size: 12.8px; }
   .bc-footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 12px 14px;
@@ -3625,20 +3644,21 @@ body.bc-app-book #bc-pwa-banner {
     padding-top: 10px;
     border-top: 1px solid #e2e8f0;
   }
-  .bc-footer-dispatch-btns { margin-bottom: 9px; }
-  .bc-fd-btn { padding: 8px 8px; font-size: 12px; }
-  .bc-footer-contact-list { gap: 5px; }
-  .bc-footer-contact-link { font-size: 12px; }
+  .bc-footer-help-note { font-size: 12px; margin: -2px 0 8px; }
+  .bc-footer-dispatch-btns { margin-bottom: 9px; gap: 8px; }
+  .bc-fd-btn { padding: 10px 8px; font-size: 13px; border-radius: 12px; }
+  .bc-footer-contact-list { gap: 6px; }
+  .bc-footer-contact-link { font-size: 12.8px; font-weight: 600; }
   .bc-footer-bottom {
     padding-top: 10px;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 2px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
-  .bc-footer h4 { margin-bottom: 7px; font-size: 11px; }
-  .bc-footer li { margin-bottom: 4.5px; font-size: 12.5px; line-height: 1.35; }
+  .bc-footer h4 { margin-bottom: 7px; font-size: 12px; font-weight: 800; color: #0f172a; }
+  .bc-footer li { margin-bottom: 5.5px; font-size: 13.5px; font-weight: 600; line-height: 1.38; }
   .bc-compare-col.us { border-right: none; border-bottom: 1px solid var(--line); }
   .bc-bento-story { padding: 18px 15px; }
   .bc-trust-bar { grid-template-columns: 1fr; gap: 8px; }
@@ -3841,12 +3861,12 @@ body.bc-app-book #bc-pwa-banner {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
     align-items: center;
-    padding: 5px 8px calc(5px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
     background: #ffffff;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-top: 1px solid rgba(15, 23, 42, 0.1);
-    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+    border-top: 1px solid rgba(226, 232, 240, 0.95);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
     transform: translate3d(0, 0, 0);
     -webkit-transform: translate3d(0, 0, 0);
     will-change: transform;
@@ -3869,13 +3889,13 @@ body.bc-app-book #bc-pwa-banner {
     min-width: 0;
     padding: 4px 2px;
     text-decoration: none;
-    color: #475569;
-    font-size: 11px;
+    color: #64748b;
+    font-size: 10.5px;
     line-height: 1.1;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 12px;
     transition: color 0.15s ease, background-color 0.15s ease;
   }
 
@@ -3895,8 +3915,8 @@ body.bc-app-book #bc-pwa-banner {
   }
 
   .bc-bottom-item.active {
-    color: #b45309;
-    background: rgba(250, 204, 21, 0.18);
+    color: #0f172a;
+    background: #fef9c3;
     font-weight: 700;
   }
 
@@ -3905,12 +3925,12 @@ body.bc-app-book #bc-pwa-banner {
   }
 
   .bc-bottom-item.bc-bottom-support {
-    color: #16a34a;
+    color: #64748b;
   }
 
   .bc-bottom-item.bc-bottom-support.active {
-    color: #15803d;
-    background: rgba(22, 163, 74, 0.14);
+    color: #0f172a;
+    background: #fef9c3;
   }
 
   /* Locked Mobile App Shell: only page content scrolls; header & bottom menu stay fixed */
