@@ -12,9 +12,9 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "17.7"
+CSS_VER = "17.8"
 DATA_VER = "12.3"
-JS_VER = "18.7"
+JS_VER = "18.8"
 DEFAULT_MIN_RATE = 35
 DEFAULT_MAX_RATE = 40
 DEFAULT_RETURN_BUF = 100
@@ -35,7 +35,7 @@ TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Bandikui to {name} Taxi Service | Cab Fare, Distance ({km} km) &amp; Online Booking | {brand}</title>
@@ -52,6 +52,7 @@ TEMPLATE = """<!DOCTYPE html>
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="../favicon.ico" />
+  <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -111,7 +112,7 @@ TEMPLATE = """<!DOCTYPE html>
 <section class="bc-page-hero">
   <span class="bc-tag" style="background:#fefce8;color:#92400e;border-color:#fde047;">{cat} &bull; {km} km &bull; ~{time}</span>
   <h1>Bandikui to {name} Taxi</h1>
-  <p>Direct {cat} cab from Bandikui Junction to {name} ({km} km, ~{time}) &mdash; upfront fares, verified drivers &amp; zero advance.</p>
+  <p>Direct {cat} cab from Bandikui Junction to {name} ({km} km, ~{time}) &mdash; estimated fares, verified drivers &amp; zero advance.</p>
 </section>
 
 <main class="bc-container bc-section" style="max-width:980px;padding:20px 16px 36px;">

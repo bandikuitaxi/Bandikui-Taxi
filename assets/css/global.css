@@ -4874,3 +4874,15 @@ main.bc-pjax-in {
   .jd-ac-toggle { margin-top: 0; }
   .jd-wiz-nav { grid-template-columns: 0.36fr 0.64fr; gap: 8px; }
 }
+
+.bc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -91,6 +91,39 @@
     el.style.opacity = "1";
   }
 
+  function drvConfirm(msg, opts) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById("drv-confirm-modal");
+      if (old) old.remove();
+      var o = opts || {};
+      var ov = document.createElement("div");
+      ov.id = "drv-confirm-modal";
+      ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px);";
+      ov.innerHTML =
+        '<div role="alertdialog" aria-modal="true" style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;max-width:360px;width:100%;padding:20px 18px;box-shadow:0 24px 60px rgba(15,23,42,0.28);font-family:inherit;">' +
+          '<h3 style="margin:0 0 6px;font-size:16.5px;font-weight:800;color:#0f172a;">' + esc(o.title || "Confirm Action") + '</h3>' +
+          '<p style="margin:0 0 18px;font-size:13.5px;color:#475569;line-height:1.5;">' + esc(msg) + '</p>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<button type="button" data-dc="0" style="padding:11px 12px;background:#f8fafc;border:1px solid #cbd5e1;color:#334155;border-radius:12px;font-weight:700;font-size:13.5px;cursor:pointer;">Cancel</button>' +
+            '<button type="button" data-dc="1" style="padding:11px 12px;background:' + (o.danger ? "#dc2626" : "#16a34a") + ';color:#fff;border:none;border-radius:12px;font-weight:800;font-size:13.5px;cursor:pointer;">' + esc(o.okText || "Confirm") + '</button>' +
+          '</div>' +
+        '</div>';
+      function done(val) {
+        document.removeEventListener("keydown", onKey);
+        ov.remove();
+        resolve(val);
+      }
+      function onKey(ev) { if (ev.key === "Escape") done(false); }
+      ov.addEventListener("click", function (ev) {
+        if (ev.target === ov) return done(false);
+        var b = ev.target.closest("[data-dc]");
+        if (b) done(b.getAttribute("data-dc") === "1");
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(ov);
+    });
+  }
+
   function toast(msg, isErr, title, durationMs) {
     var el = document.getElementById("drv-toast");
     if (!el) return;
@@ -2353,7 +2386,7 @@
         if (!state.contacted[String(rejId)]) {
           return toast("Please Call / WhatsApp the customer before rejecting this ride.", true);
         }
-        if (!confirm("Reject Ride #" + rejId + " and return it to Dispatch? It will remain in your history.")) return;
+        if (!await drvConfirm("Reject Ride #" + rejId + " and return it to Dispatch? It will remain in your history.", { title: "Reject Ride", okText: "Reject", danger: true })) return;
         if (client && typeof client.rpc === "function") {
           try {
             var rejRes = await client.rpc("driver_update_ride", {
@@ -2392,7 +2425,7 @@
         if (rObj && isBackDatedBooking(rObj)) {
           return toast("Back-dated booking is read-only.", true);
         }
-        if (!confirm("Mark Ride #" + doneId + " as Completed?")) return;
+        if (!await drvConfirm("Mark Ride #" + doneId + " as Completed?", { title: "Complete Ride", okText: "Mark Done", danger: false })) return;
         if (client && typeof client.rpc === "function") {
           try {
             var res = await client.rpc("driver_update_ride", {

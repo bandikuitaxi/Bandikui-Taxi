@@ -176,6 +176,40 @@
     }, 3200);
   }
 
+  function admConfirm(msg, opts) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById("adm-confirm-modal");
+      if (old) old.remove();
+      var o = opts || {};
+      var ov = document.createElement("div");
+      ov.id = "adm-confirm-modal";
+      ov.className = "adm-modal-backdrop";
+      ov.style.cssText = "display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
+      ov.innerHTML =
+        '<div role="alertdialog" aria-modal="true" style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;max-width:380px;width:100%;padding:20px 18px;box-shadow:0 24px 60px rgba(15,23,42,0.28);">' +
+          '<h3 style="margin:0 0 6px;font-size:16px;font-weight:800;color:#0f172a;">' + esc(o.title || "Confirm Action") + '</h3>' +
+          '<p style="margin:0 0 18px;font-size:13.5px;color:#475569;line-height:1.5;">' + esc(msg) + '</p>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button type="button" data-ac="0" class="adm-btn-sm" style="padding:9px 15px;background:#fff;border:1px solid #cbd5e1;color:#334155;border-radius:10px;cursor:pointer;">Cancel</button>' +
+            '<button type="button" data-ac="1" class="adm-btn-sm" style="padding:9px 16px;background:' + (o.danger === false ? "#0f172a" : "#dc2626") + ';color:#fff;border:none;border-radius:10px;font-weight:800;cursor:pointer;">' + esc(o.okText || "Delete") + '</button>' +
+          '</div>' +
+        '</div>';
+      function done(val) {
+        document.removeEventListener("keydown", onKey);
+        ov.remove();
+        resolve(val);
+      }
+      function onKey(ev) { if (ev.key === "Escape") done(false); }
+      ov.addEventListener("click", function (ev) {
+        if (ev.target === ov) return done(false);
+        var b = ev.target.closest("[data-ac]");
+        if (b) done(b.getAttribute("data-ac") === "1");
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(ov);
+    });
+  }
+
   async function sha256Hex(str) {
     var buf = new TextEncoder().encode(str);
     var hashBuf = await crypto.subtle.digest("SHA-256", buf);
@@ -547,7 +581,7 @@
         "Namaste " + (b.customer_name || "Guest") + ", Bandikui Taxi Booking #" + b.id + " (" + (b.pickup || "Bandikui") + " -> " + (b.destination || "") + ") " +
         (st === "confirmed" ? "CONFIRM ho chuki hai!" : "ka update:") +
         (b.driver_name ? " Driver: " + b.driver_name + (drvPhone ? " (+91 " + drvPhone + ")" : "") + "." : "") +
-        (fare ? " Fare: Rs." + fare + "." : "")
+        (fare ? (" " + (b.final_fare ? "Fare" : "Est. Fare") + ": ₹" + fare + ".") : "")
       );
       var drvOpts = '<option value="">Assign Driver...</option>' + liveDrivers.map(function (d) {
         var nm = d.driver || "Driver";
@@ -1401,7 +1435,7 @@
       }
 
       var rDel = t.getAttribute("data-r-del");
-      if (rDel !== null && confirm("Review delete karein?")) {
+      if (rDel !== null && await admConfirm("Delete this review permanently?", { title: "Delete Review", okText: "Delete" })) {
         var dIdx = Number(rDel);
         var dRev = state.reviews[dIdx];
         var dClient = sb();
@@ -1445,7 +1479,7 @@
       }
 
       var delBid = t.getAttribute("data-b-del");
-      if (delBid && confirm("Booking #" + delBid + " delete karein?")) {
+      if (delBid && await admConfirm("Delete Booking #" + delBid + " permanently?", { title: "Delete Booking", okText: "Delete" })) {
         var res = await client.from("bookings").delete().eq("id", delBid).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on bookings!", true);
@@ -1713,7 +1747,7 @@
       }
 
       var vDel = t.getAttribute("data-v-del");
-      if (vDel && confirm("Driver #" + vDel + " aur uske uploaded docs remove karein?")) {
+      if (vDel && await admConfirm("Remove Driver #" + vDel + " and all uploaded KYC documents?", { title: "Remove Driver", okText: "Remove" })) {
         var delV = state.vehicles.find(function (x) { return String(x.id) === String(vDel); });
         var delMeta = delV ? parseReqMeta(delV) : {};
         var res = await client.from("vehicles").delete().eq("id", vDel).select();
@@ -1745,7 +1779,7 @@
       }
 
       var pDel = t.getAttribute("data-p-del");
-      if (pDel && confirm("Place delete karein?")) {
+      if (pDel && await admConfirm("Delete this destination / route?", { title: "Delete Place", okText: "Delete" })) {
         var res = await client.from("places").delete().eq("id", pDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on places!", true);
@@ -1769,7 +1803,7 @@
       }
 
       var kDel = t.getAttribute("data-k-del");
-      if (kDel && confirm("Package delete karein?")) {
+      if (kDel && await admConfirm("Delete this tour package?", { title: "Delete Package", okText: "Delete" })) {
         var res = await client.from("packages").delete().eq("id", kDel).select();
         if (res.error) return toast("Delete failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked DELETE on packages!", true);

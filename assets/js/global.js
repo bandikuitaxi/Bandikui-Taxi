@@ -1108,7 +1108,7 @@
               '</div>' +
             '</div>' +
             '<div class="bc-gd-foot">' +
-              '<span class="bc-gd-rate">Rs.' + escapeHtml(rate) + '/km</span>' +
+              '<span class="bc-gd-rate">Est. \u20B9' + escapeHtml(rate) + '/km</span>' +
               '<span class="bc-gd-cta">Book Driver &rarr;</span>' +
             '</div>' +
           '</a>'

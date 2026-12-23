@@ -889,7 +889,7 @@
       "Schedule: " + p.travel_datetime,
       "Driver / Vehicle: " + (p._reqDriver || p.driver_name || "Bandikui Taxi Dispatch") + " (" + p.vehicle_model + " • " + (p.ac_preference ? "AC" : "Non-AC") + ")",
       "Passengers: " + (p._paxText || p.passengers),
-      "Estimated Fare: " + (p._estFareText || (p.estimated_fare ? "Rs." + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")) + " (Indicative only; final fare confirmed on Call/WhatsApp based on toll, parking, waiting & route)"
+      "Estimated Fare: " + (p._estFareText || (p.estimated_fare ? "₹" + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")) + " (Indicative only; final fare confirmed on Call/WhatsApp based on toll, parking, waiting & route)"
     ];
     if (p._notes) lines.push("Notes: " + p._notes);
     lines.push("", "Please confirm cab availability & driver details on WhatsApp.");
@@ -951,7 +951,7 @@
       driverName: p.driver_name,
       ac: p.ac_preference,
       schedule: p.travel_datetime,
-      fareText: p._estFareText || (p.estimated_fare ? ("Rs." + p.estimated_fare.toLocaleString("en-IN")) : "Quote")
+      fareText: p._estFareText || (p.estimated_fare ? ("₹" + p.estimated_fare.toLocaleString("en-IN")) : "Quote")
     });
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(localList.slice(0, 20)));
@@ -1081,7 +1081,7 @@
                 '</div>' +
                 '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
                   '<div><strong>Driver / Vehicle:</strong> ' + esc(x.driver_name || "Pending Admin Dispatch") + ' &bull; ' + esc(x.vehicle_model || "-") + ' (' + esc(x.ac_preference || "AC") + ')</div>' +
-                  '<div><strong>Schedule:</strong> ' + esc(String(x.travel_datetime || "Immediate").replace(/\s*\|\s*Req:.*$/, "")) + ' &bull; <strong>Est. Fare:</strong> ' + (x.estimated_fare ? 'Rs.' + Number(x.estimated_fare).toLocaleString("en-IN") : 'Quote') + '</div>' +
+                  '<div><strong>Schedule:</strong> ' + esc(String(x.travel_datetime || "Immediate").replace(/\s*\|\s*Req:.*$/, "")) + ' &bull; <strong>' + (x.final_fare ? 'Fare Locked:' : 'Est. Fare:') + '</strong> ' + (x.final_fare ? ('\u20B9' + Number(x.final_fare).toLocaleString("en-IN")) : (x.estimated_fare ? ('~\u20B9' + Number(x.estimated_fare).toLocaleString("en-IN") + ' (indicative)') : 'Quote')) + '</div>' +
                 '</div>' +
                 reassignNoticeHtml +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
