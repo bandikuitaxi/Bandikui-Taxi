@@ -840,19 +840,19 @@
       tripLabel
     ];
     document.getElementById("bk-m-chips").innerHTML = chips.map(function (c) {
-      return '<span class="bc-preset-pill" style="cursor:default;">' + esc(c) + '</span>';
+      return '<span class="bc-m-chip">' + esc(c) + '</span>';
     }).join("");
 
     document.getElementById("bk-m-price").innerHTML = estFare
-      ? '<div class="bc-price-box">' +
-          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare Range (' + esc(tripLabel) + ')</div>' +
+      ? '<div class="bc-price-box bc-price-box-compact">' +
+          '<div class="bc-price-kicker">Estimated Fare (' + esc(tripLabel) + ')</div>' +
           '<div class="bc-price-amt">' + esc(estFareText) + '</div>' +
-          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">&#8377;0 ONLINE BOOKING &bull; 50% AT PICKUP, 50% AT DROP</div>' +
+          '<div class="bc-price-sub">&#8377;0 ONLINE &bull; 50% PICKUP &bull; 50% DROP</div>' +
         '</div>'
-      : '<div class="bc-price-box">' +
-          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Fare Dispatch</div>' +
+      : '<div class="bc-price-box bc-price-box-compact">' +
+          '<div class="bc-price-kicker">Fare Dispatch</div>' +
           '<div class="bc-price-amt">Ask Quote</div>' +
-          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">EXACT QUOTE ON WHATSAPP (+91 80940 06019)</div>' +
+          '<div class="bc-price-sub">FINAL FARE CONFIRMED WITH DRIVER</div>' +
         '</div>';
 
     var phone = elPhone.value.replace(/\D/g, "").slice(-10);
@@ -887,29 +887,13 @@
 
     var policyChk = document.getElementById("bk-policy-accept");
     var policyBox = document.getElementById("bk-policy-box");
-    var policyEx = document.getElementById("bk-policy-example");
-    if (policyEx) {
-      if (state.tripType === "oneway") {
-        policyEx.style.display = "none";
-        policyEx.innerHTML = "";
-      } else {
-        var fromShort = shortLocLabel(pickup, "Bandikui");
-        var toShort = shortLocLabel(dest, "Destination");
-        var halfTxt = "";
-        if (estRange && estRange.max > 0) {
-          var hLo = Math.round((Number(estRange.min) || Number(estRange.max)) / 2);
-          var hHi = Math.round(Number(estRange.max) / 2);
-          halfTxt = hLo === hHi
-            ? (" (~&#8377;" + hHi.toLocaleString("en-IN") + ")")
-            : (" (~&#8377;" + hLo.toLocaleString("en-IN") + "&ndash;&#8377;" + hHi.toLocaleString("en-IN") + ")");
-        }
-        policyEx.innerHTML =
-          '<div class="bc-pp-live-title">Example for your Round Trip (' + esc(fromShort) + ' &harr; ' + esc(toShort) + ')</div>' +
-          '<p>Your trip: <strong>' + esc(fromShort) + ' &rarr; ' + esc(toShort) + ' &rarr; ' + esc(fromShort) + '</strong>. Pay <strong>50%</strong>' + halfTxt + ' while sitting in the taxi at <strong>' + esc(fromShort) + '</strong>, and the remaining <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(toShort) + '</strong> before stepping out. Driver waits at parking &mdash; visit peacefully and return safely to <strong>' + esc(fromShort) + '</strong>.</p>' +
-          '<p class="bc-pp-live-hi">आपने राउंड ट्रिप बुक की है: <strong>' + esc(fromShort) + '</strong> में बैठते समय <strong>50%</strong>' + halfTxt + ' और <strong>' + esc(toShort) + '</strong> में उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें &mdash; पूरा किराया क्लियर! ड्राइवर पार्किंग में इंतज़ार करेंगे और आराम से घूमने के बाद वापस <strong>' + esc(fromShort) + '</strong> छोड़ देंगे।</p>';
-        policyEx.style.display = "block";
-      }
-    }
+    state._modalCtx = {
+      pickupShort: shortLocLabel(pickup, "Bandikui"),
+      destShort: shortLocLabel(dest, "Destination"),
+      isOneWay: state.tripType === "oneway",
+      estRange: estRange
+    };
+    renderModalPolicyLang(state._modalLang || getSavedPolicyLang());
     if (policyChk) policyChk.checked = false;
     if (policyBox) policyBox.classList.remove("is-err");
     if (elConfirmBtn) {
@@ -922,6 +906,83 @@
     elOverlay.setAttribute("aria-hidden", "false");
     refreshIcons();
   }
+
+  function getSavedPolicyLang() {
+    try {
+      var v = localStorage.getItem("bt_pp_lang");
+      if (v === "hi" || v === "en") return v;
+    } catch (e) {}
+    return "en";
+  }
+
+  function roundHalf50(val) {
+    var half = Number(val) / 2;
+    if (!isFinite(half) || half <= 0) return 0;
+    return Math.round(half / 50) * 50 || Math.round(half);
+  }
+
+  function renderModalPolicyLang(lang) {
+    var next = lang === "hi" ? "hi" : "en";
+    state._modalLang = next;
+    try { localStorage.setItem("bt_pp_lang", next); } catch (e) {}
+    var isHi = next === "hi";
+    document.querySelectorAll("[data-bm-lang]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-bm-lang") === next);
+    });
+    var pLink = document.getElementById("bk-policy-link");
+    if (pLink) {
+      pLink.href = "payment-policy.html?lang=" + next;
+      pLink.innerHTML = isHi ? "पूरा नियम &rarr;" : "Full Policy &rarr;";
+    }
+    var estLine = document.getElementById("bk-m-est-line");
+    if (estLine) {
+      estLine.innerHTML = isHi
+        ? "<strong>अनुमानित किराया:</strong> टोल, पार्किंग, वेटिंग व रूट के अनुसार बदल सकता है। चलने से पहले ड्राइवर से पक्का किराया तय करें।"
+        : "<strong>Estimate only:</strong> May vary by toll, parking, waiting &amp; route. Confirm final fare with driver before starting.";
+    }
+    var ctx = state._modalCtx || { pickupShort: "Bandikui", destShort: "Destination", isOneWay: false, estRange: null };
+    var halfTxt = "";
+    if (ctx.estRange && ctx.estRange.max > 0) {
+      var hLo = roundHalf50(ctx.estRange.min || ctx.estRange.max);
+      var hHi = roundHalf50(ctx.estRange.max);
+      halfTxt = hLo === hHi
+        ? (" (~&#8377;" + hHi.toLocaleString("en-IN") + ")")
+        : (" (~&#8377;" + hLo.toLocaleString("en-IN") + "&ndash;&#8377;" + hHi.toLocaleString("en-IN") + ")");
+    }
+    var policyEx = document.getElementById("bk-policy-example");
+    if (policyEx) {
+      if (ctx.isOneWay) {
+        policyEx.innerHTML = isHi
+          ? '<p class="bc-pp-live-one"><strong>One-Way नियम:</strong> पिकअप पर <strong>50%</strong>' + halfTxt + ' और पहुँचकर उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें।</p>'
+          : '<p class="bc-pp-live-one"><strong>One-Way rule:</strong> Pay <strong>50%</strong>' + halfTxt + ' at pickup &amp; <strong>50%</strong>' + halfTxt + ' at drop before stepping out.</p>';
+      } else {
+        policyEx.innerHTML = isHi
+          ? '<div class="bc-pp-live-title">राउंड ट्रिप (' + esc(ctx.pickupShort) + ' &harr; ' + esc(ctx.destShort) + ')</div>' +
+            '<p><strong>' + esc(ctx.pickupShort) + '</strong> में बैठते समय <strong>50%</strong>' + halfTxt + ' और <strong>' + esc(ctx.destShort) + '</strong> में उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें। ड्राइवर पास में / पार्किंग में इंतज़ार कर वापस छोड़ देंगे।</p>'
+          : '<div class="bc-pp-live-title">Round Trip (' + esc(ctx.pickupShort) + ' &harr; ' + esc(ctx.destShort) + ')</div>' +
+            '<p>Pay <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(ctx.pickupShort) + '</strong> before start, and <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(ctx.destShort) + '</strong> before stepping out. Driver waits nearby / at parking &amp; drops you back.</p>';
+      }
+      policyEx.style.display = "block";
+    }
+    var upiLine = document.getElementById("bk-policy-upi");
+    if (upiLine) {
+      upiLine.innerHTML = isHi
+        ? "<strong>नकद / UPI:</strong> पैसे खाते में आने पर ही मान्य (सिर्फ स्क्रीनशॉट नहीं)।"
+        : "<strong>Cash / UPI:</strong> Valid only once received in account (not screenshots).";
+    }
+    var chkLbl = document.getElementById("bk-policy-chk-lbl");
+    if (chkLbl) {
+      chkLbl.innerHTML = isHi
+        ? 'मैंने <a href="payment-policy.html?lang=hi" target="_blank" rel="noopener noreferrer">भुगतान नियम</a> पढ़ लिया है और मुझे स्वीकार है।'
+        : 'I have read and accept the <a href="payment-policy.html?lang=en" target="_blank" rel="noopener noreferrer">Payment &amp; Trip Policy</a>.';
+    }
+  }
+
+  document.querySelectorAll("[data-bm-lang]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      renderModalPolicyLang(btn.getAttribute("data-bm-lang"));
+    });
+  });
 
   function closeConfirmModal() {
     elOverlay.classList.remove("show");

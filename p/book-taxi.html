@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=19.0" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=19.1" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -320,49 +320,46 @@
       <button type="button" class="bc-modal-close" id="bk-m-close" aria-label="Close modal">&#10005;</button>
     </div>
 
-    <div class="bc-modal-body" id="bk-modal-default">
-      <div class="bc-route-box">
+    <div class="bc-modal-body bc-modal-compact" id="bk-modal-default">
+      <div class="bc-route-box bc-route-box-wrap">
         <div style="flex:1;min-width:0;">
-          <div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;">Pickup</div>
-          <div id="bk-m-from" style="font-size:13.5px;font-weight:800;color:#0d1321;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">-</div>
+          <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;">Pickup</div>
+          <div id="bk-m-from" class="bc-route-val">-</div>
         </div>
-        <i data-lucide="arrow-right" style="width:18px;height:18px;color:#f97316;flex-shrink:0;"></i>
+        <i data-lucide="arrow-right" style="width:16px;height:16px;color:#f97316;flex-shrink:0;"></i>
         <div style="flex:1;min-width:0;">
-          <div style="font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;">Destination</div>
-          <div id="bk-m-to" style="font-size:13.5px;font-weight:800;color:#0d1321;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">-</div>
+          <div style="font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;">Destination</div>
+          <div id="bk-m-to" class="bc-route-val">-</div>
         </div>
       </div>
 
-      <div id="bk-m-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+      <div id="bk-m-chips" class="bc-m-chips"></div>
       <div id="bk-m-price"></div>
-      <div class="bc-fare-disclaimer" style="margin:8px 0 12px;">
-        <p><strong>Estimated Fare Only:</strong> Not final. Actual fare may vary slightly based on toll tax, parking, waiting, halts, and exact route. Please confirm the final fare directly with your driver on Call or WhatsApp before starting the trip.</p>
-        <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल, पार्किंग, वेटिंग और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>
-      </div>
 
-      <div class="bc-pp-consent" id="bk-policy-box">
+      <div class="bc-pp-consent bc-pp-compact" id="bk-policy-box">
         <div class="bc-pp-consent-head">
-          <strong>Payment Policy (50% / 50%)</strong>
-          <a href="payment-policy.html" target="_blank" rel="noopener noreferrer">Why &amp; Full Policy &rarr;</a>
+          <strong>Payment Policy (50/50)</strong>
+          <div class="bc-pp-mini-tools">
+            <div class="bc-pp-mini-lang" role="group" aria-label="Policy language">
+              <button type="button" class="active" data-bm-lang="en">EN</button>
+              <button type="button" data-bm-lang="hi">हिन्दी</button>
+            </div>
+            <a id="bk-policy-link" href="payment-policy.html?lang=en" target="_blank" rel="noopener noreferrer">Full Policy &rarr;</a>
+          </div>
         </div>
-        <div class="bc-pp-live-ex" id="bk-policy-example" style="display:none;"></div>
-        <ul>
-          <li><strong>50%</strong> at pickup (before trip starts) &bull; <strong>50%</strong> at drop point before stepping out <em>(round trips: before darshan/sightseeing)</em>.</li>
-          <li><strong>UPI or Cash:</strong> UPI is valid only once <strong>received in the account</strong> (screenshots alone not accepted).</li>
-          <li>आधा (<strong>50%</strong>) चलने से पहले और बाकी <strong>50%</strong> पहुँचकर उतरने से पहले। UPI पैसे खाते में आने पर ही मान्य होगा।</li>
-        </ul>
+        <p class="bc-pp-est-line" id="bk-m-est-line"></p>
+        <div class="bc-pp-live-ex" id="bk-policy-example"></div>
+        <p class="bc-pp-upi-line" id="bk-policy-upi"></p>
         <label class="bc-pp-check" for="bk-policy-accept">
           <input type="checkbox" id="bk-policy-accept" />
-          <span>I have read and accept the <a href="payment-policy.html" target="_blank" rel="noopener noreferrer">Payment &amp; Trip Policy</a>.<br /><small>मैंने भुगतान नियम पढ़ लिया है और मुझे स्वीकार है।</small></span>
+          <span id="bk-policy-chk-lbl">I have read and accept the <a href="payment-policy.html?lang=en" target="_blank" rel="noopener noreferrer">Payment &amp; Trip Policy</a>.</span>
         </label>
       </div>
 
-      <div style="display:grid;gap:10px;">
-        <button type="button" class="bc-btn bc-btn-wa bc-btn-shine bc-btn-gated" id="bk-m-confirm-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
-          Confirm Booking
-        </button>
-      </div>
-      <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px;">&#8377;0 online while booking. Your booking saves as <strong>Pending</strong> &mdash; once a driver is allotted, call or WhatsApp them directly from Track Status.</p>
+      <button type="button" class="bc-btn bc-btn-wa bc-btn-shine bc-btn-gated" id="bk-m-confirm-btn" style="width:100%;padding:13px;border-radius:9999px;font-size:15px;">
+        Confirm Booking
+      </button>
+      <p class="bc-m-foot">&#8377;0 online now &bull; Saves as <strong>Pending</strong> until driver is allotted.</p>
     </div>
 
     <div class="bc-modal-body" id="bk-modal-success" style="display:none;text-align:center;padding:28px 22px;">
@@ -393,6 +390,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=19.8"></script>
-<script defer src="../assets/js/booking.js?v=18.2"></script>
+<script defer src="../assets/js/booking.js?v=18.3"></script>
 </body>
 </html>
