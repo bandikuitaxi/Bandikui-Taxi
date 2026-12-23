@@ -1847,6 +1847,36 @@ body.bc-app-book #bc-pwa-banner {
   color: #64748b !important;
   margin: -4px 0 9px;
 }
+.bc-fd-btn.gmail {
+  background: #ffffff;
+  color: #3c4043 !important;
+  border: 1.5px solid #dadce0;
+  box-shadow: 0 3px 10px rgba(234, 67, 53, 0.14);
+}
+.bc-fd-btn.gmail:hover {
+  background: #fef2f2;
+  border-color: #ea4335;
+}
+.bc-gmail-submit {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  border: 1.5px solid #dadce0;
+  background: #ffffff;
+  color: #202124;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(234, 67, 53, 0.16);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.bc-gmail-submit:hover { border-color: #ea4335; background: #fff7f6; }
+.bc-gmail-submit:active { transform: scale(0.97); }
 .bc-fd-btn.primary {
   background: #1e293b;
   color: #ffffff !important;
@@ -3913,9 +3943,9 @@ body.bc-app-book #bc-pwa-banner {
     right: 0;
     bottom: 0;
     width: 100%;
-    height: calc(68px + env(safe-area-inset-bottom, 0px));
-    min-height: 68px;
-    max-height: calc(68px + env(safe-area-inset-bottom, 0px));
+    height: calc(70px + env(safe-area-inset-bottom, 0px));
+    min-height: 70px;
+    max-height: calc(70px + env(safe-area-inset-bottom, 0px));
     z-index: 999;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3943,11 +3973,11 @@ body.bc-app-book #bc-pwa-banner {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    height: 54px;
-    min-height: 54px;
-    max-height: 54px;
+    height: 56px;
+    min-height: 56px;
+    max-height: 56px;
     min-width: 0;
-    padding: 6px 2px;
+    padding: 5px 2px;
     text-decoration: none;
     color: #64748b;
     font-size: 11px;
@@ -3969,8 +3999,9 @@ body.bc-app-book #bc-pwa-banner {
   }
 
   .bc-bottom-item svg {
-    width: 20px;
-    height: 20px;
+    width: 23px;
+    height: 23px;
+    stroke-width: 2.15;
     flex-shrink: 0;
   }
 
@@ -4030,7 +4061,7 @@ body.bc-app-book #bc-pwa-banner {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   html.bc-shell-on body.bc-has-bottom-nav #bc-app-scroll {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     padding-bottom: 12px;
   }
   html.bc-shell-on body.bc-home-page.bc-has-bottom-nav #bc-app-scroll {

@@ -2923,9 +2923,13 @@
       document.getElementById("bc-st-fare").textContent = hi ? "\u0915\u093f\u0930\u093e\u092f\u093e" : "Check Fare";
       document.getElementById("bc-st-chat").textContent = hi ? "\u091a\u0948\u091f" : "Chat";
       document.getElementById("bc-st-book").textContent = hi ? "\u0915\u0948\u092c \u092c\u0941\u0915" : "Quick Book";
+      var stEmail = document.getElementById("bc-st-email");
+      if (stEmail) stEmail.textContent = hi ? "\u0908\u092e\u0947\u0932" : "Email";
       document.getElementById("bc-sb-fare").textContent = hi ? "WhatsApp \u092a\u0930 \u0915\u093f\u0930\u093e\u092f\u093e \u092a\u0942\u091b\u0947\u0902" : "Get Fare on WhatsApp";
       document.getElementById("bc-sb-chat").textContent = hi ? "WhatsApp \u092a\u0930 \u092d\u0947\u091c\u0947\u0902" : "Send on WhatsApp";
       document.getElementById("bc-sb-book").textContent = hi ? "WhatsApp \u092a\u0930 \u092c\u0941\u0915\u093f\u0902\u0917 \u092d\u0947\u091c\u0947\u0902" : "Send Request on WhatsApp";
+      var sbEmail = document.getElementById("bc-sb-email");
+      if (sbEmail) sbEmail.textContent = hi ? "Gmail \u0921\u094d\u0930\u093e\u092b\u094d\u091f \u0916\u094b\u0932\u0947\u0902 \u0914\u0930 \u092d\u0947\u091c\u0947\u0902" : "Open Email Draft & Send";
       desk.querySelectorAll("[data-s-lang]").forEach(function (b) {
         b.classList.toggle("active", b.getAttribute("data-s-lang") === sLang);
       });
@@ -2938,16 +2942,66 @@
     });
 
     var sTabs = desk.querySelectorAll("[data-s-pane]");
+    function switchSupportPane(pane) {
+      sTabs.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-s-pane") === pane); });
+      document.getElementById("bc-sp-fare").style.display = pane === "fare" ? "block" : "none";
+      document.getElementById("bc-sp-chat").style.display = pane === "chat" ? "block" : "none";
+      document.getElementById("bc-sp-book").style.display = pane === "book" ? "block" : "none";
+      var emPane = document.getElementById("bc-sp-email");
+      if (emPane) emPane.style.display = pane === "email" ? "block" : "none";
+    }
     sTabs.forEach(function (t) {
       t.addEventListener("click", function () {
-        sTabs.forEach(function (x) { x.classList.remove("active"); });
-        t.classList.add("active");
-        var pane = t.getAttribute("data-s-pane");
-        document.getElementById("bc-sp-fare").style.display = pane === "fare" ? "block" : "none";
-        document.getElementById("bc-sp-chat").style.display = pane === "chat" ? "block" : "none";
-        document.getElementById("bc-sp-book").style.display = pane === "book" ? "block" : "none";
+        switchSupportPane(t.getAttribute("data-s-pane"));
       });
     });
+    try {
+      if (new URLSearchParams(window.location.search).get("tab") === "email") {
+        switchSupportPane("email");
+      }
+    } catch (e) {}
+    var emailTile = document.getElementById("bc-tile-email");
+    if (emailTile) {
+      emailTile.addEventListener("click", function (e) {
+        e.preventDefault();
+        switchSupportPane("email");
+        desk.scrollIntoView({ behavior: "smooth", block: "start" });
+        var emN = document.getElementById("bc-em-name");
+        if (emN) setTimeout(function () { emN.focus(); }, 350);
+      });
+    }
+    desk.querySelectorAll("#bc-em-chips [data-em-subj]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var sj = document.getElementById("bc-em-subj");
+        if (sj) { sj.value = chip.getAttribute("data-em-subj") || ""; }
+        var msg = document.getElementById("bc-em-msg");
+        if (msg) msg.focus();
+      });
+    });
+    var emSendBtn = document.getElementById("bc-em-send");
+    if (emSendBtn) {
+      emSendBtn.addEventListener("click", function () {
+        var nm = ((document.getElementById("bc-em-name") || {}).value || "").trim();
+        var ref = ((document.getElementById("bc-em-ref") || {}).value || "").trim();
+        var sj = ((document.getElementById("bc-em-subj") || {}).value || "").trim();
+        var bodyTxt = ((document.getElementById("bc-em-msg") || {}).value || "").trim();
+        if (!nm || !sj || !bodyTxt) {
+          showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0928\u093e\u092e, \u0935\u093f\u0937\u092f \u0914\u0930 \u0938\u0902\u0926\u0947\u0936 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter your name, subject and message.", "error");
+          return;
+        }
+        var supportTo = ["nkspandit063", "gmail.com"].join("@");
+        var fullBody =
+          "Namaste Bandikui Taxi Support,\n\n" +
+          bodyTxt + "\n\n" +
+          "---\n" +
+          "Name: " + nm + "\n" +
+          (ref ? "Mobile / Booking ID: " + ref + "\n" : "") +
+          "Sent from: Bandikui Taxi Support Page";
+        var mailUrl = "mailto:" + supportTo + "?subject=" + encodeURIComponent("[Bandikui Taxi] " + sj) + "&body=" + encodeURIComponent(fullBody);
+        showToast(sLang === "hi" ? "Mail \u0910\u092a \u0916\u0941\u0932 \u0930\u0939\u093e \u0939\u0948 \u2014 Send \u0926\u092c\u093e\u0915\u0930 \u092d\u0947\u091c \u0926\u0947\u0902!" : "Opening your Mail / Gmail app with draft ready — tap Send!", "success");
+        window.location.href = mailUrl;
+      });
+    }
 
     var swFrom = document.getElementById("bc-sw-from");
     var swTo = document.getElementById("bc-sw-to");
