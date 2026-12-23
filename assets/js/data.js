@@ -270,12 +270,5 @@ window.BC_DATA = {
     }
   ],
 
-  guides: [
-    { slug: "abhaneri-bhangarh-day-tour.html", title: "Abhaneri Chand Baori & Bhangarh Fort One-Day Cab Itinerary", category: "Heritage", readTime: "5 min read", excerpt: "Combine Rajasthan's deepest geometric stepwell at Abhaneri with Bhangarh Fort in one smooth loop." },
-    { slug: "salasar-balaji-khatu-shyam-combo.html", title: "Khatu Shyam Ji & Salasar Balaji Combo Yatra from Bandikui", category: "Pilgrimage", readTime: "5 min read", excerpt: "How to cover both sacred temples comfortably in 1 or 2 days with a dedicated family cab." },
-    { slug: "jaipur-delhi-airport-transfers.html", title: "Jaipur (JAI) & Delhi (DEL) Airport Cabs from Bandikui: Fixed Rates", category: "Airport", readTime: "4 min read", excerpt: "Compare Jaipur–Bandikui Expressway and Delhi-Mumbai Expressway travel times so you never miss an early flight." },
-    { slug: "dausa-bandikui-local-station-cabs.html", title: "Bandikui Local Drops, Hospital Visits & Dausa City Quick Cabs", category: "Travel Tips", readTime: "3 min read", excerpt: "10-minute pickup near Railway Station, Agra Phatak, and Sikandra Road via WhatsApp message." },
-    { slug: "bandikui-wedding-group-tempo-traveller.html", title: "Booking Ertiga SUVs & Tempo Travellers for Bandikui Weddings & Group Yatras", category: "Travel Tips", readTime: "4 min read", excerpt: "How to coordinate multiple station pickups for wedding guests without confusion." },
-    { slug: "local-cabs-vs-ride-apps.html", title: "Why Direct WhatsApp Cabs Beat Surge-Pricing Ride Apps in Bandikui", category: "Travel Tips", readTime: "3 min read", excerpt: "Book in seconds on WhatsApp with clear fixed fares, zero surge, and verified local drivers." }
-  ]
+  guides: []
 };

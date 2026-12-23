@@ -7,8 +7,8 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
-  <title>Routes &amp; Guides from Bandikui | Bandikui Taxi</title>
-  <meta name="description" content="Explore all 63+ Bandikui taxi routes, upfront fares, combo tours, airport transfers, and trip guides in one place." />
+  <title>Bandikui Taxi Routes &amp; Fares | All 63 Destinations</title>
+  <meta name="description" content="Explore all 63 Bandikui taxi routes with upfront fares, Google Maps, trip tips, and instant online booking." />
   <link rel="canonical" href="https://bandikuitaxi.github.io/Bandikui-Taxi/p/destinations.html" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bandikuitaxi.github.io/Bandikui-Taxi/p/destinations.html" />
@@ -37,7 +37,7 @@
       <a class="bc-nav-link" href="../index.html">Home</a>
       <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
-      <a class="bc-nav-link active" href="../p/destinations.html">Routes &amp; Guides</a>
+      <a class="bc-nav-link active" href="../p/destinations.html">Routes</a>
     </nav>
     <div class="bc-nav-actions">
       <a class="bc-nav-wa" href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%21%20Mujhe%20cab%20book%20karni%20hai%20/%20fare%20jaanna%20hai." target="_blank" rel="noopener noreferrer">
@@ -54,7 +54,7 @@
   <a class="" href="../index.html">Home</a>
       <a class="" href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
-      <a class="active" href="../p/destinations.html">Routes &amp; Guides</a>
+      <a class="active" href="../p/destinations.html">Routes</a>
       <a class="" href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
       <a class="" href="../p/about.html">About & Vision</a>
       <a href="../p/join-driver.html">Join as Driver</a>
@@ -64,62 +64,32 @@
 <main>
 
 <section class="bc-page-hero">
-  <h1>Routes &amp; Trip Guides</h1>
-  <p>Browse all routes with fares and maps, or explore combo tours and travel guides — all in one place.</p>
+  <h1>Routes &amp; Fares from Bandikui</h1>
+  <p>Pick any destination to view distance, upfront fare, Google Map, trip tips, and book in seconds.</p>
 </section>
 <section class="bc-section" style="padding-top:24px;">
   <div class="bc-container">
-    <div class="bc-seg-tabs bc-dest-hub-tabs" role="tablist" aria-label="Routes and Guides">
-      <button type="button" class="bc-seg-btn active" id="dest-tab-routes" data-dest-hub="routes" role="tab" aria-selected="true">
-        <i data-lucide="compass" style="width:16px;height:16px;"></i>
-        <span>All Routes &amp; Fares</span>
-      </button>
-      <button type="button" class="bc-seg-btn" id="dest-tab-guides" data-dest-hub="guides" role="tab" aria-selected="false">
-        <i data-lucide="book-open" style="width:16px;height:16px;"></i>
-        <span>Combo &amp; Guides</span>
-      </button>
-    </div>
-
-    <div id="dest-pane-routes">
-      <div class="bc-filter-bar bc-filter-bar--col">
-        <div class="bc-search-box">
-          <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#64748b;pointer-events:none;z-index:2;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input class="bc-input" id="dest-search" type="search" autocomplete="off" placeholder="Search Balaji, SMS Hospital, Baswa, Jaipur..." style="width:100%;padding:11px 16px 11px 40px;border-radius:9999px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:14px;" />
-          <div class="bc-suggestions" id="dest-sugg-box" style="top:calc(100% + 6px);"></div>
-        </div>
-        <div class="bc-chips" id="dest-chips">
-          <button class="bc-chip-btn active" data-cat="all" type="button">All Routes</button>
-          <button class="bc-chip-btn" data-cat="temple" type="button">Pilgrimage</button>
-          <button class="bc-chip-btn" data-cat="town" type="button">Villages &amp; Towns</button>
-          <button class="bc-chip-btn" data-cat="heritage" type="button">Heritage</button>
-          <button class="bc-chip-btn" data-cat="wildlife" type="button">Wildlife</button>
-          <button class="bc-chip-btn" data-cat="hospital" type="button">Hospitals</button>
-          <button class="bc-chip-btn" data-cat="city" type="button">City &amp; Airport</button>
-        </div>
+    <div class="bc-filter-bar bc-filter-bar--col">
+      <div class="bc-search-box">
+        <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:#64748b;pointer-events:none;z-index:2;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="bc-input" id="dest-search" type="search" autocomplete="off" placeholder="Search Balaji, SMS Hospital, Baswa, Jaipur..." style="width:100%;padding:11px 16px 11px 40px;border-radius:9999px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:14px;" />
+        <div class="bc-suggestions" id="dest-sugg-box" style="top:calc(100% + 6px);"></div>
       </div>
-      <div class="bc-cards-3" id="dest-grid"></div>
-    </div>
-
-    <div id="dest-pane-guides" style="display:none;">
-      <div class="bc-filter-bar">
-        <div class="bc-chips" id="blog-chips">
-          <button class="bc-chip-btn active" data-cat="All" type="button">All Guides</button>
-          <button class="bc-chip-btn" data-cat="Pilgrimage" type="button">Pilgrimage</button>
-          <button class="bc-chip-btn" data-cat="Heritage" type="button">Heritage</button>
-          <button class="bc-chip-btn" data-cat="Airport" type="button">Airport</button>
-          <button class="bc-chip-btn" data-cat="Travel Tips" type="button">Travel Tips</button>
-        </div>
-        <div class="bc-search-box">
-          <svg style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:#64748b;pointer-events:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input class="bc-input" id="blog-search" type="search" placeholder="Search combo tours &amp; guides..." style="padding-left:38px;" />
-        </div>
+      <div class="bc-chips" id="dest-chips">
+        <button class="bc-chip-btn active" data-cat="all" type="button">All Routes</button>
+        <button class="bc-chip-btn" data-cat="temple" type="button">Pilgrimage</button>
+        <button class="bc-chip-btn" data-cat="town" type="button">Villages &amp; Towns</button>
+        <button class="bc-chip-btn" data-cat="heritage" type="button">Heritage</button>
+        <button class="bc-chip-btn" data-cat="wildlife" type="button">Wildlife</button>
+        <button class="bc-chip-btn" data-cat="hospital" type="button">Hospitals</button>
+        <button class="bc-chip-btn" data-cat="city" type="button">City &amp; Airport</button>
       </div>
-      <div class="bc-cards-3" id="blog-grid"></div>
     </div>
+    <div class="bc-cards-3" id="dest-grid"></div>
   </div>
 </section>
 </main>
-<script defer src="../assets/js/data.js?v=12.1"></script>
+<script defer src="../assets/js/data.js?v=12.2"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=18.5"></script>

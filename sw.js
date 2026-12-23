@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v33";
+const CACHE_NAME = "bandikuitaxi-v34";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -23,13 +23,7 @@ const CORE_ASSETS = [
   "./p/track.html",
   "./p/destinations.html",
   "./p/support.html",
-  "./p/join-driver.html",
-  "./posts/abhaneri-bhangarh-day-tour.html",
-  "./posts/salasar-balaji-khatu-shyam-combo.html",
-  "./posts/jaipur-delhi-airport-transfers.html",
-  "./posts/dausa-bandikui-local-station-cabs.html",
-  "./posts/bandikui-wedding-group-tempo-traveller.html",
-  "./posts/local-cabs-vs-ride-apps.html"
+  "./p/join-driver.html"
 ];
 
 self.addEventListener("install", (event) => {

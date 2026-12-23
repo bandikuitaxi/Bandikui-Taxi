@@ -13,7 +13,7 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
 CSS_VER = "17.5"
-DATA_VER = "12.1"
+DATA_VER = "12.2"
 JS_VER = "18.5"
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -74,7 +74,7 @@ TEMPLATE = """<!DOCTYPE html>
       <a class="bc-nav-link" href="../index.html">Home</a>
       <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
-      <a class="bc-nav-link active" href="../p/destinations.html">Routes &amp; Guides</a>
+      <a class="bc-nav-link active" href="../p/destinations.html">Routes</a>
     </nav>
     <div class="bc-nav-actions">
       <a class="bc-btn bc-btn-wa bc-nav-wa" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer">
@@ -90,7 +90,7 @@ TEMPLATE = """<!DOCTYPE html>
   <a href="../index.html">Home</a>
   <a href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
-  <a class="active" href="../p/destinations.html">Routes &amp; Guides</a>
+  <a class="active" href="../p/destinations.html">Routes</a>
   <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
   <a href="../p/about.html">About &amp; Vision</a>
   <a href="../p/join-driver.html">Join as Driver</a>
@@ -206,22 +206,7 @@ base_urls = [
     (f"{BASE_URL}/p/privacy.html", "monthly"),
     (f"{BASE_URL}/p/terms.html", "monthly"),
 ]
-REDIRECTED_POSTS = {
-    "mehndipur-balaji-cab-guide.html",
-    "narayani-mata-temple-cab-guide.html",
-    "khatu-shyam-ji-yatra-from-bandikui.html",
-    "ranthambore-national-park-cab.html",
-    "sariska-wildlife-cab-tips.html",
-    "jaipur-pink-city-day-tour.html",
-    "agra-taj-mahal-fatehpur-sikri-tour.html",
-    "ajmer-sharif-pushkar-taxi-guide.html",
-}
-post_urls = [
-    (f"{BASE_URL}/posts/{os.path.basename(p)}", "weekly")
-    for p in sorted(glob.glob(os.path.join(ROOT, "posts", "*.html")))
-    if os.path.basename(p) not in REDIRECTED_POSTS
-]
-all_entries = base_urls + [(u, "weekly") for u in generated_urls] + post_urls
+all_entries = base_urls + [(u, "weekly") for u in generated_urls]
 sitemap_items = "\n".join(
     f"  <url><loc>{u}</loc><lastmod>{today}</lastmod><changefreq>{freq}</changefreq></url>"
     for u, freq in all_entries
