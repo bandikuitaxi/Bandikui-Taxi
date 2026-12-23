@@ -862,8 +862,10 @@
       _paxText: paxInfo.fullText
     };
 
-    document.getElementById("bk-m-direct-wa").href =
-      "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(buildWhatsAppMsg(state.pendingPayload, "NEW"));
+    var directWaEl = document.getElementById("bk-m-direct-wa");
+    if (directWaEl) {
+      directWaEl.href = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(buildWhatsAppMsg(state.pendingPayload, "NEW"));
+    }
 
     elModalDef.style.display = "block";
     elModalOk.style.display = "none";
@@ -974,15 +976,16 @@
     setTimeout(function () { state._savingBooking = false; }, 1500);
 
     var waText = buildWhatsAppMsg(p, refId);
-    var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waText);
     window._bcLastRideSlip = waText + "\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
     document.getElementById("bk-ref-code").textContent = refId;
-    document.getElementById("bk-success-note").textContent = "Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track status anytime.";
-    document.getElementById("bk-wa-send-btn").href = waUrl;
+    document.getElementById("bk-success-note").textContent = "Status: PENDING \u2022 Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track live updates below.";
+    var waSendBtn = document.getElementById("bk-wa-send-btn");
+    if (waSendBtn) {
+      waSendBtn.href = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waText);
+    }
     elModalDef.style.display = "none";
     elModalOk.style.display = "block";
     refreshIcons();
-    window.open(waUrl, "_blank", "noopener,noreferrer");
   });
 
   var shareSlipBtn = document.getElementById("bk-share-slip-btn");
@@ -1071,11 +1074,17 @@
                   '<div style="font-size:11.5px;margin-top:2px;font-weight:500;">सूचना: आपके द्वारा चुने गए ड्राइवर (' + esc(reqDrv) + ') आपातकालीन कारण से उपलब्ध नहीं हैं, इसलिए आपकी बुकिंग दूसरे सत्यापित ड्राइवर <strong>' + esc(curDrv) + '</strong> को आवंटित की गई है।</div>' +
                 '</div>';
             }
-            var waMsg = "Namaste Bandikui Taxi, checking status for Booking #" + x.id + " (" + x.pickup + " to " + x.destination + ").";
-            var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waMsg);
+            var drvWaMsg = "Namaste " + (curDrv || "Driver") + ", I am " + (x.customer_name || "your rider") + " for Booking #" + x.id + " (" + x.pickup + " to " + x.destination + ").";
+            var drvWaUrl = drvPhone ? ("https://wa.me/91" + drvPhone + "?text=" + encodeURIComponent(drvWaMsg)) : "";
+            var actionBtnsHtml = drvPhone
+              ? (
+                  '<a class="bc-btn bc-btn-outline" href="tel:+91' + esc(drvPhone) + '" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Call Driver</a>' +
+                  '<a class="bc-btn bc-btn-wa" href="' + drvWaUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Driver</a>'
+                )
+              : '<a class="bc-btn bc-btn-outline" href="support.html" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Support Desk</a>';
             var fareLockHtml = x.final_fare
               ? '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:13px;color:#15803d;font-weight:700;">Final Agreed Fare Locked: &#8377;' + Number(x.final_fare).toLocaleString("en-IN") + ' &#10003;</div>'
-              : '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#475569;font-weight:600;">The allotted driver / dispatch team will contact you to confirm the final fare. / आवंटित ड्राइवर या टीम अंतिम किराया कन्फर्म करने के लिए संपर्क करेगी।</div>';
+              : '<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#475569;font-weight:600;">' + (drvPhone ? 'Contact your allotted driver above to confirm final fare &amp; pickup.' : 'Once a driver is allotted, Call &amp; WhatsApp Driver buttons will appear here.') + ' / ' + (drvPhone ? 'अंतिम किराया व पिकअप के लिए ऊपर ड्राइवर से संपर्क करें।' : 'ड्राइवर आवंटित होते ही यहीं से कॉल व व्हाट्सएप कर पाएंगे।') + '</div>';
 
             return (
               '<div class="bc-booking-slip">' +
@@ -1089,8 +1098,7 @@
                 '</div>' +
                 reassignNoticeHtml +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
-                  (drvPhone ? '<a class="bc-btn bc-btn-outline" href="tel:+91' + esc(drvPhone) + '" style="padding:9px 15px;font-size:13px;border-radius:9999px;">Call Driver</a>' : '') +
-                  '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Help</a>' +
+                  actionBtnsHtml +
                 '</div>' +
                 fareLockHtml +
               '</div>'
@@ -1114,18 +1122,18 @@
     }
 
     elTrackResults.innerHTML = matches.map(function (b) {
-      var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent("Namaste Bandikui Taxi, checking update for booking " + b.id + " (" + b.pickup + " -> " + b.destination + ").");
       return (
         '<div class="bc-booking-slip">' +
           '<div class="bc-slip-head">' +
             '<strong>' + esc(b.pickup) + ' &rarr; ' + esc(b.destination) + '</strong>' +
-            '<span class="bc-slip-id">' + esc(b.id) + '</span>' +
+            '<span class="bc-slip-id">' + esc(b.id) + ' &bull; <span style="color:#d97706;font-weight:800;">PENDING</span></span>' +
           '</div>' +
           '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
-            '<div><strong>Driver / Vehicle:</strong> ' + esc(b.driverName || "Dispatch") + ' &bull; ' + esc(b.taxiName || b.cabName || "") + ' (' + (b.ac ? 'AC' : 'Non-AC') + ')</div>' +
+            '<div><strong>Driver / Vehicle:</strong> ' + esc(b.driverName || "Pending Admin Dispatch") + ' &bull; ' + esc(b.taxiName || b.cabName || "") + ' (' + (b.ac ? 'AC' : 'Non-AC') + ')</div>' +
             '<div><strong>Schedule:</strong> ' + esc(b.schedule) + ' &bull; <strong>Est. Fare:</strong> ' + esc(b.fareText) + '</div>' +
           '</div>' +
-          '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Status</a>' +
+          '<div style="font-size:12px;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-weight:600;">Waiting for driver allotment. Call &amp; WhatsApp Driver will unlock once allotted.</div>' +
+          '<a class="bc-btn bc-btn-outline" href="support.html" style="padding:9px 16px;font-size:13px;border-radius:9999px;">Support Desk</a>' +
         '</div>'
       );
     }).join("");

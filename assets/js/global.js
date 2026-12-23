@@ -2757,8 +2757,10 @@
               noticeHtml +
               (b.final_fare && st === "confirmed" ? '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;color:#15803d;font-weight:700;">Driver Approved &amp; Final Fare Locked: &#8377;' + escapeHtml(b.final_fare) + '</div>' : '') +
               '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;gap:8px;flex-wrap:wrap;">' +
-                (drvPhone ? '<a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">Call Driver</a>' : '') +
-                '<a href="https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent("Namaste Bandikui Taxi, please share an update for Booking #" + b.id + " (" + digits + ").") + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">WhatsApp Help</a>' +
+                (drvPhone
+                  ? '<a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">Call Driver</a>' +
+                    '<a href="https://wa.me/91' + escapeHtml(drvPhone) + '?text=' + encodeURIComponent("Namaste " + (curDrv || "Driver") + ", I am " + (b.customer_name || "your rider") + " for Booking #" + b.id + " (" + (b.pickup || "") + " to " + (b.destination || "") + ").") + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">WhatsApp Driver</a>'
+                  : '<a href="' + getSiteRoot() + 'p/support.html" class="bc-btn bc-btn-outline" style="padding:8px 14px;border-radius:9999px;font-size:12.5px;">Support Desk</a>') +
               '</div>' +
             '</div>'
           );

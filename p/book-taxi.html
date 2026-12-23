@@ -337,41 +337,41 @@
       </div>
 
       <div style="display:grid;gap:10px;">
-        <button type="button" class="bc-btn bc-btn-wa bc-btn-shine bc-btn-pulse" id="bk-m-confirm-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
-          Confirm Booking &amp; Open WhatsApp
+        <button type="button" class="bc-btn bc-btn-wa bc-btn-shine" id="bk-m-confirm-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
+          Confirm Booking
         </button>
-        <a class="bc-btn bc-btn-outline" id="bk-m-direct-wa" href="https://wa.me/918094006019" target="_blank" rel="noopener noreferrer" style="width:100%;padding:12px;border-radius:9999px;font-size:14px;">
-          Chat / WA Call Dispatch (+91 80940 06019)
-        </a>
       </div>
-      <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px;">Zero advance required. Confirming saves your booking live &amp; opens WhatsApp (+91 80940 06019).</p>
+      <p style="font-size:12px;color:#64748b;text-align:center;margin-top:12px;">Zero advance required. Confirming saves your booking as <strong>Pending</strong> &mdash; once a driver is allotted, you can call or WhatsApp them directly from Track Status.</p>
     </div>
 
-    <div class="bc-modal-body" id="bk-modal-success" style="display:none;text-align:center;padding:32px 24px;">
-      <div style="width:66px;height:66px;border-radius:50%;background:#f0fdf4;color:#16a34a;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+    <div class="bc-modal-body" id="bk-modal-success" style="display:none;text-align:center;padding:28px 22px;">
+      <div style="width:66px;height:66px;border-radius:50%;background:#f0fdf4;color:#16a34a;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
         <i data-lucide="check-circle-2" style="width:36px;height:36px;"></i>
       </div>
+      <span style="display:inline-flex;align-items:center;gap:6px;background:#fef9c3;border:1px solid #fde047;color:#854d0e;font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:9999px;letter-spacing:0.03em;margin-bottom:10px;">&#9679; PENDING &mdash; DRIVER ALLOTMENT SOON</span>
       <h3 style="font-size:22px;margin-bottom:8px;">Booking Received (<span id="bk-ref-code">#BC</span>)</h3>
-      <p style="font-size:14px;color:#475569;margin-bottom:14px;">Your taxi request has been saved live. Tap below if WhatsApp did not open automatically:</p>
-      <div id="bk-success-note" style="font-size:13px;font-weight:700;color:#1e40af;background:#eff6ff;padding:10px 14px;border-radius:12px;margin-bottom:18px;"></div>
+      <p style="font-size:13.5px;color:#475569;margin-bottom:6px;line-height:1.5;">Your booking is saved and currently <strong>Pending</strong>. As soon as a driver is allotted, you can <strong>Call or WhatsApp the driver directly</strong> from Track Status.</p>
+      <p style="font-size:12.5px;color:#64748b;margin-bottom:14px;line-height:1.45;">आपकी बुकिंग सेव हो गई है (Pending)। जैसे ही ड्राइवर आवंटित होगा, आप Track Status से सीधे ड्राइवर से कॉल या व्हाट्सएप कर पाएंगे।</p>
+      <div id="bk-success-note" style="font-size:12.5px;font-weight:700;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;padding:10px 14px;border-radius:12px;margin-bottom:14px;"></div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12px;color:#475569;font-weight:600;margin-bottom:16px;">
+        Driver Contact (Call / WhatsApp) unlocks automatically after allotment.
+      </div>
       <div style="display:grid;gap:10px;">
-        <a class="bc-btn bc-btn-wa" id="bk-wa-send-btn" href="#" target="_blank" rel="noopener noreferrer" style="width:100%;padding:14px;border-radius:9999px;">
-          Message on WhatsApp (+91 80940 06019)
-        </a>
-        <button type="button" class="bc-btn bc-btn-volt" id="bk-share-slip-btn" style="width:100%;padding:12px;border-radius:9999px;">
+        <button type="button" class="bc-btn bc-btn-volt bc-btn-shine" id="bk-go-track-btn" style="width:100%;padding:14px;border-radius:9999px;font-size:15px;">
+          Track Status &amp; Contact Driver &rarr;
+        </button>
+        <button type="button" class="bc-btn bc-btn-outline" id="bk-share-slip-btn" style="width:100%;padding:12px;border-radius:9999px;">
           Copy / Share Ride Slip
         </button>
-        <button type="button" class="bc-btn bc-btn-outline" id="bk-go-track-btn" style="width:100%;padding:12px;border-radius:9999px;">
-          View in Track Status
-        </button>
       </div>
+      <p style="font-size:12px;color:#64748b;margin-top:12px;margin-bottom:0;">Need urgent help? <a href="support.html" style="color:#0f172a;font-weight:700;text-decoration:underline;">Support Desk</a></p>
     </div>
   </div>
 </div>
 <script defer src="../assets/js/data.js?v=12.4"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=19.6"></script>
-<script defer src="../assets/js/booking.js?v=17.9"></script>
+<script defer src="../assets/js/global.js?v=19.7"></script>
+<script defer src="../assets/js/booking.js?v=18.0"></script>
 </body>
 </html>
