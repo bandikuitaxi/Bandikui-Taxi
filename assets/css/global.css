@@ -2585,6 +2585,75 @@ body.bc-app-book #bc-pwa-banner {
 .bc-train-opt-body {
   padding: 0 10px 10px;
 }
+
+/* Unified Routes & Guides Hub + Merged Route Guide Section */
+.bc-dest-hub-tabs {
+  max-width: 440px;
+  margin: 0 auto 22px;
+}
+.bc-dest-hub-tabs .bc-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.bc-route-guide-card {
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+.bc-route-guide-card h2 {
+  font-size: 20px;
+  margin: 0 0 10px;
+  color: #0f172a;
+}
+.bc-route-guide-body {
+  font-size: 14.5px;
+  color: #334155;
+  line-height: 1.65;
+}
+.bc-route-guide-body p {
+  margin: 0 0 10px;
+}
+.bc-route-guide-body ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.bc-route-guide-body li {
+  margin-bottom: 6px;
+}
+.bc-route-related {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.bc-related-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bc-related-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 13px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.bc-related-chip:hover {
+  border-color: #eab308;
+  background: #fefce8;
+}
 .bc-trust-bar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -2897,7 +2897,7 @@
     if (!nav) {
       var ROOT = getSiteRoot();
       var p = (location.pathname || "").toLowerCase();
-      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1;
+      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
       var isTrack = p.indexOf("track") !== -1;
       var isSupport = p.indexOf("support") !== -1 || p.indexOf("contact") !== -1;
       var isHome = !isDest && !isTrack && !isSupport && (p.endsWith("/") || p.endsWith("/index.html") || p.indexOf("/p/") === -1);
@@ -2959,7 +2959,7 @@
 
     function syncActiveNav(url) {
       var p = (url.pathname || "").toLowerCase();
-      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1;
+      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
       var isTrack = p.indexOf("track") !== -1;
       var isSupport = p.indexOf("support") !== -1 || p.indexOf("contact") !== -1;
       var isHome = !isDest && !isTrack && !isSupport && (p.endsWith("/") || p.endsWith("/index.html") || p.indexOf("/p/") === -1);
@@ -2995,7 +2995,44 @@
       }
     }
 
+    function initDestHubTabs() {
+      var tabRoutes = document.getElementById("dest-tab-routes");
+      var tabGuides = document.getElementById("dest-tab-guides");
+      var paneRoutes = document.getElementById("dest-pane-routes");
+      var paneGuides = document.getElementById("dest-pane-guides");
+      if (!tabRoutes || !tabGuides || !paneRoutes || !paneGuides) return;
+      function setHubTab(mode, updateHash) {
+        var isGuides = mode === "guides";
+        tabRoutes.classList.toggle("active", !isGuides);
+        tabRoutes.setAttribute("aria-selected", isGuides ? "false" : "true");
+        tabGuides.classList.toggle("active", isGuides);
+        tabGuides.setAttribute("aria-selected", isGuides ? "true" : "false");
+        paneRoutes.style.display = isGuides ? "none" : "block";
+        paneGuides.style.display = isGuides ? "block" : "none";
+        if (updateHash) {
+          try {
+            var nextUrl = window.location.pathname + window.location.search + (isGuides ? "#guides" : "");
+            history.replaceState({ bcPjax: true }, "", nextUrl);
+          } catch (e) {}
+        }
+      }
+      window.BC_SYNC_DEST_TAB = function (hash) {
+        var h = String(hash !== undefined ? hash : window.location.hash || "").toLowerCase();
+        setHubTab(h === "#guides" ? "guides" : "routes", false);
+      };
+      if (tabRoutes.dataset.bcHubBound !== "1") {
+        tabRoutes.dataset.bcHubBound = "1";
+        tabRoutes.addEventListener("click", function () { setHubTab("routes", true); });
+      }
+      if (tabGuides.dataset.bcHubBound !== "1") {
+        tabGuides.dataset.bcHubBound = "1";
+        tabGuides.addEventListener("click", function () { setHubTab("guides", true); });
+      }
+      window.BC_SYNC_DEST_TAB(window.location.hash);
+    }
+
     function initBlogPage() {
+      initDestHubTabs();
       var grid = document.getElementById("blog-grid");
       if (!grid || !window.BC_DATA || grid.dataset.bcBound === "1") return;
       grid.dataset.bcBound = "1";
@@ -3895,6 +3932,9 @@
       scrollPageTo(targetY, "instant");
       if (scrollHudUpdater) scrollHudUpdater();
       runViewInitializers();
+      if (window.BC_SYNC_DEST_TAB && url.pathname.toLowerCase().indexOf("destinations") !== -1) {
+        window.BC_SYNC_DEST_TAB(url.hash);
+      }
     }
 
     function fetchHtml(urlHref) {
@@ -3951,7 +3991,7 @@
         hideTopLoader();
         var doc = new DOMParser().parseFromString(html, "text/html");
         var newMain = doc.querySelector("main");
-        if (!newMain) { window.location.href = url.href; return; }
+        if (!newMain || doc.querySelector('meta[http-equiv="refresh"]')) { window.location.replace(url.href); return; }
         resolveRelativeUrls(newMain, url.href);
         var newHero = doc.querySelector("body > .bc-page-hero");
         var heroNode = null;
@@ -3990,6 +4030,10 @@
         if (!isPjaxShellUrl(url)) return;
         e.preventDefault();
         if (cacheKey(url.href) === cacheKey(window.location.href)) {
+          if (window.BC_SYNC_DEST_TAB && url.pathname.toLowerCase().indexOf("destinations") !== -1) {
+            window.BC_SYNC_DEST_TAB(url.hash);
+            try { history.replaceState({ bcPjax: true }, "", url.href); } catch (e) {}
+          }
           scrollPageTo(0, "smooth");
           return;
         }
@@ -4018,7 +4062,7 @@
 
     // Background prefetch all bottom-nav shell tabs + travel guides + route thumbnails so switching is 0ms instant
     setTimeout(function () {
-      ["index.html", "p/track.html", "p/destinations.html", "p/support.html", "p/blog.html"].forEach(function (rel) {
+      ["index.html", "p/track.html", "p/destinations.html", "p/support.html"].forEach(function (rel) {
         var target = ROOT + rel;
         if (cacheKey(target) !== cacheKey(window.location.href)) {
           fetchHtml(target).catch(function () {});

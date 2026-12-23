@@ -12,9 +12,9 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "17.3"
-DATA_VER = "12.0"
-JS_VER = "18.3"
+CSS_VER = "17.5"
+DATA_VER = "12.1"
+JS_VER = "18.5"
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -42,6 +42,10 @@ TEMPLATE = """<!DOCTYPE html>
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
   <link rel="icon" href="../favicon.ico" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/global.css?v={css_ver}" />
   <script type="application/ld+json">
   {{
@@ -58,6 +62,9 @@ TEMPLATE = """<!DOCTYPE html>
     "url": "{base_url}/routes/bandikui-to-{slug}-taxi.html"
   }}
   </script>
+  <script type="application/ld+json">
+  {faq_ld}
+  </script>
 </head>
 <body>
 <header class="bc-nav">
@@ -67,8 +74,7 @@ TEMPLATE = """<!DOCTYPE html>
       <a class="bc-nav-link" href="../index.html">Home</a>
       <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
-      <a class="bc-nav-link" href="../p/destinations.html">Destinations</a>
-      <a class="bc-nav-link" href="../p/blog.html">Travel Guides</a>
+      <a class="bc-nav-link active" href="../p/destinations.html">Routes &amp; Guides</a>
     </nav>
     <div class="bc-nav-actions">
       <a class="bc-btn bc-btn-wa bc-nav-wa" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer">
@@ -84,9 +90,8 @@ TEMPLATE = """<!DOCTYPE html>
   <a href="../index.html">Home</a>
   <a href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
-  <a href="../p/destinations.html">Destinations</a>
+  <a class="active" href="../p/destinations.html">Routes &amp; Guides</a>
   <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
-  <a href="../p/blog.html">Travel Guides</a>
   <a href="../p/about.html">About &amp; Vision</a>
   <a href="../p/join-driver.html">Join as Driver</a>
   <a href="../p/support.html">Support &amp; Help</a>
@@ -141,12 +146,34 @@ for r in routes:
     rt = max(400, km * 40) + 100
     ow = max(400, rt - 100)
     slug = r["slug"]
+    faq_ld = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": f"What is the taxi fare from Bandikui to {r['name']}?",
+                "acceptedAnswer": {"@type": "Answer", "text": f"Estimated cab fare from Bandikui to {r['name']} ({km} km, ~{r['time']}) starts around Rs.{ow} one-way and Rs.{rt} return. Final fare is confirmed upfront before trip start."}
+            },
+            {
+                "@type": "Question",
+                "name": f"How long does it take to reach {r['name']} from Bandikui Junction?",
+                "acceptedAnswer": {"@type": "Answer", "text": f"By private cab, Bandikui to {r['name']} is approximately {km} km and takes around {r['time']} depending on traffic."}
+            },
+            {
+                "@type": "Question",
+                "name": "How can I book a Bandikui Taxi cab?",
+                "acceptedAnswer": {"@type": "Answer", "text": "Book online directly through Bandikui Taxi with zero advance, or contact 24/7 dispatch on WhatsApp at +91 80940 06019."}
+            }
+        ]
+    }, ensure_ascii=False)
     html = TEMPLATE.format(
         base_url=BASE_URL,
         brand=BRAND_NAME,
         css_ver=CSS_VER,
         data_ver=DATA_VER,
         js_ver=JS_VER,
+        faq_ld=faq_ld,
         name=r["name"],
         slug=slug,
         km=km,
@@ -173,16 +200,26 @@ base_urls = [
     (f"{BASE_URL}/p/track.html", "weekly"),
     (f"{BASE_URL}/p/support.html", "weekly"),
     (f"{BASE_URL}/p/destinations.html", "weekly"),
-    (f"{BASE_URL}/p/blog.html", "weekly"),
     (f"{BASE_URL}/p/about.html", "weekly"),
     (f"{BASE_URL}/p/better-alternative-to-ola-uber-in.html", "weekly"),
     (f"{BASE_URL}/p/join-driver.html", "monthly"),
     (f"{BASE_URL}/p/privacy.html", "monthly"),
     (f"{BASE_URL}/p/terms.html", "monthly"),
 ]
+REDIRECTED_POSTS = {
+    "mehndipur-balaji-cab-guide.html",
+    "narayani-mata-temple-cab-guide.html",
+    "khatu-shyam-ji-yatra-from-bandikui.html",
+    "ranthambore-national-park-cab.html",
+    "sariska-wildlife-cab-tips.html",
+    "jaipur-pink-city-day-tour.html",
+    "agra-taj-mahal-fatehpur-sikri-tour.html",
+    "ajmer-sharif-pushkar-taxi-guide.html",
+}
 post_urls = [
     (f"{BASE_URL}/posts/{os.path.basename(p)}", "weekly")
     for p in sorted(glob.glob(os.path.join(ROOT, "posts", "*.html")))
+    if os.path.basename(p) not in REDIRECTED_POSTS
 ]
 all_entries = base_urls + [(u, "weekly") for u in generated_urls] + post_urls
 sitemap_items = "\n".join(
