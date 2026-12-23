@@ -1,4 +1,13 @@
-const ADMIN_CACHE = "bt-admin-v24";
+const ADMIN_CACHE = "bt-admin-v25";
+
+function cleanRedirected(res) {
+  if (!res || !res.redirected) return Promise.resolve(res);
+  return res.clone().blob().then((body) => {
+    const h = new Headers(res.headers);
+    h.delete("location");
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
+  });
+}
 const ADMIN_ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +26,7 @@ self.addEventListener("install", (event) => {
       Promise.all(
         ADMIN_ASSETS.map((u) =>
           fetch(u, { cache: "no-store" })
-            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .then((r) => (r && r.status === 200 ? cleanRedirected(r).then((cr) => cache.put(u, cr)) : null))
             .catch(() => null)
         )
       )
@@ -45,13 +54,16 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.pathname.indexOf("/admin/") === -1 && reqUrl.pathname.indexOf("/assets/") === -1) return;
 
   event.respondWith(
-    fetch(event.request, { cache: "no-store" })
+    fetch(reqUrl.href, { cache: "no-store", credentials: "same-origin", redirect: "follow" })
       .then((res) => {
-        if (res && res.status === 200 && res.type === "basic") {
-          const copy = res.clone();
-          caches.open(ADMIN_CACHE).then((c) => c.put(event.request, copy));
-        }
-        return res;
+        const okBasic = Boolean(res && res.status === 200 && res.type === "basic");
+        return cleanRedirected(res).then((cleanRes) => {
+          if (okBasic && cleanRes) {
+            const copy = cleanRes.clone();
+            caches.open(ADMIN_CACHE).then((c) => c.put(event.request, copy));
+          }
+          return cleanRes || res;
+        });
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );

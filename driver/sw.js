@@ -1,4 +1,13 @@
-const DRV_CACHE = "bt-driver-v47";
+const DRV_CACHE = "bt-driver-v48";
+
+function cleanRedirected(res) {
+  if (!res || !res.redirected) return Promise.resolve(res);
+  return res.clone().blob().then((body) => {
+    const h = new Headers(res.headers);
+    h.delete("location");
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
+  });
+}
 const DRV_ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +26,7 @@ self.addEventListener("install", (event) => {
       Promise.all(
         DRV_ASSETS.map((u) =>
           fetch(u, { cache: "no-store" })
-            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .then((r) => (r && r.status === 200 ? cleanRedirected(r).then((cr) => cache.put(u, cr)) : null))
             .catch(() => null)
         )
       )
@@ -52,17 +61,20 @@ self.addEventListener("fetch", (event) => {
     reqUrl.pathname.endsWith(".json");
 
   const netReq = isShell
-    ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin" })
+    ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin", redirect: "follow" })
     : fetch(event.request);
 
   event.respondWith(
     netReq
       .then((res) => {
-        if (res && res.status === 200 && res.type === "basic") {
-          const copy = res.clone();
-          caches.open(DRV_CACHE).then((c) => c.put(event.request, copy));
-        }
-        return res;
+        const okBasic = Boolean(res && res.status === 200 && res.type === "basic");
+        return cleanRedirected(res).then((cleanRes) => {
+          if (okBasic && cleanRes) {
+            const copy = cleanRes.clone();
+            caches.open(DRV_CACHE).then((c) => c.put(event.request, copy));
+          }
+          return cleanRes || res;
+        });
       })
       .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );

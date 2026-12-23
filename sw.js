@@ -1,4 +1,13 @@
-const CACHE_NAME = "bandikuitaxi-v49";
+const CACHE_NAME = "bandikuitaxi-v50";
+
+function cleanRedirected(res) {
+  if (!res || !res.redirected) return Promise.resolve(res);
+  return res.clone().blob().then((body) => {
+    const h = new Headers(res.headers);
+    h.delete("location");
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: h });
+  });
+}
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -35,7 +44,7 @@ self.addEventListener("install", (event) => {
       Promise.all(
         CORE_ASSETS.map((u) =>
           fetch(u, { cache: "no-store" })
-            .then((r) => (r && r.status === 200 ? cache.put(u, r) : null))
+            .then((r) => (r && r.status === 200 ? cleanRedirected(r).then((cr) => cache.put(u, cr)) : null))
             .catch(() => null)
         )
       )
@@ -95,28 +104,31 @@ self.addEventListener("fetch", (event) => {
       }, 4500);
 
       const netFetch = isShell
-        ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin" })
+        ? fetch(reqUrl.href, { cache: "no-cache", credentials: "same-origin", redirect: "follow" })
         : fetch(event.request);
 
       netFetch
         .then((res) => {
           clearTimeout(timer);
-          if (res && res.status === 200 && res.type === "basic") {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          }
-          if (res && !res.ok) {
-            return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-              if (!settled) {
-                settled = true;
-                resolve(cached || res);
-              }
-            });
-          }
-          if (!settled) {
-            settled = true;
-            resolve(res);
-          }
+          const okBasic = Boolean(res && res.status === 200 && res.type === "basic");
+          return cleanRedirected(res).then((cleanRes) => {
+            if (okBasic && cleanRes) {
+              const copy = cleanRes.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+            }
+            if (cleanRes && !cleanRes.ok) {
+              return caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+                if (!settled) {
+                  settled = true;
+                  resolve(cached || cleanRes);
+                }
+              });
+            }
+            if (!settled) {
+              settled = true;
+              resolve(cleanRes || res);
+            }
+          });
         })
         .catch(() => {
           clearTimeout(timer);
