@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=18.9" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=19.0" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -164,10 +164,14 @@
       <div class="bc-form-group" style="margin-bottom:14px;">
         <label class="bc-soft-label" for="bk-trip-sel"><i data-lucide="repeat" style="width:15px;height:15px;"></i> Trip Plan</label>
         <select class="bc-soft-select" id="bk-trip-sel">
-          <option value="sameday" selected>Same-Day Return</option>
-          <option value="oneway">One-Way Drop</option>
-          <option value="multiday">Multi-Day Tour</option>
+          <option value="sameday" selected>Same-Day Return (Go + Wait + Return)</option>
+          <option value="oneway">One-Way Drop (Drop Only &mdash; No Return)</option>
+          <option value="multiday">Multi-Day Tour (Stay &amp; Return Later)</option>
         </select>
+        <div class="bc-trip-hint" id="bk-trip-hint">
+          <strong>Same-Day Return (Round Trip):</strong> Taxi takes you, waits at parking, and drops you back the same day.
+          <span>उसी दिन जाना + पार्किंग में इंतज़ार + वापस छोड़ना।</span>
+        </div>
       </div>
 
       <div style="border-top:1px solid var(--line);padding-top:18px;margin-bottom:18px;">
@@ -338,13 +342,14 @@
 
       <div class="bc-pp-consent" id="bk-policy-box">
         <div class="bc-pp-consent-head">
-          <strong>Payment Policy (30% / 70%)</strong>
+          <strong>Payment Policy (50% / 50%)</strong>
           <a href="payment-policy.html" target="_blank" rel="noopener noreferrer">Why &amp; Full Policy &rarr;</a>
         </div>
+        <div class="bc-pp-live-ex" id="bk-policy-example" style="display:none;"></div>
         <ul>
-          <li><strong>30%</strong> at pickup (before trip starts) &bull; <strong>70%</strong> at drop point before stepping out <em>(round trips: before darshan/sightseeing)</em>.</li>
+          <li><strong>50%</strong> at pickup (before trip starts) &bull; <strong>50%</strong> at drop point before stepping out <em>(round trips: before darshan/sightseeing)</em>.</li>
           <li><strong>UPI or Cash:</strong> UPI is valid only once <strong>received in the account</strong> (screenshots alone not accepted).</li>
-          <li>पिकअप पर <strong>30%</strong> व ड्रॉप पॉइंट पर उतरने से पहले <strong>70%</strong>। UPI भुगतान राशि खाते में प्राप्त होने पर ही मान्य होगा।</li>
+          <li>आधा (<strong>50%</strong>) चलने से पहले और बाकी <strong>50%</strong> पहुँचकर उतरने से पहले। UPI पैसे खाते में आने पर ही मान्य होगा।</li>
         </ul>
         <label class="bc-pp-check" for="bk-policy-accept">
           <input type="checkbox" id="bk-policy-accept" />
@@ -388,6 +393,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=19.8"></script>
-<script defer src="../assets/js/booking.js?v=18.1"></script>
+<script defer src="../assets/js/booking.js?v=18.2"></script>
 </body>
 </html>

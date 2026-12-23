@@ -410,7 +410,25 @@
     return computeTripFareRange(oneWayKm, tripType, pkgKm).max;
   }
 
+  function shortLocLabel(str, fallback) {
+    var s = String(str || "").replace(/\([^)]*\)/g, "").replace(/\brailway station\b/gi, "").replace(/\btaxi stand\b/gi, "").replace(/\bbus stand\b/gi, "").split(",")[0].trim();
+    return s || fallback || "Pickup";
+  }
+
+  function updateTripPlanHint() {
+    var hintEl = document.getElementById("bk-trip-hint");
+    if (!hintEl) return;
+    if (state.tripType === "oneway") {
+      hintEl.innerHTML = '<strong>One-Way Drop:</strong> Drop only at your destination &mdash; no return wait.<span>सिर्फ पहुँचाने का किराया &mdash; वापसी इंतज़ार नहीं।</span>';
+    } else if (state.tripType === "multiday") {
+      hintEl.innerHTML = '<strong>Multi-Day Tour:</strong> Go + stay for more than 1 day + return back.<span>एक दिन से ज़्यादा रुककर वापस आना।</span>';
+    } else {
+      hintEl.innerHTML = '<strong>Same-Day Return (Round Trip):</strong> Taxi takes you, waits at parking, and drops you back the same day.<span>उसी दिन जाना + पार्किंग में इंतज़ार + वापस छोड़ना।</span>';
+    }
+  }
+
   function updateStep1Fare() {
+    updateTripPlanHint();
     var pickup = (elPickup.value || "Bandikui").trim();
     var dest = (elDest.value || "Destination").trim();
     elSumRoute.textContent = pickup + " → " + (dest || "Destination");
@@ -741,7 +759,7 @@
           '<div class="bc-drate">' +
             '<div>' +
               '<div class="bc-drate-amt" style="font-size:15px;">' + (usingAc ? "AC Included" : "Standard Non-AC") + '</div>' +
-              '<div class="bc-drate-lbl">&#8377;0 Online &bull; 30% Start / 70% Drop</div>' +
+              '<div class="bc-drate-lbl">&#8377;0 Online &bull; 50% Start / 50% Drop</div>' +
             '</div>' +
             '<div style="text-align:right;">' +
               '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:clamp(15.5px,3.8vw,18px);font-weight:700;color:#16a34a;white-space:nowrap;">' + esc(estLabel) + '</div>' +
@@ -829,7 +847,7 @@
       ? '<div class="bc-price-box">' +
           '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare Range (' + esc(tripLabel) + ')</div>' +
           '<div class="bc-price-amt">' + esc(estFareText) + '</div>' +
-          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">&#8377;0 ONLINE BOOKING &bull; 30% AT PICKUP, 70% AT DROP</div>' +
+          '<div style="font-size:11.5px;color:#15803d;font-weight:700;">&#8377;0 ONLINE BOOKING &bull; 50% AT PICKUP, 50% AT DROP</div>' +
         '</div>'
       : '<div class="bc-price-box">' +
           '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Fare Dispatch</div>' +
@@ -869,6 +887,29 @@
 
     var policyChk = document.getElementById("bk-policy-accept");
     var policyBox = document.getElementById("bk-policy-box");
+    var policyEx = document.getElementById("bk-policy-example");
+    if (policyEx) {
+      if (state.tripType === "oneway") {
+        policyEx.style.display = "none";
+        policyEx.innerHTML = "";
+      } else {
+        var fromShort = shortLocLabel(pickup, "Bandikui");
+        var toShort = shortLocLabel(dest, "Destination");
+        var halfTxt = "";
+        if (estRange && estRange.max > 0) {
+          var hLo = Math.round((Number(estRange.min) || Number(estRange.max)) / 2);
+          var hHi = Math.round(Number(estRange.max) / 2);
+          halfTxt = hLo === hHi
+            ? (" (~&#8377;" + hHi.toLocaleString("en-IN") + ")")
+            : (" (~&#8377;" + hLo.toLocaleString("en-IN") + "&ndash;&#8377;" + hHi.toLocaleString("en-IN") + ")");
+        }
+        policyEx.innerHTML =
+          '<div class="bc-pp-live-title">Example for your Round Trip (' + esc(fromShort) + ' &harr; ' + esc(toShort) + ')</div>' +
+          '<p>Your trip: <strong>' + esc(fromShort) + ' &rarr; ' + esc(toShort) + ' &rarr; ' + esc(fromShort) + '</strong>. Pay <strong>50%</strong>' + halfTxt + ' while sitting in the taxi at <strong>' + esc(fromShort) + '</strong>, and the remaining <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(toShort) + '</strong> before stepping out. Driver waits at parking &mdash; visit peacefully and return safely to <strong>' + esc(fromShort) + '</strong>.</p>' +
+          '<p class="bc-pp-live-hi">आपने राउंड ट्रिप बुक की है: <strong>' + esc(fromShort) + '</strong> में बैठते समय <strong>50%</strong>' + halfTxt + ' और <strong>' + esc(toShort) + '</strong> में उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें &mdash; पूरा किराया क्लियर! ड्राइवर पार्किंग में इंतज़ार करेंगे और आराम से घूमने के बाद वापस <strong>' + esc(fromShort) + '</strong> छोड़ देंगे।</p>';
+        policyEx.style.display = "block";
+      }
+    }
     if (policyChk) policyChk.checked = false;
     if (policyBox) policyBox.classList.remove("is-err");
     if (elConfirmBtn) {
@@ -1003,7 +1044,7 @@
     setTimeout(function () { state._savingBooking = false; }, 1500);
 
     var waText = buildWhatsAppMsg(p, refId);
-    window._bcLastRideSlip = waText + "\nPayment Policy: Accepted (30% pickup / 70% drop, UPI valid on receipt)\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
+    window._bcLastRideSlip = waText + "\nPayment Policy: Accepted (50% pickup / 50% drop, UPI valid on receipt)\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
     document.getElementById("bk-ref-code").textContent = refId;
     document.getElementById("bk-success-note").textContent = "Status: PENDING \u2022 Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track live updates below.";
     var waSendBtn = document.getElementById("bk-wa-send-btn");
