@@ -3819,27 +3819,45 @@
 
       var waBtn = mainEl.querySelector('a[href*="wa.me/"]');
       var ctaRow = bookLink.parentElement;
-      if (ctaRow && !ctaRow.querySelector('a[href^="tel:"]')) {
-        var callBtn = document.createElement("a");
-        callBtn.className = "bc-btn bc-btn-outline";
-        callBtn.href = "tel:+918094006019";
-        callBtn.style.cssText = "justify-content:center;border-radius:9999px;";
-        callBtn.textContent = "Call";
-        ctaRow.appendChild(callBtn);
+      if (ctaRow) {
+        ctaRow.removeAttribute("style");
+        ctaRow.className = "bc-route-cta-grid";
+        bookLink.removeAttribute("style");
+        bookLink.className = "bc-btn bc-btn-volt bc-btn-shine bc-route-book-primary";
+        bookLink.innerHTML = "Book Cab Now &rarr;";
+        if (waBtn) {
+          waBtn.removeAttribute("style");
+          waBtn.className = "bc-btn bc-btn-wa bc-route-cta-sub";
+          waBtn.innerHTML = '<svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>WhatsApp</span>';
+        }
+        if (!ctaRow.querySelector('a[href^="tel:"]')) {
+          var callBtn = document.createElement("a");
+          callBtn.className = "bc-btn bc-btn-outline bc-route-cta-sub";
+          callBtn.href = "tel:+918094006019";
+          callBtn.innerHTML = '<svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Call</span>';
+          ctaRow.appendChild(callBtn);
+        }
       }
 
       function syncRouteFare() {
         var cabObj = CAB_OPTS.find(function (c) { return c.id === selCab; }) || CAB_OPTS[0];
         var ow = cabPrice(cabObj.mult, "oneway");
         var rt = cabPrice(cabObj.mult, "round");
-        fareLine.innerHTML = (selTrip === "oneway"
-          ? 'Estimated 1-Way: \u20B9' + ow.toLocaleString("en-IN") + ' &bull; Return: \u20B9' + rt.toLocaleString("en-IN")
-          : 'Estimated Return: \u20B9' + rt.toLocaleString("en-IN") + ' &bull; 1-Way: \u20B9' + ow.toLocaleString("en-IN")) +
-          ' <span style="font-size:12px;font-weight:600;color:#475569;">(' + cabObj.label + ')</span>';
+        var primaryFare = selTrip === "oneway" ? ow : rt;
+        var primaryLabel = selTrip === "oneway" ? "1-Way Drop" : "Round Trip";
+        var altText = selTrip === "oneway"
+          ? ("Round Trip: \u20B9" + rt.toLocaleString("en-IN"))
+          : ("1-Way Drop: \u20B9" + ow.toLocaleString("en-IN"));
+        fareLine.innerHTML =
+          '<div class="bc-route-fare-main">' +
+            '<span class="bc-route-fare-big">\u20B9' + primaryFare.toLocaleString("en-IN") + '</span>' +
+            '<span class="bc-route-fare-meta">' + primaryLabel + ' &bull; ' + cabObj.label + '</span>' +
+          '</div>' +
+          '<div class="bc-route-fare-alt">Alternate ' + altText + '</div>';
 
         var nextUrl = new URL(bookLink.getAttribute("href"), window.location.href);
         nextUrl.searchParams.set("cab", selCab);
-        nextUrl.searchParams.set("trip", selTrip);
+        nextUrl.searchParams.set("trip", selTrip === "oneway" ? "oneway" : "sameday");
         bookLink.setAttribute("href", nextUrl.href);
 
         if (waBtn) {

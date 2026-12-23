@@ -4186,23 +4186,96 @@ main.bc-pjax-in {
 .drv-tag { background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 9px; border-radius: 8px; }
 
 /* Route Page Interactive Fare Controls */
-.bc-route-ctrl-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.bc-route-trip-row, .bc-route-cab-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.bc-route-ctrl-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.bc-route-trip-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.bc-route-cab-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.bc-route-cab-row::-webkit-scrollbar { display: none; }
 .bc-route-chip {
   border: 1px solid #fcd34d;
   background: #ffffff;
   color: #78350f;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 5px 10px;
+  padding: 7px 11px;
   border-radius: 9999px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: center;
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .bc-route-chip.active {
   background: #0f172a;
   color: #ffffff;
   border-color: #0f172a;
+}
+.bc-route-fare-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bc-route-fare-big {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.1;
+}
+.bc-route-fare-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #78350f;
+}
+.bc-route-fare-alt {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 3px;
+}
+.bc-route-cta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.bc-route-cta-grid .bc-route-book-primary {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 16px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  justify-content: center;
+}
+.bc-route-cta-grid .bc-route-cta-sub {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Join Driver Document Upload Cards */

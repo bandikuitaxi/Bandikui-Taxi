@@ -12,9 +12,9 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "17.5"
-DATA_VER = "12.2"
-JS_VER = "18.5"
+CSS_VER = "17.6"
+DATA_VER = "12.3"
+JS_VER = "18.6"
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -101,10 +101,10 @@ TEMPLATE = """<!DOCTYPE html>
 <section class="bc-page-hero">
   <span class="bc-tag" style="background:#fefce8;color:#92400e;border-color:#fde047;">{cat} &bull; {km} km &bull; ~{time}</span>
   <h1>Bandikui to {name} Taxi</h1>
-  <p>Dedicated {cat} cab service from Bandikui to {name} ({km} km, ~{time}). {keywords}.</p>
+  <p>Direct {cat} cab from Bandikui Junction to {name} ({km} km, ~{time}) &mdash; upfront fares, verified drivers &amp; zero advance.</p>
 </section>
 
-<main class="bc-container bc-section" style="max-width:980px;padding:24px 16px 56px;">
+<main class="bc-container bc-section" style="max-width:980px;padding:20px 16px 36px;">
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:stretch;">
     <div class="bc-card" style="padding:20px;border-radius:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
       <div>
@@ -126,7 +126,7 @@ TEMPLATE = """<!DOCTYPE html>
     <div class="bc-card" style="padding:20px;border-radius:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
       <div>
         <h2 style="font-size:20px;margin-bottom:12px;">Google Maps Route</h2>
-        <iframe title="Bandikui to {name} Map" src="https://maps.google.com/maps?saddr=Bandikui+Railway+Station,+Rajasthan&amp;daddr={map_q}&amp;output=embed" style="width:100%;height:300px;border:1px solid #e2e8f0;border-radius:14px;" loading="lazy"></iframe>
+        <iframe title="Bandikui to {name} Map" src="https://maps.google.com/maps?saddr=Bandikui+Railway+Station,+Rajasthan&amp;daddr={map_q}&amp;output=embed" style="width:100%;height:320px;border:0;border-radius:14px;background:#f1f5f9;" loading="lazy"></iframe>
         <p style="font-size:13px;color:#475569;margin-top:12px;line-height:1.5;">Pickup points: Bandikui Railway Station Exit Gate PF 1, Bus Stand, Agra Phatak, Baswa Road, Sikandra Road, nearby hotels &amp; marriage gardens.</p>
       </div>
       <a class="bc-btn bc-btn-outline" href="https://maps.google.com/maps?saddr=Bandikui+Railway+Station,+Rajasthan&amp;daddr={map_q}" target="_blank" rel="noopener noreferrer" style="width:100%;justify-content:center;border-radius:9999px;">Open Route in Google Maps &rarr;</a>
