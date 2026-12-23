@@ -360,14 +360,50 @@
     return DATA.fleet.find(function (f) { return f.id === fid; }) || DATA.fleet[0];
   }
 
-  function computeTripFare(oneWayKm, tripType, pkgKm) {
-    if (window.BC_UTIL && window.BC_UTIL.calcFare) {
-      return window.BC_UTIL.calcFare(oneWayKm, tripType, pkgKm);
+  function computeTripFareRange(oneWayKm, tripType, pkgKm) {
+    if (window.BC_UTIL && window.BC_UTIL.calcFareRange) {
+      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, 1);
     }
-    if ((Number(pkgKm) || 0) > 0) return Math.max(400, Math.round(pkgKm * 20)) + 100;
-    if ((Number(oneWayKm) || 0) <= 0) return 0;
-    var rt = Math.max(400, Math.round(oneWayKm * 40)) + 100;
-    return tripType === "oneway" ? Math.max(400, rt - 100) : rt;
+    var cfg = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
+    try {
+      var cached = JSON.parse(localStorage.getItem("bt_fare_config_v1") || "null");
+      if (cached && Number(cached.min_rate) > 0 && Number(cached.max_rate) >= Number(cached.min_rate)) {
+        cfg.min_rate = Number(cached.min_rate);
+        cfg.max_rate = Number(cached.max_rate);
+        if (Number(cached.return_buf) >= 0) cfg.return_buf = Number(cached.return_buf);
+        if (Number(cached.min_fare) >= 0) cfg.min_fare = Number(cached.min_fare);
+      }
+    } catch (e) {}
+    if ((Number(pkgKm) || 0) > 0) {
+      var pLo = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.min_rate / 2))) + cfg.return_buf;
+      var pHi = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.max_rate / 2))) + cfg.return_buf;
+      return { min: pLo, max: Math.max(pLo, pHi) };
+    }
+    var k = Number(oneWayKm) || 0;
+    if (k <= 0) return { min: 0, max: 0 };
+    var loRt = Math.max(cfg.min_fare, Math.round(k * cfg.min_rate)) + cfg.return_buf;
+    var hiRt = Math.max(cfg.min_fare, Math.round(k * cfg.max_rate)) + cfg.return_buf;
+    if (tripType === "oneway") {
+      var lo = Math.max(cfg.min_fare, loRt - cfg.return_buf);
+      var hi = Math.max(cfg.min_fare, hiRt - cfg.return_buf);
+      return { min: lo, max: Math.max(lo, hi) };
+    }
+    return { min: loRt, max: Math.max(loRt, hiRt) };
+  }
+
+  function formatFareRangeText(range) {
+    if (window.BC_UTIL && window.BC_UTIL.formatFareRange) {
+      return window.BC_UTIL.formatFareRange(range);
+    }
+    if (!range || !(range.max > 0)) return "";
+    var lo = Number(range.min) > 0 ? Number(range.min) : Number(range.max);
+    var hi = Math.max(lo, Number(range.max));
+    if (lo === hi) return "\u20B9" + hi.toLocaleString("en-IN");
+    return "\u20B9" + lo.toLocaleString("en-IN") + " \u2013 \u20B9" + hi.toLocaleString("en-IN");
+  }
+
+  function computeTripFare(oneWayKm, tripType, pkgKm) {
+    return computeTripFareRange(oneWayKm, tripType, pkgKm).max;
   }
 
   function updateStep1Fare() {
@@ -381,8 +417,8 @@
     var tripLabel = state.tripType === "oneway" ? "One-Way Drop" : (state.tripType === "multiday" ? "Multi-Day Tour" : "Return Trip");
 
     if (km > 0 || state.pkgKm > 0) {
-      var total = computeTripFare(km, state.tripType, state.pkgKm);
-      elEstFare.textContent = "Rs." + total.toLocaleString("en-IN");
+      var range = computeTripFareRange(km, state.tripType, state.pkgKm);
+      elEstFare.textContent = formatFareRangeText(range);
       elEstNote.textContent = (state.pkgKm > 0 ? state.pkgKm : km) + " km • " + tripLabel + " • " + cab.shortName + " (" + (state.ac ? "AC" : "Non-AC") + ")";
     } else {
       elEstFare.textContent = "Ask Quote";
@@ -661,7 +697,8 @@
 
     var cardsHtml = list.map(function (v) {
       var usingAc = state.ac && v.has_ac && v.ac_km > 0;
-      var estFare = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+      var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
+      var estLabel = estRange.max > 0 ? formatFareRangeText(estRange) : "Ask Quote";
       var initial = (v.driver || "D").charAt(0).toUpperCase();
       var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
       var tickSvg = (window.BC_UTIL && window.BC_UTIL.VERIFIED_TICK_SVG) || '<svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 16 16" fill="none"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
@@ -703,8 +740,8 @@
               '<div class="bc-drate-lbl">Zero Advance &bull; Pay UPI/Cash</div>' +
             '</div>' +
             '<div style="text-align:right;">' +
-              '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;color:#16a34a;">' + (estFare ? "Rs." + estFare.toLocaleString("en-IN") : "Ask Quote") + '</div>' +
-              '<div class="bc-drate-lbl">' + (km > 0 ? (state.tripType === "oneway" ? "One-Way Drop" : "Round Trip") : "Custom Route") + '</div>' +
+              '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:clamp(15.5px,3.8vw,18px);font-weight:700;color:#16a34a;white-space:nowrap;">' + esc(estLabel) + '</div>' +
+              '<div class="bc-drate-lbl">' + (km > 0 ? (state.tripType === "oneway" ? "Est. One-Way" : "Est. Round Trip") : "Custom Route") + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="bc-dactions">' +
@@ -717,7 +754,8 @@
 
     // Always include an Instant Dispatch Card so user can book even if filtered class is busy
     var fallbackCab = activeFleetObj();
-    var fEst = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+    var fRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
+    var fLabel = fRange.max > 0 ? formatFareRangeText(fRange) : "Ask Quote";
     var dispatchCard =
       '<div class="bc-dcard" style="border-style:dashed;background:#fffdf5;">' +
         '<div class="bc-dtop">' +
@@ -729,14 +767,17 @@
         '</div>' +
         '<div class="bc-drate">' +
           '<div><div class="bc-drate-amt" style="font-size:15px;">' + (state.ac ? "AC Equipped" : "Non-AC") + '</div><div class="bc-drate-lbl">10&ndash;15 Min Arrival</div></div>' +
-          '<div style="text-align:right;"><div style="font-family:\'Space Grotesk\',sans-serif;font-size:20px;font-weight:700;color:#16a34a;">' + (fEst ? "Rs." + fEst.toLocaleString("en-IN") : "Ask Quote") + '</div><div class="bc-drate-lbl">WhatsApp +91 80940 06019</div></div>' +
+          '<div style="text-align:right;"><div style="font-family:\'Space Grotesk\',sans-serif;font-size:clamp(15.5px,3.8vw,18px);font-weight:700;color:#16a34a;white-space:nowrap;">' + esc(fLabel) + '</div><div class="bc-drate-lbl">WhatsApp +91 80940 06019</div></div>' +
         '</div>' +
         '<div style="padding:14px 18px 18px;">' +
           '<button type="button" class="bc-btn bc-btn-ink" data-pick-driver="dispatch" style="width:100%;padding:13px;border-radius:9999px;">Assign Nearest Available Driver &rarr;</button>' +
         '</div>' +
       '</div>';
 
-    elDriverGrid.innerHTML = (cardsHtml || '<div style="padding:18px;text-align:center;color:#475569;background:#f8fafc;border-radius:14px;">No exact filter match—use Instant Dispatch below or click Back to pick All Vehicles.</div>') + dispatchCard;
+    var step3Note = (km > 0 || state.pkgKm > 0)
+      ? '<div class="bc-fare-disclaimer" style="margin-top:4px;"><p><strong>Estimated Fare Only:</strong> Indicative range, not final. Actual fare varies slightly by toll tax, parking, waiting, halts &amp; route. Confirm final fare with your driver on Call or WhatsApp before trip start.</p><p><strong>नोट:</strong> अंतिम किराया ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर तय कर लें।</p></div>'
+      : '';
+    elDriverGrid.innerHTML = (cardsHtml || '<div style="padding:18px;text-align:center;color:#475569;background:#f8fafc;border-radius:14px;">No exact filter match—use Instant Dispatch below or click Back to pick All Vehicles.</div>') + dispatchCard + step3Note;
 
     elDriverGrid.querySelectorAll("[data-pick-driver]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -756,7 +797,9 @@
     var pickup = elPickup.value.trim();
     var dest = elDest.value.trim();
     var km = resolveDestinationKm(dest);
-    var estFare = (km > 0 || state.pkgKm > 0) ? computeTripFare(km, state.tripType, state.pkgKm) : 0;
+    var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
+    var estFare = estRange.max;
+    var estFareText = estFare > 0 ? formatFareRangeText(estRange) : "";
 
     var timeLabel = (elHour.value || "08") + ":" + (elMin.value || "00") + " " + (elAmpm.value || "AM");
     var scheduleStr = state.rideMode === "scheduled" ? ((elDate.value || today) + " at " + timeLabel) : "Instant (~10–15 Min)";
@@ -780,8 +823,8 @@
 
     document.getElementById("bk-m-price").innerHTML = estFare
       ? '<div class="bc-price-box">' +
-          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare (' + esc(tripLabel) + ')</div>' +
-          '<div class="bc-price-amt">Rs.' + estFare.toLocaleString("en-IN") + '</div>' +
+          '<div style="font-size:11.5px;text-transform:uppercase;color:#475569;font-weight:700;">Estimated Fare Range (' + esc(tripLabel) + ')</div>' +
+          '<div class="bc-price-amt">' + esc(estFareText) + '</div>' +
           '<div style="font-size:11.5px;color:#15803d;font-weight:700;">ZERO ADVANCE &bull; PAY DRIVER DIRECTLY</div>' +
         '</div>'
       : '<div class="bc-price-box">' +
@@ -809,6 +852,7 @@
       travel_datetime: (scheduleStr + " (" + tripLabel + ") | Pax: " + paxInfo.fullText + (elTrain && elTrainWrap.style.display !== "none" && elTrain.value.trim() ? " | Train: " + elTrain.value.trim() : "") + reqDriverNote).slice(0, 160),
       estimated_fare: estFare,
       status: "pending",
+      _estFareText: estFareText,
       _reqDriver: v ? v.driver : "Bandikui Taxi Dispatch",
       _notes: (elNotes ? elNotes.value.trim() : ""),
       _paxText: paxInfo.fullText
@@ -845,7 +889,7 @@
       "Schedule: " + p.travel_datetime,
       "Driver / Vehicle: " + (p._reqDriver || p.driver_name || "Bandikui Taxi Dispatch") + " (" + p.vehicle_model + " • " + (p.ac_preference ? "AC" : "Non-AC") + ")",
       "Passengers: " + (p._paxText || p.passengers),
-      "Estimated Fare: " + (p.estimated_fare ? "Rs." + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")
+      "Estimated Fare: " + (p._estFareText || (p.estimated_fare ? "Rs." + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")) + " (Indicative only; final fare confirmed on Call/WhatsApp based on toll, parking, waiting & route)"
     ];
     if (p._notes) lines.push("Notes: " + p._notes);
     lines.push("", "Please confirm cab availability & driver details on WhatsApp.");
@@ -876,6 +920,7 @@
         delete dbPayload._notes;
         delete dbPayload._paxText;
         delete dbPayload._reqDriver;
+        delete dbPayload._estFareText;
         var ins = await sb.rpc("customer_create_booking", { p_payload: dbPayload });
         if (!ins.error && ins.data) {
           if (ins.data.ok === false && ins.data.error === "limit_reached") {
@@ -906,7 +951,7 @@
       driverName: p.driver_name,
       ac: p.ac_preference,
       schedule: p.travel_datetime,
-      fareText: p.estimated_fare ? ("Rs." + p.estimated_fare.toLocaleString("en-IN")) : "Quote"
+      fareText: p._estFareText || (p.estimated_fare ? ("Rs." + p.estimated_fare.toLocaleString("en-IN")) : "Quote")
     });
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(localList.slice(0, 20)));
@@ -1196,6 +1241,11 @@
       console.warn("Using offline catalog fallback:", e);
     }
   }
+
+  window.addEventListener("bc:fare-config", function () {
+    updateStep1Fare();
+    if (state.curStep === 3) renderDriverList();
+  });
 
   initSupabaseData();
 })();

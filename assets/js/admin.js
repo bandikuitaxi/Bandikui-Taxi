@@ -290,6 +290,98 @@
     } catch (e) { return false; }
   }
 
+  var FARE_CFG_KEY = "bt_fare_config_v1";
+  var DEFAULT_FARE_CFG = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
+  function sanitizeFareCfg(raw) {
+    var src = (raw && typeof raw === "object") ? raw : {};
+    var minR = Number(src.min_rate);
+    var maxR = Number(src.max_rate);
+    var buf = Number(src.return_buf);
+    var floor = Number(src.min_fare);
+    if (!isFinite(minR) || minR <= 0 || minR > 500) minR = DEFAULT_FARE_CFG.min_rate;
+    if (!isFinite(maxR) || maxR <= 0 || maxR > 500) maxR = DEFAULT_FARE_CFG.max_rate;
+    if (maxR < minR) maxR = minR;
+    if (!isFinite(buf) || buf < 0 || buf > 10000) buf = DEFAULT_FARE_CFG.return_buf;
+    if (!isFinite(floor) || floor < 0 || floor > 50000) floor = DEFAULT_FARE_CFG.min_fare;
+    return {
+      min_rate: Math.round(minR * 100) / 100,
+      max_rate: Math.round(maxR * 100) / 100,
+      return_buf: Math.round(buf),
+      min_fare: Math.round(floor)
+    };
+  }
+  function loadFareConfig() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(FARE_CFG_KEY) || "null");
+      if (raw && typeof raw === "object") return sanitizeFareCfg(raw);
+    } catch (e) {}
+    return sanitizeFareCfg(DEFAULT_FARE_CFG);
+  }
+  function saveFareConfig(cfg) {
+    var clean = sanitizeFareCfg(cfg);
+    try { localStorage.setItem(FARE_CFG_KEY, JSON.stringify(clean)); } catch (e) {}
+    return clean;
+  }
+  function fmtAdminRange(km, isOneWay, cfg) {
+    var loRt = Math.max(cfg.min_fare, Math.round(km * cfg.min_rate)) + cfg.return_buf;
+    var hiRt = Math.max(cfg.min_fare, Math.round(km * cfg.max_rate)) + cfg.return_buf;
+    var lo = isOneWay ? Math.max(cfg.min_fare, loRt - cfg.return_buf) : loRt;
+    var hi = isOneWay ? Math.max(cfg.min_fare, hiRt - cfg.return_buf) : hiRt;
+    if (hi < lo) hi = lo;
+    return lo === hi ? ("\u20B9" + hi.toLocaleString("en-IN")) : ("\u20B9" + lo.toLocaleString("en-IN") + " \u2013 \u20B9" + hi.toLocaleString("en-IN"));
+  }
+  function readFareInputs() {
+    return {
+      min_rate: Number((document.getElementById("adm-fare-min") || {}).value),
+      max_rate: Number((document.getElementById("adm-fare-max") || {}).value),
+      return_buf: Number((document.getElementById("adm-fare-buf") || {}).value),
+      min_fare: Number((document.getElementById("adm-fare-floor") || {}).value)
+    };
+  }
+  function updateFarePreview(cfgOverride) {
+    var prev = document.getElementById("adm-fare-preview");
+    if (!prev) return;
+    var raw = cfgOverride || readFareInputs();
+    if (!isFinite(raw.min_rate) || raw.min_rate <= 0 || !isFinite(raw.max_rate) || raw.max_rate < raw.min_rate) {
+      prev.innerHTML = '<span style="color:#b91c1c;font-weight:700;">Invalid range: Max Rate must be greater than or equal to Min Rate (&gt; 0).</span>';
+      return;
+    }
+    var cfg = sanitizeFareCfg(raw);
+    prev.innerHTML =
+      '<strong>Customer Preview:</strong> ' +
+      'Balaji (35 km) 1-Way <b>' + fmtAdminRange(35, true, cfg) + '</b> / Return <b>' + fmtAdminRange(35, false, cfg) + '</b> &bull; ' +
+      'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg) + '</b> &bull; ' +
+      'Jaipur (90 km) 1-Way <b>' + fmtAdminRange(90, true, cfg) + '</b>';
+  }
+  function applyFareConfigUi(cfg) {
+    var clean = sanitizeFareCfg(cfg || loadFareConfig());
+    var elMin = document.getElementById("adm-fare-min");
+    var elMax = document.getElementById("adm-fare-max");
+    var elBuf = document.getElementById("adm-fare-buf");
+    var elFlr = document.getElementById("adm-fare-floor");
+    if (elMin) elMin.value = String(clean.min_rate);
+    if (elMax) elMax.value = String(clean.max_rate);
+    if (elBuf) elBuf.value = String(clean.return_buf);
+    if (elFlr) elFlr.value = String(clean.min_fare);
+    updateFarePreview(clean);
+  }
+  async function syncFareConfigToSupabase(cfg) {
+    var client = sb();
+    if (!client) return false;
+    var clean = sanitizeFareCfg(cfg);
+    try {
+      var res = await client.from("app_settings")
+        .update({ val: clean, updated_at: new Date().toISOString() })
+        .eq("key", "fare_config")
+        .select();
+      if (res && !res.error && Array.isArray(res.data) && res.data.length) return true;
+      var ins = await client.from("app_settings")
+        .insert([{ key: "fare_config", val: clean }])
+        .select();
+      return Boolean(ins && !ins.error && Array.isArray(ins.data) && ins.data.length);
+    } catch (e) { return false; }
+  }
+
   async function loadAll() {
     loadReviews();
     var client = sb();
@@ -306,7 +398,7 @@
         client.from("places").select("*").order("name", { ascending: true }),
         client.from("packages").select("*").order("id", { ascending: true }),
         client.from("reviews").select("*").order("created_at", { ascending: false }).limit(50),
-        client.from("app_settings").select("*").in("key", ["auto_assign", "ceo_profile"])
+        client.from("app_settings").select("*").in("key", ["auto_assign", "ceo_profile", "fare_config"])
       ]);
       state.bookings = (bRes && bRes.data) || [];
       state.vehicles = (vRes && vRes.data) || [];
@@ -327,6 +419,13 @@
             avatar: ceoRow.val.avatar || ""
           });
           applyCeoUi(false);
+        }
+        var fareRow = sRes.data.find(function (x) { return x && x.key === "fare_config"; });
+        if (fareRow && fareRow.val) {
+          var syncedFare = saveFareConfig(fareRow.val);
+          applyFareConfigUi(syncedFare);
+          var fst = document.getElementById("adm-fare-status");
+          if (fst) fst.textContent = "Live synced from Supabase";
         }
       }
       if (state.bookings.length) {
@@ -1892,6 +1991,50 @@
         if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save CEO Profile \u2192"; }
         if (ceoModal) ceoModal.style.display = "none";
         toast(synced ? "CEO Profile live synced across all devices & website ✓" : "Saved locally — login via Supabase Auth to sync live", !synced);
+      });
+    }
+
+    var fareForm = document.getElementById("adm-fare-form");
+    var fareResetBtn = document.getElementById("adm-fare-reset");
+    var fareStatus = document.getElementById("adm-fare-status");
+    applyFareConfigUi(loadFareConfig());
+    ["adm-fare-min", "adm-fare-max", "adm-fare-buf", "adm-fare-floor"].forEach(function (fid) {
+      var el = document.getElementById(fid);
+      if (el) el.addEventListener("input", function () { updateFarePreview(); });
+    });
+    async function commitFareConfig(rawCfg, isReset) {
+      if (!isFinite(rawCfg.min_rate) || rawCfg.min_rate <= 0 || rawCfg.min_rate > 500) {
+        toast("Min Rate must be between 1 and 500", true); return;
+      }
+      if (!isFinite(rawCfg.max_rate) || rawCfg.max_rate < rawCfg.min_rate || rawCfg.max_rate > 500) {
+        toast("Max Rate must be >= Min Rate (max 500)", true); return;
+      }
+      if (!isFinite(rawCfg.return_buf) || rawCfg.return_buf < 0 || !isFinite(rawCfg.min_fare) || rawCfg.min_fare < 0) {
+        toast("Buffer and minimum floor cannot be negative", true); return;
+      }
+      var clean = saveFareConfig(rawCfg);
+      applyFareConfigUi(clean);
+      var saveBtn = document.getElementById("adm-fare-save");
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Pushing Live..."; }
+      var synced = await syncFareConfigToSupabase(clean);
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Save & Push Live \u2192"; }
+      if (fareStatus) fareStatus.textContent = synced ? "Live across website ✓" : "Saved locally only (Supabase sync failed)";
+      toast(
+        synced
+          ? (isReset ? "Reset to default (35–40) & pushed live ✓" : "Fare range pushed live across website ✓")
+          : "Saved locally — check Supabase login/connection to push live",
+        !synced
+      );
+    }
+    if (fareForm) {
+      fareForm.addEventListener("submit", async function (ev) {
+        ev.preventDefault();
+        await commitFareConfig(readFareInputs(), false);
+      });
+    }
+    if (fareResetBtn) {
+      fareResetBtn.addEventListener("click", async function () {
+        await commitFareConfig(DEFAULT_FARE_CFG, true);
       });
     }
 

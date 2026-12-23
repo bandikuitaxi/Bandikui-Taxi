@@ -12,9 +12,19 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "17.6"
+CSS_VER = "17.7"
 DATA_VER = "12.3"
-JS_VER = "18.6"
+JS_VER = "18.7"
+DEFAULT_MIN_RATE = 35
+DEFAULT_MAX_RATE = 40
+DEFAULT_RETURN_BUF = 100
+DEFAULT_MIN_FARE = 400
+
+
+def fmt_fare_range(lo, hi):
+    if lo == hi:
+        return f"₹{hi:,}"
+    return f"₹{lo:,} – ₹{hi:,}"
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -29,11 +39,11 @@ TEMPLATE = """<!DOCTYPE html>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Bandikui to {name} Taxi Service | Cab Fare, Distance ({km} km) &amp; Online Booking | {brand}</title>
-  <meta name="description" content="Book Bandikui to {name} cab ({km} km, {time}) for {cat}. {keywords}. Verified AC/Non-AC cabs, transparent estimated fare Rs.{ow_fare} one-way / Rs.{rt_fare} return." />
+  <meta name="description" content="Book Bandikui to {name} cab ({km} km, {time}) for {cat}. {keywords}. Verified AC/Non-AC cabs, transparent estimated fare {ow_fare} one-way / {rt_fare} return." />
   <meta name="keywords" content="{keywords}, {brand}, Bandikui Junction cab, 8094006019" />
   <link rel="canonical" href="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
   <meta property="og:title" content="Bandikui to {name} Taxi ({km} km) | {brand}" />
-  <meta property="og:description" content="Direct cab from Bandikui Junction to {name}. Estimated fare Rs.{ow_fare}. Zero advance, verified drivers." />
+  <meta property="og:description" content="Direct cab from Bandikui Junction to {name}. Estimated fare {ow_fare}. Zero advance, verified drivers." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
   <meta property="og:image" content="{base_url}/assets/img/{img}" />
@@ -111,10 +121,12 @@ TEMPLATE = """<!DOCTYPE html>
         <img src="../assets/img/{img}" alt="Bandikui to {name} Cab" style="width:100%;height:210px;object-fit:cover;border-radius:14px;margin-bottom:14px;" loading="lazy" />
         <h2 style="font-size:20px;margin-bottom:8px;">Estimated Route &amp; Fare</h2>
         <p style="font-size:14px;color:#334155;margin-bottom:12px;"><b>Distance (Google Maps):</b> ~{km} km ({time})</p>
-        <div style="background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:12px;">
-          <div style="font-size:14px;font-weight:800;color:#0f172a;">Estimated One-Way: ₹{ow_fare} &bull; Return: ₹{rt_fare}</div>
-          <p style="font-size:12px;color:#78350f;margin-top:6px;line-height:1.5;"><b>Note:</b> This is an estimated fare. The final fare confirmed by the driver based on route, waiting time, and vehicle type will be final and binding.</p>
-          <p style="font-size:12px;color:#78350f;margin-top:4px;line-height:1.5;"><b>नोट:</b> यह एक अनुमानित किराया है। मार्ग, प्रतीक्षा समय और वाहन के अनुसार ड्राइवर द्वारा बताया गया अंतिम किराया ही मान्य होगा।</p>
+        <div class="bc-route-fare-box" style="background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:12px;">
+          <div class="bc-route-fare-line" style="font-size:14px;font-weight:800;color:#0f172a;">Estimated One-Way: {ow_fare} &bull; Return: {rt_fare}</div>
+          <div class="bc-fare-disclaimer" style="margin:8px 0 0;background:#fffbeb;">
+            <p><strong>Estimated Fare Only:</strong> This fare range is indicative and not final. Actual fare may be slightly lower or higher depending on toll tax, parking, waiting time, halts, and exact route. Please confirm the final fare directly with your driver on Call or WhatsApp before starting the trip.</p>
+            <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल टैक्स, पार्किंग, वेटिंग, रुकने के समय और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। कृपया ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>
+          </div>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;">
@@ -143,8 +155,12 @@ TEMPLATE = """<!DOCTYPE html>
 generated_urls = []
 for r in routes:
     km = int(r["km"])
-    rt = max(400, km * 40) + 100
-    ow = max(400, rt - 100)
+    lo_rt = max(DEFAULT_MIN_FARE, round(km * DEFAULT_MIN_RATE)) + DEFAULT_RETURN_BUF
+    hi_rt = max(DEFAULT_MIN_FARE, round(km * DEFAULT_MAX_RATE)) + DEFAULT_RETURN_BUF
+    lo_ow = max(DEFAULT_MIN_FARE, lo_rt - DEFAULT_RETURN_BUF)
+    hi_ow = max(DEFAULT_MIN_FARE, hi_rt - DEFAULT_RETURN_BUF)
+    ow = fmt_fare_range(lo_ow, hi_ow)
+    rt = fmt_fare_range(lo_rt, hi_rt)
     slug = r["slug"]
     faq_ld = json.dumps({
         "@context": "https://schema.org",
@@ -153,7 +169,7 @@ for r in routes:
             {
                 "@type": "Question",
                 "name": f"What is the taxi fare from Bandikui to {r['name']}?",
-                "acceptedAnswer": {"@type": "Answer", "text": f"Estimated cab fare from Bandikui to {r['name']} ({km} km, ~{r['time']}) starts around Rs.{ow} one-way and Rs.{rt} return. Final fare is confirmed upfront before trip start."}
+                "acceptedAnswer": {"@type": "Answer", "text": f"Estimated cab fare from Bandikui to {r['name']} ({km} km, ~{r['time']}) is approximately {ow} one-way and {rt} return. Actual fare may be slightly lower or higher based on toll tax, parking, waiting time, halts, and exact route; final fare is confirmed directly with the driver on Call or WhatsApp before trip start."}
             },
             {
                 "@type": "Question",

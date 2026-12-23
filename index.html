@@ -26,7 +26,7 @@
   <link rel="dns-prefetch" href="https://nzoylzpbmrskhmrkgwxp.supabase.co" />
   <link rel="preload" as="image" href="assets/img/hero-cab.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=17.6" />
+  <link rel="stylesheet" href="assets/css/global.css?v=17.7" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {
@@ -203,10 +203,14 @@
 
         <div class="bc-fare-pill-bar">
           <div>
-            <small>Live Estimated Fare</small>
+            <small>Live Estimated Fare Range</small>
             <span id="qc-fare-meta" style="font-size:12px;color:#475569;">Calculating...</span>
           </div>
-          <strong id="qc-fare-val">Rs.--</strong>
+          <strong id="qc-fare-val">₹--</strong>
+        </div>
+        <div class="bc-fare-disclaimer">
+          <p><strong>Estimated Fare Only:</strong> Indicative range — not final. Actual fare may be slightly lower or higher based on toll tax, parking, waiting, halts, and exact route. Please confirm final fare with the driver on Call or WhatsApp before starting the trip.</p>
+          <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल टैक्स, पार्किंग, वेटिंग, रुकने के समय और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;">
@@ -320,7 +324,7 @@
           </div>
           <div class="bc-photo-bottom">
             <h3>Mehndipur Balaji Temple</h3>
-            <div class="bc-photo-meta"><span>Same-Day Darshan Waiting</span><span class="bc-photo-price">From Rs.1,500 &rarr;</span></div>
+            <div class="bc-photo-meta"><span>Same-Day Darshan Waiting</span><span class="bc-photo-price" data-fare-km="35" data-fare-trip="sameday">₹1,325 – ₹1,500 &rarr;</span></div>
           </div>
         </a>
 
@@ -332,7 +336,7 @@
           </div>
           <div class="bc-photo-bottom">
             <h3>Abhaneri Chand Baori</h3>
-            <div class="bc-photo-meta"><span>Harshat Mata Combo</span><span class="bc-photo-price">From Rs.400 &rarr;</span></div>
+            <div class="bc-photo-meta"><span>Harshat Mata Combo</span><span class="bc-photo-price" data-fare-km="7" data-fare-trip="oneway">₹400 &rarr;</span></div>
           </div>
         </a>
 
@@ -344,7 +348,7 @@
           </div>
           <div class="bc-photo-bottom">
             <h3>Jaipur City &amp; Airport (JAI)</h3>
-            <div class="bc-photo-meta"><span>24/7 One-Way Drops</span><span class="bc-photo-price">From Rs.3,600 &rarr;</span></div>
+            <div class="bc-photo-meta"><span>24/7 One-Way Drops</span><span class="bc-photo-price" data-fare-km="90" data-fare-trip="oneway">₹3,150 – ₹3,600 &rarr;</span></div>
           </div>
         </a>
 
@@ -356,7 +360,7 @@
           </div>
           <div class="bc-photo-bottom">
             <h3>Bhangarh Fort &amp; Aravalli Hills</h3>
-            <div class="bc-photo-meta"><span>Fort + Waiting Transfers</span><span class="bc-photo-price">From Rs.1,460 &rarr;</span></div>
+            <div class="bc-photo-meta"><span>Fort + Waiting Transfers</span><span class="bc-photo-price" data-fare-km="34" data-fare-trip="sameday">₹1,290 – ₹1,460 &rarr;</span></div>
           </div>
         </a>
       </div>
@@ -381,15 +385,18 @@
           <span class="bc-eyebrow" style="margin-bottom:8px;">Tap Any Destination Pin</span>
           <h3 id="bc-r-title" style="color:#0f172a;font-size:24px;margin-bottom:6px;">Bandikui &rarr; Mehndipur Balaji</h3>
           <p id="bc-r-meta" style="color:#475569;font-size:14px;margin-bottom:18px;">35 km each way &bull; ~45 mins &bull; Same-Day Return</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
-              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">Round Trip Fare</small>
-              <strong id="bc-r-hatch" style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#b45309;">Rs.1,500</strong>
+              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">Round Trip (Est.)</small>
+              <strong id="bc-r-hatch" class="bc-radar-fare" style="color:#b45309;">₹1,325 – ₹1,500</strong>
             </div>
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
-              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">One-Way Drop</small>
-              <strong id="bc-r-sedan" style="font-family:'Space Grotesk',sans-serif;font-size:22px;color:#16a34a;">Rs.1,400</strong>
+              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">One-Way (Est.)</small>
+              <strong id="bc-r-sedan" class="bc-radar-fare" style="color:#16a34a;">₹1,225 – ₹1,400</strong>
             </div>
+          </div>
+          <div class="bc-fare-disclaimer" style="margin-bottom:14px;">
+            <p><strong>Estimated only:</strong> Actual fare varies with toll, parking, waiting, and exact route. Confirm final fare on Call/WhatsApp before trip start.</p>
           </div>
           <a class="bc-btn bc-btn-volt bc-btn-shine bc-btn-swap" id="bc-r-book" href="p/book-cab.html?dest=Mehndipur%20Balaji%20Temple&km=35" style="width:100%;">
             <span class="bc-btn-swap-default">Auto-Fill &amp; Book Route &rarr;</span>
@@ -704,12 +711,16 @@
       <button type="button" class="bc-modal-close" id="qc-wa-close" aria-label="Close popup">&#10005;</button>
     </div>
     <form class="bc-modal-body" id="qc-wa-modal-form">
-      <div class="bc-fare-pill-bar" style="margin-bottom:14px;">
+      <div class="bc-fare-pill-bar" style="margin-bottom:8px;">
         <div>
           <small id="qc-m-cab">Maruti Eeco / Van (AC)</small>
           <span style="font-size:12px;color:#475569;" id="qc-m-meta">Fill quick trip details so driver can confirm right away</span>
         </div>
-        <strong id="qc-m-fare">Rs.--</strong>
+        <strong id="qc-m-fare">₹--</strong>
+      </div>
+      <div class="bc-fare-disclaimer" style="margin-bottom:12px;">
+        <p><strong>Estimated Fare Only:</strong> Final fare is confirmed with the driver on Call or WhatsApp before trip start (toll, parking, waiting &amp; route apply).</p>
+        <p><strong>नोट:</strong> अंतिम किराया ट्रिप शुरू होने से पहले ड्राइवर से कॉल/व्हाट्सएप पर तय करें।</p>
       </div>
       <div class="bc-grid-2" style="gap:10px;margin-bottom:10px;">
         <div class="bc-form-group" style="margin:0;">
@@ -785,6 +796,6 @@
 <script defer src="assets/js/data.js?v=12.3"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="assets/js/global.js?v=18.6"></script>
+<script defer src="assets/js/global.js?v=18.7"></script>
 </body>
 </html>

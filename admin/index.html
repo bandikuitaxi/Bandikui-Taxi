@@ -951,6 +951,41 @@
 
           <section id="pane-places" class="adm-pane" style="display:none;">
             <div class="adm-sec-head"><h2>Places &amp; Routes</h2></div>
+            <div id="adm-fare-card" style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 4px 14px -8px rgba(15,23,42,0.12);">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                <div>
+                  <h3 style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0 0 2px;">Fare Range Settings (1-Click Live)</h3>
+                  <p style="font-size:12px;color:#64748b;margin:0;">Private admin rule &mdash; customers only see the <strong>&#8377;Min &ndash; &#8377;Max</strong> range, never these numbers.</p>
+                </div>
+                <span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;background:#fefce8;color:#854d0e;border:1px solid #fde047;">Synced via Supabase</span>
+              </div>
+              <form id="adm-fare-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;align-items:end;">
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
+                  Min Rate (&#8377;/km)
+                  <input id="adm-fare-min" type="number" step="0.5" min="1" max="500" value="35" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
+                </label>
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
+                  Max Rate (&#8377;/km)
+                  <input id="adm-fare-max" type="number" step="0.5" min="1" max="500" value="40" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
+                </label>
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
+                  Return Buffer (&#8377;)
+                  <input id="adm-fare-buf" type="number" step="10" min="0" max="10000" value="100" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
+                </label>
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
+                  Min Fare Floor (&#8377;)
+                  <input id="adm-fare-floor" type="number" step="50" min="0" max="50000" value="400" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
+                </label>
+                <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:9px 12px;font-size:12px;color:#334155;" id="adm-fare-preview">
+                  Live preview calculating...
+                </div>
+                <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                  <button type="submit" id="adm-fare-save" class="adm-btn-sm adm-btn-volt" style="padding:10px 18px;">Save &amp; Push Live &rarr;</button>
+                  <button type="button" id="adm-fare-reset" class="adm-btn-sm" style="padding:10px 14px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Reset Default (35&ndash;40)</button>
+                  <span id="adm-fare-status" style="font-size:11.5px;color:#64748b;font-weight:600;"></span>
+                </div>
+              </form>
+            </div>
             <div class="adm-toolbar">
               <div class="adm-search-wrap">
                 <i data-lucide="search"></i>
@@ -1155,7 +1190,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=18.0"></script>
+  <script src="../assets/js/admin.js?v=18.1"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

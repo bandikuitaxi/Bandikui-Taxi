@@ -1,10 +1,10 @@
-const ADMIN_CACHE = "bt-admin-v18";
+const ADMIN_CACHE = "bt-admin-v19";
 const ADMIN_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "../assets/js/supabase-client.js",
-  "../assets/js/admin.js?v=18.0",
+  "../assets/js/admin.js?v=18.1",
   "../assets/img/logo.svg",
   "../assets/img/icon-192.png",
   "../assets/img/icon-512.png"
