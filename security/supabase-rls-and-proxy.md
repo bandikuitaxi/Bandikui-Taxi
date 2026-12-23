@@ -78,7 +78,7 @@ USING (bucket_id = 'driver-docs');
 
 ## 4. Hide Your `supabase.co` URL Behind a Cloudflare Worker / Edge Function Proxy
 If you do not want `*.supabase.co` visible in browser requests or GitHub source:
-1. Deploy a free **Cloudflare Worker** (e.g., `https://api.bandikuicabs.com/book`) storing `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as encrypted Cloudflare Secrets.
+1. Deploy a free **Cloudflare Worker** (e.g., `https://api.bandikuitaxi.com/book`) storing `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` as encrypted Cloudflare Secrets.
 2. Add rate limiting, CORS (`Access-Control-Allow-Origin: https://bandikuitaxi.github.io`), and input validation inside the Worker.
 3. Point the static site's `fetch()` calls to your Worker endpoint instead of calling `supabase.co` directly.
 

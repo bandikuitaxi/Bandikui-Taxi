@@ -189,7 +189,7 @@ window.BC_DATA = {
       tag: "Wildlife",
       highlight: "Safari Gate Pickup",
       mapQuery: "Sariska Tiger Reserve, Rajasthan",
-      desc: "Early-morning safari gate transfers and Pandupol Hanuman Temple darshan cabs from Bandikui."
+      desc: "Early-morning safari gate transfers and Pandupol Hanuman Temple darshan taxis from Bandikui."
     },
     {
       id: "jaipur-airport",
@@ -211,7 +211,7 @@ window.BC_DATA = {
       tag: "Wildlife",
       highlight: "Jungle Safari",
       mapQuery: "Ranthambore National Park, Sawai Madhopur, Rajasthan",
-      desc: "Direct cab transfers from Bandikui to Sawai Madhopur / Ranthambore zone resorts."
+      desc: "Direct taxi transfers from Bandikui to Sawai Madhopur / Ranthambore zone resorts."
     },
     {
       id: "agra",
@@ -255,7 +255,7 @@ window.BC_DATA = {
       tag: "Pilgrimage",
       highlight: "Sacred Circuit",
       mapQuery: "Ajmer Sharif Dargah, Rajasthan",
-      desc: "Multi-day and same-day family cabs to Ajmer Dargah, Ana Sagar & Pushkar Brahma Temple."
+      desc: "Multi-day and same-day family taxis to Ajmer Dargah, Ana Sagar & Pushkar Brahma Temple."
     },
     {
       id: "salasar-balaji",

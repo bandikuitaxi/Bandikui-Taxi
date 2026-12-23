@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v50";
+const CACHE_NAME = "bandikuitaxi-v51";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);
@@ -19,7 +19,7 @@ const CORE_ASSETS = [
   "./assets/js/booking.js",
   "./assets/js/supabase-client.js",
   "./assets/img/logo.svg",
-  "./assets/img/hero-cab.jpg",
+  "./assets/img/hero-taxi.jpg",
   "./assets/img/dest-balaji.jpg",
   "./assets/img/dest-abhaneri.jpg",
   "./assets/img/dest-safari.jpg",
@@ -29,7 +29,7 @@ const CORE_ASSETS = [
   "./assets/img/dest-airport.jpg",
   "./assets/img/dest-hospital.jpg",
   "./assets/img/dest-village.jpg",
-  "./p/book-cab.html",
+  "./p/book-taxi.html",
   "./p/track.html",
   "./p/destinations.html",
   "./p/fare-calculator.html",

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BandikuiCabs — Next-Gen Mobility Design System (Ola / Uber / Rapido Inspired)
+   BandikuiTaxi — Next-Gen Mobility Design System (Ola / Uber / Rapido Inspired)
    Bright, Crisp, High-Contrast, 3D-Depth Cards & Interactive Route Map UI
    ========================================================================== */
 
@@ -100,7 +100,7 @@ img { max-width: 100%; height: auto; display: block; }
 }
 main, .bc-section { max-width: 100%; min-width: 0; }
 
-/* ---------- Top Navigation (Clean Light Cab App Header) ---------- */
+/* ---------- Top Navigation (Clean Light Taxi App Header) ---------- */
 .bc-nav {
   position: fixed;
   top: 0;
@@ -326,14 +326,14 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
 }
 
-/* ---------- Sunlit Light Cab App Hero & Floating Ride Request Dock ---------- */
+/* ---------- Sunlit Light Taxi App Hero & Floating Ride Request Dock ---------- */
 .bc-mobility-hero {
   position: relative;
   overflow: hidden;
   background-color: #f8fafc;
   background-image:
     linear-gradient(102deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 253, 245, 0.86) 52%, rgba(255, 255, 255, 0.56) 100%),
-    url('../img/hero-cab.jpg');
+    url('../img/hero-taxi.jpg');
   background-size: cover;
   background-position: center 42%;
   padding: 46px 0 56px;
@@ -971,7 +971,7 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   box-shadow: var(--sh-sm);
 }
 
-/* ---------- Subpage Hero & BandikuiCabs.App-Style 3-Step Booking Shell ---------- */
+/* ---------- Subpage Hero & BandikuiTaxi.App-Style 3-Step Booking Shell ---------- */
 .bc-page-hero {
   background: linear-gradient(135deg, #fffdf5 0%, #f1f5f9 100%);
   color: var(--ink);
@@ -993,7 +993,7 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   pointer-events: none;
 }
 
-/* Full-Page Cab App Booking Screen (p/book-cab.html: no site header/footer) */
+/* Full-Page Taxi App Booking Screen (p/book-taxi.html: no site header/footer) */
 body.bc-app-book {
   padding-top: calc(60px + env(safe-area-inset-top, 0px));
   background: #f8fafc;
@@ -2928,7 +2928,7 @@ body.bc-app-book #bc-pwa-banner {
   backface-visibility: hidden;
 }
 
-/* Clean subtle heading shimmer (Cab App charcoal + gold, no neon cyan) */
+/* Clean subtle heading shimmer (Taxi App charcoal + gold, no neon cyan) */
 .bc-shiny-text {
   color: var(--ink);
   display: inline-block;
@@ -2947,7 +2947,7 @@ body.bc-app-book #bc-pwa-banner {
   box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
 }
 
-/* Cab App light-gold active tabs */
+/* Taxi App light-gold active tabs */
 .bc-garage-tab,
 .bc-explore-tab,
 .bc-mode-tab {
@@ -2977,7 +2977,7 @@ body.bc-app-book #bc-pwa-banner {
   animation: bcFaqFade 0.3s var(--ease-anim) both;
 }
 
-/* Crisp subtle hover card polish (Cab App style) */
+/* Crisp subtle hover card polish (Taxi App style) */
 .bc-photo-card,
 .bc-card,
 .bc-mini-driver,
@@ -4394,7 +4394,7 @@ main.bc-pjax-in {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.bc-route-cab-row {
+.bc-route-taxi-row {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
@@ -4404,7 +4404,7 @@ main.bc-pjax-in {
   -webkit-overflow-scrolling: touch;
   padding-bottom: 2px;
 }
-.bc-route-cab-row::-webkit-scrollbar { display: none; }
+.bc-route-taxi-row::-webkit-scrollbar { display: none; }
 .bc-route-chip {
   border: 1px solid #fcd34d;
   background: #ffffff;
@@ -4731,12 +4731,12 @@ main.bc-pjax-in {
   justify-content: center;
   flex-shrink: 0;
 }
-.jd-cab-grid {
+.jd-taxi-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
-.jd-cab-tile {
+.jd-taxi-tile {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -4750,13 +4750,13 @@ main.bc-pjax-in {
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
-.jd-cab-tile:active { transform: scale(0.97); }
-.jd-cab-tile.active {
+.jd-taxi-tile:active { transform: scale(0.97); }
+.jd-taxi-tile.active {
   background: #fefce8;
   border-color: #eab308;
   box-shadow: 0 6px 16px rgba(234, 179, 8, 0.2);
 }
-.jd-cab-tile.active::after {
+.jd-taxi-tile.active::after {
   content: "\2713";
   position: absolute;
   top: 6px;
@@ -4774,20 +4774,20 @@ main.bc-pjax-in {
   border: 2px solid #ffffff;
   box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35);
 }
-.jd-cab-tile img {
+.jd-taxi-tile img {
   width: 100%;
   height: 58px;
   object-fit: cover;
   border-radius: 9px;
 }
-.jd-cab-txt {
+.jd-taxi-txt {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
 }
-.jd-cab-tile strong { font-size: 12.5px; color: #0f172a; line-height: 1.2; }
-.jd-cab-tile small { font-size: 11px; color: #64748b; font-weight: 600; }
+.jd-taxi-tile strong { font-size: 12.5px; color: #0f172a; line-height: 1.2; }
+.jd-taxi-tile small { font-size: 11px; color: #64748b; font-weight: 600; }
 .jd-ac-toggle {
   display: flex;
   align-items: center;
@@ -5024,19 +5024,19 @@ main.bc-pjax-in {
   .jd-hero-shell { padding: 14px 0 12px; }
   .jd-hero-card { padding: 0; border-radius: 0; }
   .jd-app-card { padding: 15px 14px; border-radius: 18px; }
-  .jd-cab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .jd-cab-tile img { height: 74px; }
-  .jd-cab-tile strong { font-size: 13.5px; }
-  .jd-cab-tile small { font-size: 11.5px; }
-  .jd-cab-wide {
+  .jd-taxi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jd-taxi-tile img { height: 74px; }
+  .jd-taxi-tile strong { font-size: 13.5px; }
+  .jd-taxi-tile small { font-size: 11.5px; }
+  .jd-taxi-wide {
     grid-column: 1 / -1;
     flex-direction: row;
     text-align: left;
     gap: 12px;
     padding: 8px 10px;
   }
-  .jd-cab-wide img { width: 116px; height: 64px; flex-shrink: 0; }
-  .jd-cab-wide .jd-cab-txt { align-items: flex-start; }
+  .jd-taxi-wide img { width: 116px; height: 64px; flex-shrink: 0; }
+  .jd-taxi-wide .jd-taxi-txt { align-items: flex-start; }
   .jd-ac-toggle { margin-top: 0; }
   .jd-wiz-nav { grid-template-columns: 0.36fr 0.64fr; gap: 8px; }
 }
@@ -5507,7 +5507,7 @@ main.bc-pjax-in {
   gap: 7px;
   margin-bottom: 8px;
 }
-.bc-fc-cab-row {
+.bc-fc-taxi-row {
   display: flex;
   flex-wrap: nowrap;
   gap: 6px;
@@ -5517,7 +5517,7 @@ main.bc-pjax-in {
   padding-bottom: 2px;
   margin-bottom: 12px;
 }
-.bc-fc-cab-row::-webkit-scrollbar { display: none; }
+.bc-fc-taxi-row::-webkit-scrollbar { display: none; }
 .bc-fc-chip {
   flex: 0 0 auto;
   border: 1.5px solid #e2e8f0;

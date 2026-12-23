@@ -8,22 +8,22 @@
   <meta name="theme-color" content="#ffffff" />
   <meta name="color-scheme" content="light" />
   <title>Join as Driver &amp; Upload KYC | Bandikui Taxi</title>
-  <meta name="description" content="Attach your cab with Bandikui Taxi. Upload DL, RC, Aadhaar Front & Back & Vehicle photo securely and track live admin approval status." />
+  <meta name="description" content="Attach your taxi with Bandikui Taxi. Upload DL, RC, Aadhaar Front & Back & Vehicle photo securely and track live admin approval status." />
   <link rel="canonical" href="https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bandikuitaxi.github.io/Bandikui-Taxi/p/join-driver.html" />
   <meta property="og:title" content="Join as Driver &amp; Upload KYC | Bandikui Taxi" />
   <meta property="og:description" content="Attach your vehicle with Bandikui Taxi, upload KYC documents privately & track live verification status online." />
-  <meta property="og:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
+  <meta property="og:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-taxi.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-cab.jpg" />
+  <meta name="twitter:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-taxi.jpg" />
   <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=18.6" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=18.7" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
@@ -35,7 +35,7 @@
     </a>
     <nav class="bc-nav-links" aria-label="Main navigation">
       <a class="bc-nav-link" href="../index.html">Home</a>
-      <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
+      <a class="bc-nav-link" href="../p/book-taxi.html">Book Taxi</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
       <a class="bc-nav-link" href="../p/destinations.html">Routes</a>
     </nav>
@@ -52,7 +52,7 @@
 </header>
 <div class="bc-mobile-drawer" id="bc-mobile-drawer">
   <a href="../index.html">Home</a>
-  <a href="../p/book-cab.html">Book Cab</a>
+  <a href="../p/book-taxi.html">Book Taxi</a>
   <a href="../p/track.html">Track Ride</a>
   <a href="../p/destinations.html">Routes</a>
   <a href="../p/fare-calculator.html">Fare Calculator</a>
@@ -118,30 +118,30 @@
             <option value="suv">Family SUV (Ertiga / Innova)</option>
             <option value="tempo">Tempo Traveller (12–17 Seat)</option>
           </select>
-          <div class="jd-cab-grid" id="jd-cab-picker">
-            <button type="button" class="jd-cab-tile active" data-jd-cab="other">
+          <div class="jd-taxi-grid" id="jd-taxi-picker">
+            <button type="button" class="jd-taxi-tile active" data-jd-taxi="other">
               <img src="../assets/img/fleet-eeco.jpg" alt="Maruti Eeco" loading="lazy" />
               <strong>Eeco / Van</strong>
               <small>7–8 Seats</small>
             </button>
-            <button type="button" class="jd-cab-tile" data-jd-cab="hatchback">
+            <button type="button" class="jd-taxi-tile" data-jd-taxi="hatchback">
               <img src="../assets/img/fleet-hatchback.jpg" alt="Hatchback" loading="lazy" />
               <strong>Hatchback</strong>
               <small>4 Seats &bull; Swift / WagonR</small>
             </button>
-            <button type="button" class="jd-cab-tile" data-jd-cab="sedan">
+            <button type="button" class="jd-taxi-tile" data-jd-taxi="sedan">
               <img src="../assets/img/fleet-sedan.jpg" alt="Sedan" loading="lazy" />
               <strong>Sedan</strong>
               <small>4 Seats &bull; Dzire / Amaze</small>
             </button>
-            <button type="button" class="jd-cab-tile" data-jd-cab="suv">
+            <button type="button" class="jd-taxi-tile" data-jd-taxi="suv">
               <img src="../assets/img/fleet-suv.jpg" alt="Family SUV" loading="lazy" />
               <strong>SUV</strong>
               <small>6–7 Seats &bull; Ertiga / Innova</small>
             </button>
-            <button type="button" class="jd-cab-tile jd-cab-wide" data-jd-cab="tempo">
+            <button type="button" class="jd-taxi-tile jd-taxi-wide" data-jd-taxi="tempo">
               <img src="../assets/img/fleet-tempo.jpg" alt="Tempo Traveller" loading="lazy" />
-              <div class="jd-cab-txt">
+              <div class="jd-taxi-txt">
                 <strong>Tempo Traveller</strong>
                 <small>12–17 Seats &bull; Group Travel</small>
               </div>
@@ -328,9 +328,9 @@
   </div>
 </div>
 </main>
-<script defer src="../assets/js/data.js?v=12.3"></script>
+<script defer src="../assets/js/data.js?v=12.4"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=19.5"></script>
+<script defer src="../assets/js/global.js?v=19.6"></script>
 </body>
 </html>

@@ -247,9 +247,9 @@
   }
 
   var DEFAULT_REVIEWS = [
-    { name: "Amit Khandelwal", route: "Devotee from Agra", rating: 5, comment: "Our train reached Bandikui Junction at 4:40 AM. The driver was waiting outside Exit Gate PF 1 with a spotless cab for Mehndipur Balaji darshan." },
+    { name: "Amit Khandelwal", route: "Devotee from Agra", rating: 5, comment: "Our train reached Bandikui Junction at 4:40 AM. The driver was waiting outside Exit Gate PF 1 with a spotless taxi for Mehndipur Balaji darshan." },
     { name: "Sneha Gupta", route: "Jaipur Family Trip", rating: 5, comment: "Booked the Heritage Circuit package for Abhaneri Chand Baori and Bhangarh Fort. Clear upfront fare, courteous driver, and zero hidden charges." },
-    { name: "Rajesh Verma", route: "Bandikui Resident", rating: 5, comment: "Just messaged 8094006019 on WhatsApp at the station and got a cab at Exit Gate Platform 1 in 8 minutes. Super convenient!" },
+    { name: "Rajesh Verma", route: "Bandikui Resident", rating: 5, comment: "Just messaged 8094006019 on WhatsApp at the station and got a taxi at Exit Gate Platform 1 in 8 minutes. Super convenient!" },
     { name: "Mahendra Sharma", route: "Dausa Group Yatra", rating: 5, comment: "Booked an 8-seater Maruti Eeco for our entire family Balaji yatra. Driver Kalluram was punctual, super polite, and gave us a clean fixed return fare." },
     { name: "Priya Joshi", route: "Frequent Flyer", rating: 5, comment: "Direct Jaipur Airport JAI drop at 2:30 AM from Bandikui—live booking tracking gave complete peace of mind and zero surge pricing." }
   ];
@@ -325,26 +325,26 @@
   }
 
   var FARE_CFG_KEY = "bt_fare_config_v1";
-  var DEFAULT_CAB_MULTS = { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 };
+  var DEFAULT_TAXI_MULTS = { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 };
   var ALLOWED_ROUTE_CATS = ["City", "Temple", "Heritage", "Hospital", "Wildlife", "Town"];
   var DEFAULT_FARE_CFG = {
     min_rate: 35,
     max_rate: 40,
     return_buf: 100,
     min_fare: 400,
-    cab_mults: { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 },
+    taxi_mults: { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 },
     route_overrides: {}
   };
   var staticRouteNames = [];
   function normKey(str) {
     return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
-  function sanitizeCabMults(raw) {
+  function sanitizeTaxiMults(raw) {
     var src = (raw && typeof raw === "object") ? raw : {};
     var out = {};
-    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+    Object.keys(DEFAULT_TAXI_MULTS).forEach(function (k) {
       var v = Number(src[k]);
-      if (!isFinite(v) || v < 0.5 || v > 5) v = DEFAULT_CAB_MULTS[k];
+      if (!isFinite(v) || v < 0.5 || v > 5) v = DEFAULT_TAXI_MULTS[k];
       out[k] = Math.round(v * 100) / 100;
     });
     return out;
@@ -399,7 +399,7 @@
       max_rate: Math.round(maxR * 100) / 100,
       return_buf: Math.round(buf),
       min_fare: Math.round(floor),
-      cab_mults: sanitizeCabMults(src.cab_mults),
+      taxi_mults: sanitizeTaxiMults(src.taxi_mults || src.cab_mults),
       route_overrides: sanitizeRouteOverrides(src.route_overrides)
     };
   }
@@ -441,16 +441,16 @@
   function readFareInputs() {
     var cur = loadFareConfig();
     var cm = {};
-    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+    Object.keys(DEFAULT_TAXI_MULTS).forEach(function (k) {
       var el = document.getElementById("adm-cm-" + k);
-      cm[k] = el ? Number(el.value) : cur.cab_mults[k];
+      cm[k] = el ? Number(el.value) : cur.taxi_mults[k];
     });
     return {
       min_rate: Number((document.getElementById("adm-fare-min") || {}).value),
       max_rate: Number((document.getElementById("adm-fare-max") || {}).value),
       return_buf: Number((document.getElementById("adm-fare-buf") || {}).value),
       min_fare: Number((document.getElementById("adm-fare-floor") || {}).value),
-      cab_mults: cm,
+      taxi_mults: cm,
       route_overrides: cur.route_overrides || {}
     };
   }
@@ -472,9 +472,9 @@
       'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg, 1, "Abhaneri Chand Baori") + '</b><br/>' +
       '<strong>Jaipur (90 km) 1-Way:</strong> ' +
       'Base <b>' + fmtAdminRange(90, true, cfg, 1, jaipurKey) + '</b> &bull; ' +
-      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.sedan, jaipurKey) + '</b> &bull; ' +
-      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.suv, jaipurKey) + '</b> &bull; ' +
-      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.cab_mults.tempo, jaipurKey) + '</b>';
+      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.sedan, jaipurKey) + '</b> &bull; ' +
+      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.suv, jaipurKey) + '</b> &bull; ' +
+      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.tempo, jaipurKey) + '</b>';
   }
   function populateRoutesDatalist() {
     var dl = document.getElementById("adm-all-routes-dl");
@@ -541,9 +541,9 @@
     if (elMax) elMax.value = String(clean.max_rate);
     if (elBuf) elBuf.value = String(clean.return_buf);
     if (elFlr) elFlr.value = String(clean.min_fare);
-    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+    Object.keys(DEFAULT_TAXI_MULTS).forEach(function (k) {
       var el = document.getElementById("adm-cm-" + k);
-      if (el) el.value = String(clean.cab_mults[k]);
+      if (el) el.value = String(clean.taxi_mults[k]);
     });
     updateFarePreview(clean);
     renderOverridesList();
@@ -723,7 +723,7 @@
       var dt = b.created_at ? new Date(b.created_at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       var vById = b.vehicle_id ? state.vehicles.find(function (x) { return String(x.id) === String(b.vehicle_id); }) : null;
       var vByDrv = b.driver_name ? liveDrivers.find(function (x) { return x.driver === b.driver_name; }) : null;
-      var cabLabel = b.vehicle_model || b.vehicle_name || (vById && vById.model) || (vByDrv && vByDrv.model) || (b.vehicle_id ? "Cab #" + b.vehicle_id : "-");
+      var taxiLabel = b.vehicle_model || b.vehicle_name || (vById && vById.model) || (vByDrv && vByDrv.model) || (b.vehicle_id ? "Taxi #" + b.vehicle_id : "-");
       var acLabel = b.ac_preference || b.ac_pref || "AC";
       var drvPhone = cleanPhone10(b.driver_phone || (vByDrv && vByDrv.phone) || "");
       var waConfirmText = encodeURIComponent(
@@ -740,7 +740,7 @@
         var ridesTag = (Number(d.trips) || 0) + " Rides • ";
         var appTag = (dMeta.duty === "off" ? "App OFF" : "App ON") + " • ";
         var siteTag = d.available !== false ? "Site ON" : "Site OFF";
-        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Cab") + '</option>';
+        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Taxi") + '</option>';
       }).join("");
 
       var reqDrv = String(b.requested_driver || "").trim();
@@ -803,7 +803,7 @@
               (b.travel_datetime ? '<div style="font-size:12px;color:#475569;"><b>Date/Time:</b> ' + esc(String(b.travel_datetime).replace(/\s*\|\s*Req:.*$/, "")) + '</div>' : '') +
             '</div>' +
             '<div class="adm-meta">' +
-              '<span><b>Cab:</b> ' + esc(cabLabel) + '</span>' +
+              '<span><b>Taxi:</b> ' + esc(taxiLabel) + '</span>' +
               '<span><b>Trip:</b> ' + esc(b.trip_type || "-") + ' &bull; ' + esc(acLabel) + (b.passengers ? ' &bull; ' + esc(b.passengers) + ' Pax' : '') + '</span>' +
               (reqDrv ? '<span><b>Customer Choice:</b> <span style="color:#b45309;font-weight:700;">' + esc(reqDrv) + '</span></span>' : '') +
               (b.driver_name ? '<span><b>Allotted Driver:</b> <span style="color:#15803d;font-weight:700;">' + esc(b.driver_name) + '</span></span>' : '') +
@@ -886,7 +886,7 @@
       var hasPass = Boolean(meta.pin_hash && meta.pin_salt);
       var waMsg = encodeURIComponent(
         isReq
-          ? ("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Cab") + ") ke baare me update hai.")
+          ? ("Namaste " + (v.driver || "Driver") + ", Bandikui Taxi se aapki driver request (" + (v.model || "Taxi") + ") ke baare me update hai.")
           : ("Namaste " + (v.driver || "Driver") + " ji! Aapka Bandikui Taxi Driver Account APPROVE ho gaya hai.\n" +
              "Login ID (Mobile): " + phoneClean + "\n" +
              (knownPin ? ("Password: " + knownPin + "\n") : "") +
@@ -925,7 +925,7 @@
                     (passPill ? passPill : '') +
                     (dutyPill ? dutyPill : '') +
                   '</div>' +
-                  '<div class="adm-muted">' + esc(v.model || "Cab") + ' &bull; ' + esc(v.seats || 4) + 'S &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
+                  '<div class="adm-muted">' + esc(v.model || "Taxi") + ' &bull; ' + esc(v.seats || 4) + 'S &bull; ' + (v.has_ac !== false ? "AC" : "Non-AC") + (phoneClean ? ' &bull; +91 ' + esc(phoneClean) : '') + '</div>' +
                   ((meta.area || meta.dl_no) ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + (meta.area ? esc(meta.area) : '') + (meta.area && meta.dl_no ? ' &bull; ' : '') + (meta.dl_no ? 'DL: ' + esc(meta.dl_no) : '') + '</div>' : '') +
                 '</div>' +
               '</div>' +
@@ -1315,7 +1315,7 @@
       if (drvSel) {
         var liveD = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; });
         drvSel.innerHTML = '<option value="">Assign Driver (Optional)</option>' + liveD.map(function (d) {
-          return '<option value="' + esc(d.driver || "") + '">' + esc(d.driver || "Driver") + ' - ' + esc(d.model || "Cab") + '</option>';
+          return '<option value="' + esc(d.driver || "") + '">' + esc(d.driver || "Driver") + ' - ' + esc(d.model || "Taxi") + '</option>';
         }).join("");
       }
       newBModal.style.display = "flex";
@@ -2350,7 +2350,7 @@
       if (isReset) {
         var existing = loadFareConfig();
         rawCfg = Object.assign({}, DEFAULT_FARE_CFG, {
-          cab_mults: Object.assign({}, DEFAULT_CAB_MULTS),
+          taxi_mults: Object.assign({}, DEFAULT_TAXI_MULTS),
           route_overrides: existing.route_overrides || {}
         });
       }
@@ -2364,7 +2364,7 @@
       if (fareStatus) fareStatus.textContent = synced ? "Live across website ✓" : "Saved locally only (Supabase sync failed)";
       toast(
         synced
-          ? (isReset ? "Reset to default (35\u201340 + default multipliers) & pushed live \u2713" : "Fare formula & cab multipliers pushed live \u2713")
+          ? (isReset ? "Reset to default (35\u201340 + default multipliers) & pushed live \u2713" : "Fare formula & taxi multipliers pushed live \u2713")
           : "Saved locally \u2014 check Supabase login/connection to push live",
         !synced
       );

@@ -12,7 +12,7 @@
     curStep: 1,
     rideMode: "instant",
     tripType: "sameday",
-    cabFilter: "all",
+    taxiFilter: "all",
     availFilter: "all",
     preferredDriverId: 0,
     ac: true,
@@ -349,24 +349,24 @@
     }
   }
 
-  function recommendedCabForPax(paxCount) {
+  function recommendedTaxiForPax(paxCount) {
     if (paxCount >= 9) return "tempo";
-    if (paxCount >= 5) return state.cabFilter === "suv" ? "suv" : "other";
+    if (paxCount >= 5) return state.taxiFilter === "suv" ? "suv" : "other";
     return "other";
   }
 
   function activeFleetObj() {
-    var fid = state.cabFilter === "all" ? recommendedCabForPax(Math.max(1, getPaxInfo().total)) : state.cabFilter;
+    var fid = state.taxiFilter === "all" ? recommendedTaxiForPax(Math.max(1, getPaxInfo().total)) : state.taxiFilter;
     return DATA.fleet.find(function (f) { return f.id === fid; }) || DATA.fleet[0];
   }
 
   function computeTripFareRange(oneWayKm, tripType, pkgKm) {
     if (window.BC_UTIL && window.BC_UTIL.calcFareRange) {
       var rName = (elDest && elDest.value) ? elDest.value.trim() : "";
-      var cabMult = (state.cabFilter && state.cabFilter !== "all" && window.BC_UTIL.getCabMult)
-        ? window.BC_UTIL.getCabMult(state.cabFilter)
+      var taxiMult = (state.taxiFilter && state.taxiFilter !== "all" && window.BC_UTIL.getTaxiMult)
+        ? window.BC_UTIL.getTaxiMult(state.taxiFilter)
         : 1;
-      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, cabMult, rName);
+      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, taxiMult, rName);
     }
     var cfg = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
     try {
@@ -417,13 +417,13 @@
 
     var km = resolveDestinationKm(elDest.value);
     state.destKm = km;
-    var cab = activeFleetObj();
+    var taxi = activeFleetObj();
     var tripLabel = state.tripType === "oneway" ? "One-Way Drop" : (state.tripType === "multiday" ? "Multi-Day Tour" : "Return Trip");
 
     if (km > 0 || state.pkgKm > 0) {
       var range = computeTripFareRange(km, state.tripType, state.pkgKm);
       elEstFare.textContent = formatFareRangeText(range);
-      elEstNote.textContent = (state.pkgKm > 0 ? state.pkgKm : km) + " km • " + tripLabel + " • " + cab.shortName + " (" + (state.ac ? "AC" : "Non-AC") + ")";
+      elEstNote.textContent = (state.pkgKm > 0 ? state.pkgKm : km) + " km • " + tripLabel + " • " + taxi.shortName + " (" + (state.ac ? "AC" : "Non-AC") + ")";
     } else {
       elEstFare.textContent = "Ask Quote";
       elEstNote.textContent = "Custom destination (" + tripLabel + ") • Instant quote on WhatsApp";
@@ -587,8 +587,8 @@
       return;
     }
     var pax = paxInfo.total;
-    if (pax >= 9 && state.cabFilter === "all") state.cabFilter = "tempo";
-    else if (pax >= 5 && pax <= 8 && (state.cabFilter === "hatchback" || state.cabFilter === "sedan")) state.cabFilter = "other";
+    if (pax >= 9 && state.taxiFilter === "all") state.taxiFilter = "tempo";
+    else if (pax >= 5 && pax <= 8 && (state.taxiFilter === "hatchback" || state.taxiFilter === "sedan")) state.taxiFilter = "other";
 
     saveDraft();
     var pref = state.preferredDriverId ? state.vehicles.find(function (v) { return String(v.id) === String(state.preferredDriverId); }) : null;
@@ -602,16 +602,16 @@
   function renderVehicleGrid() {
     var paxInfo = getPaxInfo();
     var pax = paxInfo.total;
-    var recId = recommendedCabForPax(pax);
+    var recId = recommendedTaxiForPax(pax);
     if (elPaxHint) {
       if (pax >= 9) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Tempo Traveller";
       else if (pax >= 5) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Maruti Eeco / Van or Family SUV";
-      else elPaxHint.textContent = "Maruti Eeco #1 popular pick • Showing all inspected cabs for " + paxInfo.label;
+      else elPaxHint.textContent = "Maruti Eeco #1 popular pick • Showing all inspected taxis for " + paxInfo.label;
     }
 
     var totalOnline = state.vehicles.filter(function (v) { return v.available; }).length;
     var html = DATA.fleet.map(function (f, idx) {
-      var sel = state.cabFilter === f.id ? "sel" : "";
+      var sel = state.taxiFilter === f.id ? "sel" : "";
       var matching = state.vehicles.filter(function (v) { return mapVehicleToClass(v) === f.id; });
       var onlineCount = matching.filter(function (v) { return v.available; }).length;
       var badge = idx === 0
@@ -630,7 +630,7 @@
     }).join("");
 
     html +=
-      '<button type="button" class="bc-vcard ' + (state.cabFilter === "all" ? "sel" : "") + '" data-vclass="all">' +
+      '<button type="button" class="bc-vcard ' + (state.taxiFilter === "all" ? "sel" : "") + '" data-vclass="all">' +
         '<div class="bc-vicon"><i data-lucide="car-front" style="width:24px;height:24px;"></i></div>' +
         '<div><div class="bc-vname">All Vehicles</div><div class="bc-vsub">Compare every option</div></div>' +
         '<div class="bc-vlive" style="background:#f8fafc;color:#111827;">' + (state.vehicles.length ? totalOnline + " Online" : "Live Fleet") + '</div>' +
@@ -639,7 +639,7 @@
     elVTypeGrid.innerHTML = html;
     elVTypeGrid.querySelectorAll("[data-vclass]").forEach(function (card) {
       card.addEventListener("click", function () {
-        state.cabFilter = card.getAttribute("data-vclass");
+        state.taxiFilter = card.getAttribute("data-vclass");
         renderVehicleGrid();
       });
     });
@@ -678,7 +678,7 @@
 
     var sort = elSortSel ? elSortSel.value : "rating";
     var list = state.vehicles.filter(function (v) {
-      if (state.cabFilter !== "all" && mapVehicleToClass(v) !== state.cabFilter) return false;
+      if (state.taxiFilter !== "all" && mapVehicleToClass(v) !== state.taxiFilter) return false;
       if (state.availFilter === "now" && !v.available) return false;
       if (state.availFilter === "verified" && !v.badge) return false;
       return true;
@@ -757,7 +757,7 @@
     }).join("");
 
     // Always include an Instant Dispatch Card so user can book even if filtered class is busy
-    var fallbackCab = activeFleetObj();
+    var fallbackTaxi = activeFleetObj();
     var fRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
     var fLabel = fRange.max > 0 ? formatFareRangeText(fRange) : "Ask Quote";
     var dispatchCard =
@@ -766,7 +766,7 @@
           '<div class="bc-davatar" style="background:#fef08a;color:#0f172a;border:1px solid #eab308;">BC</div>' +
           '<div style="flex:1;min-width:0;">' +
             '<div class="bc-dname">Instant Bandikui Taxi Dispatch <span class="bc-rec-pill">Fastest</span></div>' +
-            '<div class="bc-dmodel">' + esc(fallbackCab.name) + ' &bull; Nearest Station / Stand Driver</div>' +
+            '<div class="bc-dmodel">' + esc(fallbackTaxi.name) + ' &bull; Nearest Station / Stand Driver</div>' +
           '</div>' +
         '</div>' +
         '<div class="bc-drate">' +
@@ -795,7 +795,7 @@
   // Modal Confirm Flow
   function openConfirmModal(vehicleId) {
     var v = vehicleId !== null ? state.vehicles.find(function (x) { return x.id === vehicleId; }) : null;
-    var cab = activeFleetObj();
+    var taxi = activeFleetObj();
     var usingAc = v ? (state.ac && v.has_ac && v.ac_km > 0) : state.ac;
 
     var pickup = elPickup.value.trim();
@@ -810,7 +810,7 @@
     var tripLabel = state.tripType === "oneway" ? "One-Way Drop" : (state.tripType === "multiday" ? "Multi-Day Outstation" : "Same-Day Return");
 
     document.getElementById("bk-m-driver").textContent = v ? v.driver : "Bandikui Taxi Instant Dispatch";
-    document.getElementById("bk-m-vehicle").textContent = (v ? v.model : cab.shortName) + " • " + (usingAc ? "With AC" : "Non-AC");
+    document.getElementById("bk-m-vehicle").textContent = (v ? v.model : taxi.shortName) + " • " + (usingAc ? "With AC" : "Non-AC");
     document.getElementById("bk-m-from").textContent = pickup;
     document.getElementById("bk-m-to").textContent = dest;
 
@@ -849,7 +849,7 @@
       driver_name: "",
       driver_phone: "",
       requested_driver: reqDriverName,
-      vehicle_model: v ? v.model : cab.shortName,
+      vehicle_model: v ? v.model : taxi.shortName,
       passengers: Math.max(1, paxInfo.total),
       trip_type: state.rideMode === "instant" ? "instant" : "schedule",
       ac_preference: usingAc,
@@ -896,7 +896,7 @@
       "Estimated Fare: " + (p._estFareText || (p.estimated_fare ? "₹" + p.estimated_fare.toLocaleString("en-IN") : "Custom Quote")) + " (Indicative only; final fare confirmed on Call/WhatsApp based on toll, parking, waiting & route)"
     ];
     if (p._notes) lines.push("Notes: " + p._notes);
-    lines.push("", "Please confirm cab availability & driver details on WhatsApp.");
+    lines.push("", "Please confirm taxi availability & driver details on WhatsApp.");
     return lines.join("\n");
   }
 
@@ -951,7 +951,7 @@
       phone: p.customer_phone,
       pickup: p.pickup,
       destination: p.destination,
-      cabName: p.vehicle_model,
+      taxiName: p.vehicle_model,
       driverName: p.driver_name,
       ac: p.ac_preference,
       schedule: p.travel_datetime,
@@ -975,7 +975,7 @@
 
     var waText = buildWhatsAppMsg(p, refId);
     var waUrl = "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(waText);
-    window._bcLastRideSlip = waText + "\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-cab.html#track";
+    window._bcLastRideSlip = waText + "\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
     document.getElementById("bk-ref-code").textContent = refId;
     document.getElementById("bk-success-note").textContent = "Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track status anytime.";
     document.getElementById("bk-wa-send-btn").href = waUrl;
@@ -1122,7 +1122,7 @@
             '<span class="bc-slip-id">' + esc(b.id) + '</span>' +
           '</div>' +
           '<div style="font-size:13.5px;color:#334155;margin-bottom:10px;">' +
-            '<div><strong>Driver / Vehicle:</strong> ' + esc(b.driverName || "Dispatch") + ' &bull; ' + esc(b.cabName) + ' (' + (b.ac ? 'AC' : 'Non-AC') + ')</div>' +
+            '<div><strong>Driver / Vehicle:</strong> ' + esc(b.driverName || "Dispatch") + ' &bull; ' + esc(b.taxiName || b.cabName || "") + ' (' + (b.ac ? 'AC' : 'Non-AC') + ')</div>' +
             '<div><strong>Schedule:</strong> ' + esc(b.schedule) + ' &bull; <strong>Est. Fare:</strong> ' + esc(b.fareText) + '</div>' +
           '</div>' +
           '<a class="bc-btn bc-btn-wa" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="padding:9px 16px;font-size:13px;border-radius:9999px;">WhatsApp Status</a>' +
@@ -1156,10 +1156,10 @@
     }
     var pDriverId = parseInt(params.get("driverId") || "0", 10) || 0;
     if (pDriverId > 0) state.preferredDriverId = pDriverId;
-    var pCab = (params.get("cab") || "").toLowerCase();
-    if (pCab === "van" || pCab === "eeco" || pCab === "omni") pCab = "other";
-    if (pCab && DATA.fleet.some(function (f) { return f.id === pCab; })) {
-      state.cabFilter = pCab;
+    var pTaxi = (params.get("taxi") || params.get("cab") || "").toLowerCase();
+    if (pTaxi === "van" || pTaxi === "eeco" || pTaxi === "omni") pTaxi = "other";
+    if (pTaxi && DATA.fleet.some(function (f) { return f.id === pTaxi; })) {
+      state.taxiFilter = pTaxi;
     }
     var pAc = (params.get("ac") || "").toLowerCase();
     if (pAc === "nonac" || pAc === "ac") {
@@ -1213,7 +1213,7 @@
         if (state.preferredDriverId) {
           var prefV = state.vehicles.find(function (v) { return String(v.id) === String(state.preferredDriverId); });
           if (prefV) {
-            if (!params.get("cab")) state.cabFilter = mapVehicleToClass(prefV);
+            if (!(params.get("taxi") || params.get("cab"))) state.taxiFilter = mapVehicleToClass(prefV);
             var step1Btn = document.getElementById("bk-to-step2");
             if (step1Btn && !document.getElementById("bk-pref-driver-banner")) {
               var banner = document.createElement("div");

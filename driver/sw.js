@@ -1,4 +1,4 @@
-const DRV_CACHE = "bt-driver-v48";
+const DRV_CACHE = "bt-driver-v49";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);
@@ -12,7 +12,7 @@ const DRV_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./driver.js?v=5.9",
+  "./driver.js?v=6.0",
   "../assets/js/supabase-client.js?v=12.3",
   "../assets/img/logo.svg",
   "../assets/img/icon-192.png",

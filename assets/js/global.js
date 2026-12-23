@@ -53,26 +53,26 @@
   }
 
   var FARE_CFG_STORAGE_KEY = "bt_fare_config_v1";
-  var DEFAULT_CAB_MULTS = { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 };
+  var DEFAULT_TAXI_MULTS = { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 };
   var ALLOWED_ROUTE_CATS = ["City", "Temple", "Heritage", "Hospital", "Wildlife", "Town"];
   var DEFAULT_FARE_CFG = {
     min_rate: 35,
     max_rate: 40,
     return_buf: 100,
     min_fare: 400,
-    cab_mults: { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 },
+    taxi_mults: { other: 1, hatchback: 1, sedan: 1.17, suv: 1.42, tempo: 2 },
     route_overrides: {}
   };
   var FARE_DISCLAIMER_HTML =
     '<p><strong>Estimated Fare Only:</strong> This fare range is indicative and not final. Actual fare may be slightly lower or higher depending on toll tax, parking, waiting time, halts, and exact route. Please confirm the final fare directly with your driver on Call or WhatsApp before starting the trip.</p>' +
     '<p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल टैक्स, पार्किंग, वेटिंग, रुकने के समय और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। कृपया ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>';
 
-  function sanitizeCabMults(raw) {
+  function sanitizeTaxiMults(raw) {
     var src = (raw && typeof raw === "object") ? raw : {};
     var out = {};
-    Object.keys(DEFAULT_CAB_MULTS).forEach(function (k) {
+    Object.keys(DEFAULT_TAXI_MULTS).forEach(function (k) {
       var v = Number(src[k]);
-      if (!isFinite(v) || v < 0.5 || v > 5) v = DEFAULT_CAB_MULTS[k];
+      if (!isFinite(v) || v < 0.5 || v > 5) v = DEFAULT_TAXI_MULTS[k];
       out[k] = Math.round(v * 100) / 100;
     });
     return out;
@@ -126,7 +126,7 @@
       max_rate: Math.round(maxR * 100) / 100,
       return_buf: Math.round(buf),
       min_fare: Math.round(floor),
-      cab_mults: sanitizeCabMults(src.cab_mults),
+      taxi_mults: sanitizeTaxiMults(src.taxi_mults || src.cab_mults),
       route_overrides: sanitizeRouteOverrides(src.route_overrides)
     };
   }
@@ -146,11 +146,11 @@
     return sanitizeFareCfg(FARE_CFG);
   }
 
-  function getCabMult(cabId) {
-    var cm = (FARE_CFG && FARE_CFG.cab_mults) || DEFAULT_CAB_MULTS;
-    var v = Number(cm[cabId]);
+  function getTaxiMult(taxiId) {
+    var cm = (FARE_CFG && FARE_CFG.taxi_mults) || DEFAULT_TAXI_MULTS;
+    var v = Number(cm[taxiId]);
     if (isFinite(v) && v >= 0.5 && v <= 5) return v;
-    var d = Number(DEFAULT_CAB_MULTS[cabId]);
+    var d = Number(DEFAULT_TAXI_MULTS[taxiId]);
     return (isFinite(d) && d > 0) ? d : 1;
   }
 
@@ -387,9 +387,9 @@
     DEFAULT_PICKUP: DEFAULT_PICKUP,
     VERIFIED_TICK_SVG: VERIFIED_TICK_SVG,
     FARE_DISCLAIMER_HTML: FARE_DISCLAIMER_HTML,
-    DEFAULT_CAB_MULTS: DEFAULT_CAB_MULTS,
+    DEFAULT_TAXI_MULTS: DEFAULT_TAXI_MULTS,
     getFareConfig: getFareConfig,
-    getCabMult: getCabMult,
+    getTaxiMult: getTaxiMult,
     getRouteOverride: getRouteOverride,
     onFareConfigChange: onFareConfigChange,
     calcFareRange: calcFareRange,
@@ -629,7 +629,7 @@
         var estRange = calcFareRange(0, "sameday", p.km || 70, 1);
         var estLabel = formatFareRange(estRange) || "Ask Quote";
         return (
-          '<a class="bc-route-card" href="' + ROOT + 'p/book-cab.html?dest=' + encodeURIComponent(p.name) + '&pkgKm=' + encodeURIComponent(p.km || 0) + '">' +
+          '<a class="bc-route-card" href="' + ROOT + 'p/book-taxi.html?dest=' + encodeURIComponent(p.name) + '&pkgKm=' + encodeURIComponent(p.km || 0) + '">' +
           '<div class="bc-route-left">' +
             '<div class="bc-route-pin"><i data-lucide="compass"></i></div>' +
             '<div>' +
@@ -657,7 +657,7 @@
     var destInput = document.getElementById("qc-dest");
     var destSuggEl = document.getElementById("qc-dest-sugg");
     var pickupSuggEl = document.getElementById("qc-pickup-sugg");
-    var cabSel = document.getElementById("qc-cab");
+    var taxiSel = document.getElementById("qc-taxi");
     var acSel = document.getElementById("qc-ac");
     var tripSel = document.getElementById("qc-trip");
     var pickupInput = document.getElementById("qc-pickup");
@@ -669,22 +669,22 @@
     var livePackages = DATA.packages ? DATA.packages.slice() : [];
 
     function updateQuickFare() {
-      var cabObj = DATA.fleet.find(function (f) { return f.id === cabSel.value; }) || DATA.fleet[0];
+      var taxiObj = DATA.fleet.find(function (f) { return f.id === taxiSel.value; }) || DATA.fleet[0];
       var isAc = acSel.value === "ac";
       var destObj = matchPlace(livePlaces, destInput.value);
 
       if (!destObj) {
         fareOut.textContent = "Ask Quote";
-        metaOut.textContent = cabObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ") • Instant WhatsApp quote";
-        return { destObj: null, estText: "Ask Quote on WhatsApp", estNum: 0, cabObj: cabObj };
+        metaOut.textContent = taxiObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ") • Instant WhatsApp quote";
+        return { destObj: null, estText: "Ask Quote on WhatsApp", estNum: 0, taxiObj: taxiObj };
       }
 
       var isRound = tripSel.value === "round";
-      var estRange = calcFareRange(destObj.km || 35, isRound ? "sameday" : "oneway", 0, getCabMult(cabObj.id), destObj.name);
+      var estRange = calcFareRange(destObj.km || 35, isRound ? "sameday" : "oneway", 0, getTaxiMult(taxiObj.id), destObj.name);
       var estText = formatFareRange(estRange);
       fareOut.textContent = estText;
-      metaOut.textContent = destObj.km + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + cabObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";
-      return { destObj: destObj, estText: estText, estNum: estRange.max, estRange: estRange, cabObj: cabObj };
+      metaOut.textContent = destObj.km + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + taxiObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";
+      return { destObj: destObj, estText: estText, estNum: estRange.max, estRange: estRange, taxiObj: taxiObj };
     }
 
     function syncHeroLocTags() {
@@ -759,7 +759,7 @@
       if (document.body.contains(fareOut)) updateQuickFare();
     });
 
-    [cabSel, acSel, tripSel].forEach(function (el) {
+    [taxiSel, acSel, tripSel].forEach(function (el) {
       el.addEventListener("change", function () {
         syncHeroLocTags();
         updateQuickFare();
@@ -845,7 +845,7 @@
         var info = updateQuickFare();
         if (!qcWaOverlay) return;
         document.getElementById("qc-m-route").textContent = pickup + " → " + drop;
-        document.getElementById("qc-m-cab").textContent = info.cabObj.shortName + " (" + (acSel.value === "ac" ? "AC" : "Non-AC") + ") • " + (tripSel.value === "round" ? "Return" : "One-Way");
+        document.getElementById("qc-m-taxi").textContent = info.taxiObj.shortName + " (" + (acSel.value === "ac" ? "AC" : "Non-AC") + ") • " + (tripSel.value === "round" ? "Return" : "One-Way");
         document.getElementById("qc-m-fare").textContent = info.estText;
         var qcTrain = document.getElementById("qc-train");
         if (qcTrain && qcTrain.value.trim() && qcNoteIn) {
@@ -891,7 +891,7 @@
           "Pickup: " + pickup + "\n" +
           "Destination: " + drop + "\n" +
           "Trip: " + modeLabel + "\n" +
-          "Vehicle: " + info.cabObj.name + " (" + (acSel.value === "ac" ? "AC" : "Non-AC") + ")\n" +
+          "Vehicle: " + info.taxiObj.name + " (" + (acSel.value === "ac" ? "AC" : "Non-AC") + ")\n" +
           "Passengers: " + paxText + "\n" +
           (note ? "Timing / Train: " + note + "\n" : "") +
           "Estimated Fare: " + info.estText + " (Indicative only; final fare confirmed on Call/WhatsApp based on toll, parking, waiting & route)\n\nPlease confirm driver details.";
@@ -905,7 +905,7 @@
             phone: phone,
             pickup: pickup,
             destination: drop,
-            cabName: info.cabObj.shortName,
+            taxiName: info.taxiObj.shortName,
             driverName: "WhatsApp Quick Dispatch",
             ac: acSel.value === "ac",
             schedule: scheduleText,
@@ -929,7 +929,7 @@
                 destination: drop,
                 vehicle_id: 1,
                 requested_driver: "",
-                vehicle_model: info.cabObj.shortName,
+                vehicle_model: info.taxiObj.shortName,
                 passengers: total,
                 trip_type: note ? "schedule" : "instant",
                 ac_preference: acSel.value === "ac",
@@ -947,13 +947,13 @@
 
     qcForm.addEventListener("submit", function (e) {
       e.preventDefault();
-      var base = qcForm.getAttribute("data-book-url") || (ROOT + "p/book-cab.html");
+      var base = qcForm.getAttribute("data-book-url") || (ROOT + "p/book-taxi.html");
       if (!/^https?:/i.test(base)) base = ROOT + base.replace(/^\/+/, "");
       var typedDest = (destInput.value || "").trim().slice(0, 120);
       var dObj = matchPlace(livePlaces, typedDest);
       var params = new URLSearchParams({
         dest: dObj ? dObj.name : typedDest,
-        cab: cabSel.value,
+        taxi: taxiSel.value,
         ac: acSel.value,
         trip: tripSel.value === "round" ? "sameday" : "oneway",
         pickup: (pickupInput.value || DEFAULT_PICKUP).trim().slice(0, 120)
@@ -1022,7 +1022,7 @@
   var liveDriversGrid = document.getElementById("bc-live-drivers-grid");
   var liveCountBadge = document.getElementById("bc-live-count-badge");
   if ((vehiclesGrid || liveDriversGrid) && DATA.fleet) {
-    var gCabId = "all";
+    var gTaxiId = "all";
     var gMode = "vehicle"; // "vehicle" | "driver"
     var garageVehicles = [];
     var garageViewVehicle = document.getElementById("bc-garage-view-vehicle");
@@ -1056,8 +1056,8 @@
       if (garageViewDriver) garageViewDriver.classList.toggle("active", gMode === "driver");
 
       if (gMode === "driver") {
-        document.querySelectorAll("[data-garage-cab]").forEach(function (t) {
-          t.classList.toggle("active", t.getAttribute("data-garage-cab") === gCabId);
+        document.querySelectorAll("[data-garage-taxi]").forEach(function (t) {
+          t.classList.toggle("active", t.getAttribute("data-garage-taxi") === gTaxiId);
         });
         renderGarageDrivers();
       } else {
@@ -1075,38 +1075,38 @@
 
     function renderGarageVehicles() {
       if (!vehiclesGrid) return;
-      vehiclesGrid.innerHTML = DATA.fleet.map(function (cab) {
-        var imgSrc = /^https?:/i.test(cab.img) ? cab.img : (ROOT + cab.img.replace(/^\.?\//, ""));
-        var drvCount = garageVehicles.filter(function (v) { return classifyGarageVehicle(v) === cab.id; }).length;
-        var vBtnName = SHORT_VEH_BTN[cab.id] || cab.shortName;
+      vehiclesGrid.innerHTML = DATA.fleet.map(function (taxi) {
+        var imgSrc = /^https?:/i.test(taxi.img) ? taxi.img : (ROOT + taxi.img.replace(/^\.?\//, ""));
+        var drvCount = garageVehicles.filter(function (v) { return classifyGarageVehicle(v) === taxi.id; }).length;
+        var vBtnName = SHORT_VEH_BTN[taxi.id] || taxi.shortName;
         var drvLabel = drvCount
           ? ("See " + vBtnName + " Drivers (" + drvCount + ") \u2192")
           : ("See " + vBtnName + " Drivers \u2192");
-        var bookHref = ROOT + "p/book-cab.html?cab=" + encodeURIComponent(cab.id);
+        var bookHref = ROOT + "p/book-taxi.html?taxi=" + encodeURIComponent(taxi.id);
 
         return (
           '<div class="bc-gv-card">' +
             '<div class="bc-gv-top">' +
               '<a class="bc-gv-thumb" href="' + escapeHtml(bookHref) + '">' +
-                '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(cab.name) + '" loading="lazy" decoding="async" />' +
+                '<img src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(taxi.name) + '" loading="lazy" decoding="async" />' +
               '</a>' +
               '<div style="flex:1;min-width:0;">' +
-                '<div class="bc-gv-title">' + escapeHtml(cab.name) + '</div>' +
-                '<div class="bc-gv-meta">' + escapeHtml(cab.seats) + ' &bull; ' + escapeHtml(cab.luggage) + '</div>' +
-                '<div class="bc-gv-desc">' + escapeHtml(cab.bestFor) + '</div>' +
+                '<div class="bc-gv-title">' + escapeHtml(taxi.name) + '</div>' +
+                '<div class="bc-gv-meta">' + escapeHtml(taxi.seats) + ' &bull; ' + escapeHtml(taxi.luggage) + '</div>' +
+                '<div class="bc-gv-desc">' + escapeHtml(taxi.bestFor) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="bc-gv-foot">' +
-              '<button type="button" class="bc-gv-drv-btn" data-view-cab-drivers="' + escapeHtml(cab.id) + '">' + escapeHtml(drvLabel) + '</button>' +
+              '<button type="button" class="bc-gv-drv-btn" data-view-taxi-drivers="' + escapeHtml(taxi.id) + '">' + escapeHtml(drvLabel) + '</button>' +
               '<a class="bc-gv-book-cta" href="' + escapeHtml(bookHref) + '">Book Ride &rarr;</a>' +
             '</div>' +
           '</div>'
         );
       }).join("");
 
-      vehiclesGrid.querySelectorAll("[data-view-cab-drivers]").forEach(function (btn) {
+      vehiclesGrid.querySelectorAll("[data-view-taxi-drivers]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          gCabId = btn.getAttribute("data-view-cab-drivers") || "all";
+          gTaxiId = btn.getAttribute("data-view-taxi-drivers") || "all";
           setGarageMode("driver");
         });
       });
@@ -1115,14 +1115,14 @@
 
     function renderGarageDrivers() {
       if (!liveDriversGrid) return;
-      var activeCabId = gCabId === "all" ? "other" : gCabId;
-      var cab = DATA.fleet.find(function (f) { return f.id === activeCabId; }) || DATA.fleet[0];
+      var activeTaxiId = gTaxiId === "all" ? "other" : gTaxiId;
+      var taxi = DATA.fleet.find(function (f) { return f.id === activeTaxiId; }) || DATA.fleet[0];
 
       if (!garageVehicles.length) return;
 
       var filtered = garageVehicles.slice();
-      if (gCabId !== "all") {
-        filtered = filtered.filter(function (v) { return classifyGarageVehicle(v) === gCabId; });
+      if (gTaxiId !== "all") {
+        filtered = filtered.filter(function (v) { return classifyGarageVehicle(v) === gTaxiId; });
       }
 
       filtered.sort(function (a, b) {
@@ -1137,22 +1137,22 @@
             '<div class="bc-gd-top">' +
               '<div class="bc-gd-avatar" style="background:#fef08a;color:#0f172a;border:1px solid #eab308;">BC</div>' +
               '<div style="flex:1;min-width:0;">' +
-                '<div class="bc-gd-name">Instant Dispatch &bull; ' + escapeHtml(cab.shortName) + ' ' + VERIFIED_TICK_SVG + '</div>' +
-                '<div class="bc-gd-model">Nearest verified ' + escapeHtml(cab.shortName) + ' assigned within 10 mins of booking.</div>' +
+                '<div class="bc-gd-name">Instant Dispatch &bull; ' + escapeHtml(taxi.shortName) + ' ' + VERIFIED_TICK_SVG + '</div>' +
+                '<div class="bc-gd-model">Nearest verified ' + escapeHtml(taxi.shortName) + ' assigned within 10 mins of booking.</div>' +
               '</div>' +
               '<span class="bc-online-pill">10-Min Ready</span>' +
             '</div>' +
             '<div class="bc-gd-foot">' +
               '<button type="button" class="bc-gd-empty-btn" id="bc-gd-show-all-btn">Show All Drivers</button>' +
-              '<a class="bc-gd-cta" href="' + ROOT + 'p/book-cab.html?cab=' + encodeURIComponent(cab.id) + '">Book ' + escapeHtml(cab.shortName) + ' &rarr;</a>' +
+              '<a class="bc-gd-cta" href="' + ROOT + 'p/book-taxi.html?taxi=' + encodeURIComponent(taxi.id) + '">Book ' + escapeHtml(taxi.shortName) + ' &rarr;</a>' +
             '</div>' +
           '</div>';
         var showAllBtn = document.getElementById("bc-gd-show-all-btn");
         if (showAllBtn) {
           showAllBtn.addEventListener("click", function () {
-            gCabId = "all";
-            document.querySelectorAll("[data-garage-cab]").forEach(function (t) {
-              t.classList.toggle("active", t.getAttribute("data-garage-cab") === "all");
+            gTaxiId = "all";
+            document.querySelectorAll("[data-garage-taxi]").forEach(function (t) {
+              t.classList.toggle("active", t.getAttribute("data-garage-taxi") === "all");
             });
             renderGarageDrivers();
           });
@@ -1178,9 +1178,9 @@
           ? '<div class="bc-gd-avatar" style="background:' + bg + ';"><img src="' + escapeHtml(drvAvatar) + '" alt="' + escapeHtml(v.driver || "Driver") + '" /></div>'
           : '<div class="bc-gd-avatar" style="background:' + bg + ';">' + escapeHtml(init) + '</div>';
         var useAc = Boolean(v.has_ac && v.ac_km > 0);
-        var rate = useAc ? v.ac_km : (v.base_km || cab.nonAcRate || 12);
+        var rate = useAc ? v.ac_km : (v.base_km || taxi.nonAcRate || 12);
         var acParam = useAc ? "ac" : "nonac";
-        var bookHref = ROOT + "p/book-cab.html?cab=" + encodeURIComponent(cls) + "&ac=" + acParam + "&driverId=" + encodeURIComponent(v.id);
+        var bookHref = ROOT + "p/book-taxi.html?taxi=" + encodeURIComponent(cls) + "&ac=" + acParam + "&driverId=" + encodeURIComponent(v.id);
 
         return (
           '<a class="bc-gd-card" href="' + bookHref + '" data-driver-id="' + escapeHtml(v.id) + '">' +
@@ -1194,7 +1194,7 @@
                 '<span class="bc-online-pill" style="' + (v.available ? "" : "background:#fefce8;color:#a16207;border-color:#fde047;") + '">' + (v.available ? "\u25cf Online" : "Schedule") + '</span>' +
               '</div>' +
               '<div class="bc-gd-chips" style="margin-top:10px;">' +
-                '<span class="bc-gd-chip cls">' + escapeHtml(CLASS_LABELS[cls] || "Cab") + '</span>' +
+                '<span class="bc-gd-chip cls">' + escapeHtml(CLASS_LABELS[cls] || "Taxi") + '</span>' +
                 '<span class="bc-gd-chip ' + (v.has_ac ? 'ac' : '') + '">' + (v.has_ac ? 'AC Ready' : 'Non-AC') + '</span>' +
                 '<span class="bc-gd-chip">' + escapeHtml(v.seats || 4) + ' Seats</span>' +
                 '<span class="bc-gd-chip">&#9733; ' + escapeHtml(v.rating || 4.9) + ' (' + escapeHtml(v.trips || 50) + '+)</span>' +
@@ -1215,17 +1215,17 @@
       btn.addEventListener("click", function () {
         var mode = btn.getAttribute("data-garage-mode");
         if (mode === "driver" && gMode !== "driver") {
-          gCabId = "all";
+          gTaxiId = "all";
         }
         setGarageMode(mode);
       });
     });
 
-    document.querySelectorAll("[data-garage-cab]").forEach(function (btn) {
+    document.querySelectorAll("[data-garage-taxi]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        gCabId = btn.getAttribute("data-garage-cab") || "all";
-        document.querySelectorAll("[data-garage-cab]").forEach(function (t) {
-          t.classList.toggle("active", t.getAttribute("data-garage-cab") === gCabId);
+        gTaxiId = btn.getAttribute("data-garage-taxi") || "all";
+        document.querySelectorAll("[data-garage-taxi]").forEach(function (t) {
+          t.classList.toggle("active", t.getAttribute("data-garage-taxi") === gTaxiId);
         });
         renderGarageDrivers();
       });
@@ -1276,7 +1276,7 @@
       document.getElementById("bc-r-meta").textContent = km + " km each way • " + time + " • " + (trip === "oneway" ? "One-Way Drop" : "Same-Day Return");
       document.getElementById("bc-r-hatch").textContent = formatFareRange(estRound);
       document.getElementById("bc-r-sedan").textContent = formatFareRange(estOneWay);
-      document.getElementById("bc-r-book").href = ROOT + "p/book-cab.html?dest=" + encodeURIComponent(name) + "&km=" + km + "&trip=" + trip;
+      document.getElementById("bc-r-book").href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(name) + "&km=" + km + "&trip=" + trip;
     }
 
     radarNodes.forEach(function (n) {
@@ -1293,7 +1293,7 @@
   initHomeMain();
 
   function isBookingAppPage() {
-    return Boolean((document.body && document.body.classList.contains("bc-app-book")) || /\/book-cab(?:\.html)?$/i.test(window.location.pathname || ""));
+    return Boolean((document.body && document.body.classList.contains("bc-app-book")) || /\/book-taxi(?:\.html)?$/i.test(window.location.pathname || ""));
   }
 
   function isSupportPage() {
@@ -1343,9 +1343,9 @@
             '</div>' +
             '<div id="bc-p-chat" style="display:none;">' +
               '<div class="bc-quick-tags" id="bc-w-chat-chips" style="margin-top:0;margin-bottom:10px;">' +
-                '<button type="button" class="bc-loc-tag" data-q-en="Is AC available in the cab?" data-q-hi="\u0917\u093e\u0921\u093c\u0940 \u092e\u0947\u0902 AC \u0939\u0948 \u0915\u094d\u092f\u093e?">AC available?</button>' +
-                '<button type="button" class="bc-loc-tag" data-q-en="How long will it take to get a cab right now?" data-q-hi="\u0905\u092d\u0940 \u0915\u0948\u092c \u092e\u093f\u0932\u0928\u0947 \u092e\u0947\u0902 \u0915\u093f\u0924\u0928\u0940 \u0926\u0947\u0930 \u0932\u0917\u0947\u0917\u0940?">Wait time now?</button>' +
-                '<button type="button" class="bc-loc-tag" data-q-en="Is a cab available for an outstation trip?" data-q-hi="\u0906\u0909\u091f\u0938\u094d\u091f\u0947\u0936\u0928 \u091f\u094d\u0930\u093f\u092a \u0915\u0947 \u0932\u093f\u090f \u0917\u093e\u0921\u093c\u0940 \u0909\u092a\u0932\u092c\u094d\u0927 \u0939\u0948 \u0915\u094d\u092f\u093e?">Outstation?</button>' +
+                '<button type="button" class="bc-loc-tag" data-q-en="Is AC available in the taxi?" data-q-hi="\u0917\u093e\u0921\u093c\u0940 \u092e\u0947\u0902 AC \u0939\u0948 \u0915\u094d\u092f\u093e?">AC available?</button>' +
+                '<button type="button" class="bc-loc-tag" data-q-en="How long will it take to get a taxi right now?" data-q-hi="\u0905\u092d\u0940 \u0915\u0948\u092c \u092e\u093f\u0932\u0928\u0947 \u092e\u0947\u0902 \u0915\u093f\u0924\u0928\u0940 \u0926\u0947\u0930 \u0932\u0917\u0947\u0917\u0940?">Wait time now?</button>' +
+                '<button type="button" class="bc-loc-tag" data-q-en="Is a taxi available for an outstation trip?" data-q-hi="\u0906\u0909\u091f\u0938\u094d\u091f\u0947\u0936\u0928 \u091f\u094d\u0930\u093f\u092a \u0915\u0947 \u0932\u093f\u090f \u0917\u093e\u0921\u093c\u0940 \u0909\u092a\u0932\u092c\u094d\u0927 \u0939\u0948 \u0915\u094d\u092f\u093e?">Outstation?</button>' +
                 '<button type="button" class="bc-loc-tag" data-q-en="How much luggage space is there?" data-q-hi="\u0938\u093e\u092e\u093e\u0928 \u0915\u0940 \u091c\u0917\u0939 \u0915\u093f\u0924\u0928\u0940 \u0939\u0948?">Luggage space?</button>' +
               '</div>' +
               '<div class="bc-form-group"><label id="bc-lbl-msg">Your Message</label><textarea class="bc-input" id="bc-w-chat-msg" rows="3" placeholder="Type your question..." maxlength="240"></textarea></div>' +
@@ -1363,7 +1363,7 @@
                 '<div class="bc-form-group" style="margin:0;"><label>Date</label><input class="bc-input" id="bc-w-date" type="date" style="padding:9px;" /></div>' +
                 '<div class="bc-form-group" style="margin:0;"><label>Time</label><input class="bc-input" id="bc-w-time" type="time" style="padding:9px;" /></div>' +
               '</div>' +
-              '<div class="bc-form-group"><label id="bc-lbl-cab">Cab Type</label><select class="bc-select" id="bc-w-cab"><option selected>Maruti Eeco / Van (7-8 Seater)</option><option>Mini / Hatchback</option><option>Premium Sedan</option><option>SUV (Innova / Ertiga)</option><option>Tempo Traveller</option></select></div>' +
+              '<div class="bc-form-group"><label id="bc-lbl-taxi">Taxi Type</label><select class="bc-select" id="bc-w-taxi"><option selected>Maruti Eeco / Van (7-8 Seater)</option><option>Mini / Hatchback</option><option>Premium Sedan</option><option>SUV (Innova / Ertiga)</option><option>Tempo Traveller</option></select></div>' +
               '<button type="button" class="bc-wa-submit" id="bc-w-book-go">' + waSvg + '<span id="bc-b-book">Send Request on WhatsApp</span></button>' +
             '</div>' +
           '</div>' +
@@ -1467,7 +1467,7 @@
       if (!to) { showToast(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
       var msg = lang === "hi"
         ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
-        : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
+        : "Namaste Bandikui Taxi! What is the taxi fare from " + from + " to " + to + "?";
       window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     });
 
@@ -1483,11 +1483,11 @@
       var name = document.getElementById("bc-w-name").value.trim();
       var pick = wPick.value.trim();
       var drop = wDrop.value.trim();
-      var cab = document.getElementById("bc-w-cab").value;
+      var taxi = document.getElementById("bc-w-taxi").value;
       var dVal = document.getElementById("bc-w-date").value;
       var tVal = document.getElementById("bc-w-time").value;
       if (!name || !pick || !drop) { showToast(lang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop.", "error"); return; }
-      var msg = "Namaste Bandikui Taxi! Quick Cab Booking:\nName: " + name + "\nType: " + wBookType + (wBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nCab: " + cab;
+      var msg = "Namaste Bandikui Taxi! Quick Taxi Booking:\nName: " + name + "\nType: " + wBookType + (wBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nTaxi: " + taxi;
       window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     });
   }
@@ -1499,7 +1499,7 @@
 
   function isHomePage() {
     if (isBookingAppPage()) return false;
-    return Boolean(document.getElementById("qc-cab")) || isHomePath(window.location.pathname);
+    return Boolean(document.getElementById("qc-taxi")) || isHomePath(window.location.pathname);
   }
 
   // PWA Install Banner (Shown briefly on Homepage only; never blocks subpages)
@@ -2281,7 +2281,7 @@
 
       if (!found) {
         revStatus.className = "bc-rev-status err";
-        revStatus.textContent = "No booking found for +91 " + phone10 + ". Only riders who booked a cab on Bandikui Taxi can post a review.";
+        revStatus.textContent = "No booking found for +91 " + phone10 + ". Only riders who booked a taxi on Bandikui Taxi can post a review.";
         return;
       }
 
@@ -2408,7 +2408,7 @@
     if (!url || url.origin !== window.location.origin) return false;
     var p = (url.pathname || "").toLowerCase();
     if (/\/(admin|driver)(?:\/|$)/i.test(p)) return false;
-    if (/\/p\/(book-cab|admin|delete-account)(?:\.html)?$/i.test(p)) return false;
+    if (/\/p\/(book-taxi|admin|delete-account)(?:\.html)?$/i.test(p)) return false;
     return p === "/" || p.endsWith("/index.html") || p.endsWith("/bandikui-taxi/") || p.endsWith("/bandikuicabs/") ||
       /\/(p|routes|posts)\/[^/]+\.html$/i.test(p);
   }
@@ -2532,7 +2532,7 @@
       heroBookBtn.addEventListener("click", function (e) {
         var qp = document.getElementById("qc-pickup");
         var qd = document.getElementById("qc-dest");
-        var qc = document.getElementById("qc-cab");
+        var qc = document.getElementById("qc-taxi");
         var qt = document.getElementById("qc-trip");
         var qa = document.getElementById("qc-ac");
         if (!qp && !qd) return;
@@ -2540,10 +2540,10 @@
         var params = new URLSearchParams();
         if (qp && qp.value.trim()) params.set("pickup", qp.value.trim());
         if (qd && qd.value.trim()) params.set("dest", qd.value.trim());
-        if (qc && qc.value) params.set("cab", qc.value);
+        if (qc && qc.value) params.set("taxi", qc.value);
         if (qt && qt.value) params.set("trip", qt.value);
         if (qa && qa.value) params.set("ac", qa.value);
-        window.location.href = ROOT + "p/book-cab.html?" + params.toString();
+        window.location.href = ROOT + "p/book-taxi.html?" + params.toString();
       });
     }
 
@@ -2622,7 +2622,7 @@
                   '<span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:9999px;background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
                 '</div>' +
                 '<div style="font-size:13px;color:#334155;margin-bottom:4px;"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-                '<div style="font-size:12.5px;color:#64748b;"><b>Cab:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> " + (b.final_fare ? "" : "~") + "₹" + escapeHtml(fare) + (b.final_fare ? "" : " (final confirmed by driver)") : "") + '</div>' +
+                '<div style="font-size:12.5px;color:#64748b;"><b>Taxi:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + (fare ? " &bull; <b>" + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + "</b> " + (b.final_fare ? "" : "~") + "₹" + escapeHtml(fare) + (b.final_fare ? "" : " (final confirmed by driver)") : "") + '</div>' +
                 reassignNote +
                 (drvPhone ? '<div style="margin-top:8px;"><a href="tel:+91' + escapeHtml(drvPhone) + '" class="bc-btn bc-btn-outline" style="padding:6px 12px;font-size:12px;border-radius:9999px;">Call Driver (+91 ' + escapeHtml(drvPhone) + ')</a></div>' : '') +
               '</div>'
@@ -2752,7 +2752,7 @@
                 '<span class="trk-badge" style="background:' + bg + ';">' + escapeHtml(stLabel) + '</span>' +
               '</div>' +
               '<div class="trk-row"><b>Route:</b> ' + escapeHtml(b.pickup || "-") + ' &rarr; ' + escapeHtml(b.destination || "-") + '</div>' +
-              '<div class="trk-row"><b>Cab &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + '</div>' +
+              '<div class="trk-row"><b>Taxi &amp; Driver:</b> ' + escapeHtml(b.vehicle_model || b.vehicle_name || "-") + (b.driver_name ? " (" + escapeHtml(b.driver_name) + ")" : " (Pending Admin Dispatch)") + '</div>' +
               '<div class="trk-row"><b>Trip:</b> ' + escapeHtml(b.trip_type || "-") + ' &bull; ' + escapeHtml(b.ac_preference || b.ac_pref || "AC") + (fare ? ' &bull; <b>' + (b.final_fare ? "Fare Locked:" : "Est. Fare:") + '</b> <strong style="color:#15803d;">' + (b.final_fare ? "" : "~") + '₹' + escapeHtml(fare) + '</strong>' + (b.final_fare ? "" : ' <span style="font-size:11px;color:#64748b;">(indicative)</span>') : "") + '</div>' +
               noticeHtml +
               (b.final_fare && st === "confirmed" ? '<div style="margin-top:8px;padding:8px 11px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;font-size:12.5px;color:#15803d;font-weight:700;">Driver Approved &amp; Final Fare Locked: &#8377;' + escapeHtml(b.final_fare) + '</div>' : '') +
@@ -2841,7 +2841,7 @@
         return true;
       });
       if (!list.length) {
-        grid.innerHTML = '<div class="bc-card" style="grid-column:1/-1;text-align:center;">No matching destinations found. <a href="' + ROOT + 'p/book-cab.html" style="text-decoration:underline;font-weight:700;">Book custom destination &rarr;</a></div>';
+        grid.innerHTML = '<div class="bc-card" style="grid-column:1/-1;text-align:center;">No matching destinations found. <a href="' + ROOT + 'p/book-taxi.html" style="text-decoration:underline;font-weight:700;">Book custom destination &rarr;</a></div>';
         return;
       }
       grid.innerHTML = list.map(function (d, idx) {
@@ -2864,7 +2864,7 @@
         var oneWayEst = formatFareRange(calcFareRange(d.km || 20, "oneway", 0, 1, d.name));
         var tagText = d.tag ? (d.tag + " • " + (d.highlight || "Popular")) : (d.type || "Destination");
         var descText = d.desc || d.desc_text || "";
-        var href = ROOT + "p/book-cab.html?dest=" + encodeURIComponent(d.name) + "&km=" + encodeURIComponent(d.km || 0) + "&trip=" + tripParam;
+        var href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(d.name) + "&km=" + encodeURIComponent(d.km || 0) + "&trip=" + tripParam;
         var SLUG_MAP = {
           "mehndipur balaji temple": "mehndipur-balaji",
           "mehndipur balaji": "mehndipur-balaji",
@@ -2910,7 +2910,7 @@
             '<p style="margin-bottom:16px;">' + escapeHtml(descText) + '</p>' +
           '</div>' +
           '<div style="display:flex;gap:8px;">' +
-            '<a class="bc-btn bc-btn-volt" href="' + escapeHtml(href) + '" style="flex:1;padding:10px 12px;font-size:13px;justify-content:center;">Book Cab &rarr;</a>' +
+            '<a class="bc-btn bc-btn-volt" href="' + escapeHtml(href) + '" style="flex:1;padding:10px 12px;font-size:13px;justify-content:center;">Book Taxi &rarr;</a>' +
             secondBtn +
           '</div>' +
         '</div>';
@@ -3009,7 +3009,7 @@
     });
   }
 
-  var FC_CAB_CLASSES = [
+  var FC_TAXI_CLASSES = [
     { id: "other", label: "Eeco / Van" },
     { id: "hatchback", label: "Hatchback" },
     { id: "sedan", label: "Sedan" },
@@ -3151,14 +3151,14 @@
     var tableHost = document.getElementById("bc-fc-table-wrap");
     if (!widgets.length && !tableHost) return;
 
-    var sharedCab = "other";
+    var sharedTaxi = "other";
     var tableUpdater = null;
     var pageWidgetUpdater = null;
 
-    function syncAllCabPills(nextCab) {
-      sharedCab = nextCab;
-      document.querySelectorAll("[data-fc-cab]").forEach(function (b) {
-        b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab);
+    function syncAllTaxiPills(nextTaxi) {
+      sharedTaxi = nextTaxi;
+      document.querySelectorAll("[data-fc-taxi]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-fc-taxi") === nextTaxi);
       });
     }
 
@@ -3181,16 +3181,16 @@
       }).filter(function (x) { return x.name && x.km > 0; });
 
       var selTrip = "round";
-      var selCab = sharedCab;
+      var selTaxi = sharedTaxi;
       var matchedPlace = matchPlace(places, (destIn && destIn.value) || "Mehndipur Balaji Temple") || places[0] || null;
 
-      function getCabObj() {
-        var found = FC_CAB_CLASSES.find(function (c) { return c.id === selCab; }) || FC_CAB_CLASSES[0];
-        return { id: found.id, label: found.label, mult: getCabMult(found.id) };
+      function getTaxiObj() {
+        var found = FC_TAXI_CLASSES.find(function (c) { return c.id === selTaxi; }) || FC_TAXI_CLASSES[0];
+        return { id: found.id, label: found.label, mult: getTaxiMult(found.id) };
       }
 
       function renderResult() {
-        var cabObj = getCabObj();
+        var taxiObj = getTaxiObj();
         var typed = (destIn && destIn.value || "").trim();
         var customKmRaw = kmIn ? Number(kmIn.value) : 0;
         var usingCustom = Boolean(customWrap && customWrap.open && isFinite(customKmRaw) && customKmRaw > 0);
@@ -3213,9 +3213,9 @@
         if (km <= 0) {
           if (fareOut) fareOut.textContent = "Select Route";
           if (altOut) altOut.textContent = "Pick a destination above or enter approx. km (min 15 km)";
-          if (metaOut) metaOut.textContent = cabObj.label + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip");
+          if (metaOut) metaOut.textContent = taxiObj.label + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip");
           if (bookBtn) {
-            bookBtn.href = ROOT + "p/book-cab.html?trip=" + (selTrip === "oneway" ? "oneway" : "sameday") + "&cab=" + encodeURIComponent(selCab) + (typed ? "&dest=" + encodeURIComponent(typed) : "");
+            bookBtn.href = ROOT + "p/book-taxi.html?trip=" + (selTrip === "oneway" ? "oneway" : "sameday") + "&taxi=" + encodeURIComponent(selTaxi) + (typed ? "&dest=" + encodeURIComponent(typed) : "");
           }
           if (waLink) {
             waLink.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Namaste Bandikui Taxi Support! Mujhe custom route (" + (typed || "destination") + ") ke liye help chahiye.");
@@ -3224,8 +3224,8 @@
         }
 
         var routeKeyName = usingCustom ? "" : label;
-        var owRange = calcFareRange(km, "oneway", 0, cabObj.mult, routeKeyName);
-        var rtRange = calcFareRange(km, "round", 0, cabObj.mult, routeKeyName);
+        var owRange = calcFareRange(km, "oneway", 0, taxiObj.mult, routeKeyName);
+        var rtRange = calcFareRange(km, "round", 0, taxiObj.mult, routeKeyName);
         var primaryText = formatFareRange(selTrip === "oneway" ? owRange : rtRange);
         var altText = selTrip === "oneway"
           ? ("Alternate Round Trip: " + formatFareRange(rtRange))
@@ -3233,18 +3233,18 @@
 
         if (fareOut) fareOut.textContent = primaryText;
         if (altOut) altOut.textContent = altText;
-        if (metaOut) metaOut.textContent = km + " km" + (dur ? " \u2022 " + dur : "") + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip") + " \u2022 " + cabObj.label;
+        if (metaOut) metaOut.textContent = km + " km" + (dur ? " \u2022 " + dur : "") + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip") + " \u2022 " + taxiObj.label;
         if (bookBtn) {
           var qs = new URLSearchParams({
             dest: label,
             km: String(km),
             trip: selTrip === "oneway" ? "oneway" : "sameday",
-            cab: selCab
+            taxi: selTaxi
           });
-          bookBtn.href = ROOT + "p/book-cab.html?" + qs.toString();
+          bookBtn.href = ROOT + "p/book-taxi.html?" + qs.toString();
         }
         if (waLink) {
-          waLink.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Namaste Bandikui Taxi Support! Mujhe " + label + " (" + km + " km, " + cabObj.label + ", " + (selTrip === "oneway" ? "1-Way" : "Round Trip") + ") booking mein help chahiye.");
+          waLink.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Namaste Bandikui Taxi Support! Mujhe " + label + " (" + km + " km, " + taxiObj.label + ", " + (selTrip === "oneway" ? "1-Way" : "Round Trip") + ") booking mein help chahiye.");
         }
       }
 
@@ -3261,7 +3261,7 @@
           suggEl.innerHTML = '<div class="bc-fc-sugg-empty">Not listed — open "Enter approx. distance" below (min 15 km).</div>';
         } else {
           suggEl.innerHTML = matches.map(function (p) {
-            var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, getCabObj().mult, p.name));
+            var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, getTaxiObj().mult, p.name));
             return (
               '<button type="button" class="bc-sugg-item" data-fc-pick="' + escapeHtml(p.name) + '">' +
                 '<span>' + escapeHtml(p.name) + ' <small style="color:#64748b;">(' + escapeHtml(p.km) + ' km)</small></span>' +
@@ -3308,13 +3308,13 @@
         });
       });
 
-      w.querySelectorAll("[data-fc-cab]").forEach(function (btn) {
+      w.querySelectorAll("[data-fc-taxi]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          selCab = btn.getAttribute("data-fc-cab") || "other";
-          w.querySelectorAll("[data-fc-cab]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          selTaxi = btn.getAttribute("data-fc-taxi") || "other";
+          w.querySelectorAll("[data-fc-taxi]").forEach(function (b) { b.classList.toggle("active", b === btn); });
           if (w.getAttribute("data-bc-fc-widget") === "page") {
-            syncAllCabPills(selCab);
-            if (typeof tableUpdater === "function") tableUpdater(selCab);
+            syncAllTaxiPills(selTaxi);
+            if (typeof tableUpdater === "function") tableUpdater(selTaxi);
           }
           renderResult();
         });
@@ -3334,9 +3334,9 @@
       if (customWrap) customWrap.addEventListener("toggle", renderResult);
 
       if (w.getAttribute("data-bc-fc-widget") === "page") {
-        pageWidgetUpdater = function (nextCab) {
-          selCab = nextCab;
-          w.querySelectorAll("[data-fc-cab]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab); });
+        pageWidgetUpdater = function (nextTaxi) {
+          selTaxi = nextTaxi;
+          w.querySelectorAll("[data-fc-taxi]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-taxi") === nextTaxi); });
           renderResult();
         };
       }
@@ -3359,35 +3359,35 @@
       var countEl = document.getElementById("bc-fc-table-count");
       var searchEl = document.getElementById("fc-table-search");
       var catChips = tableHost.querySelectorAll("[data-fc-cat]");
-      var tableCabBtns = tableHost.querySelectorAll("[data-fc-cab]");
+      var tableTaxiBtns = tableHost.querySelectorAll("[data-fc-taxi]");
       var tCat = "all";
       var tQuery = "";
-      var tCab = sharedCab;
+      var tTaxi = sharedTaxi;
       var tPlaces = [];
 
-      function getTCabObj() {
-        var found = FC_CAB_CLASSES.find(function (c) { return c.id === tCab; }) || FC_CAB_CLASSES[0];
-        return { id: found.id, label: found.label, mult: getCabMult(found.id) };
+      function getTTaxiObj() {
+        var found = FC_TAXI_CLASSES.find(function (c) { return c.id === tTaxi; }) || FC_TAXI_CLASSES[0];
+        return { id: found.id, label: found.label, mult: getTaxiMult(found.id) };
       }
 
       function renderTable() {
         if (!tbody) return;
-        var cabObj = getTCabObj();
+        var taxiObj = getTTaxiObj();
         var filtered = tPlaces.filter(function (p) {
           if (tCat !== "all" && p.catKey !== tCat) return false;
           if (tQuery && normText(p.name + " " + p.cat).indexOf(tQuery) === -1) return false;
           return true;
         });
-        if (countEl) countEl.textContent = filtered.length + " route" + (filtered.length === 1 ? "" : "s") + " \u2022 " + cabObj.label;
+        if (countEl) countEl.textContent = filtered.length + " route" + (filtered.length === 1 ? "" : "s") + " \u2022 " + taxiObj.label;
         if (!filtered.length) {
           tbody.innerHTML = '<div class="bc-fc-empty">No matching route found. Use the custom approx. distance calculator above.</div>';
           return;
         }
         tbody.innerHTML = filtered.map(function (p) {
-          var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, cabObj.mult, p.name));
-          var rt = formatFareRange(calcFareRange(p.km, "round", 0, cabObj.mult, p.name));
+          var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, taxiObj.mult, p.name));
+          var rt = formatFareRange(calcFareRange(p.km, "round", 0, taxiObj.mult, p.name));
           var rLink = p.routeUrl ? (ROOT + p.routeUrl.replace(/^\.\//, "")) : "";
-          var bookHref = ROOT + "p/book-cab.html?dest=" + encodeURIComponent(p.name) + "&km=" + encodeURIComponent(p.km) + "&trip=sameday&cab=" + encodeURIComponent(tCab);
+          var bookHref = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(p.name) + "&km=" + encodeURIComponent(p.km) + "&trip=sameday&taxi=" + encodeURIComponent(tTaxi);
           return (
             '<div class="bc-fc-row">' +
               '<div class="bc-fc-row-main">' +
@@ -3406,9 +3406,9 @@
         }).join("");
       }
 
-      tableUpdater = function (nextCab) {
-        tCab = nextCab;
-        tableCabBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab); });
+      tableUpdater = function (nextTaxi) {
+        tTaxi = nextTaxi;
+        tableTaxiBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-taxi") === nextTaxi); });
         renderTable();
       };
 
@@ -3420,12 +3420,12 @@
         });
       });
 
-      tableCabBtns.forEach(function (btn) {
+      tableTaxiBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
-          tCab = btn.getAttribute("data-fc-cab") || "other";
-          syncAllCabPills(tCab);
+          tTaxi = btn.getAttribute("data-fc-taxi") || "other";
+          syncAllTaxiPills(tTaxi);
           renderTable();
-          if (typeof pageWidgetUpdater === "function") pageWidgetUpdater(tCab);
+          if (typeof pageWidgetUpdater === "function") pageWidgetUpdater(tTaxi);
         });
       });
 
@@ -3603,7 +3603,7 @@
         if (!to) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
         var msg = sLang === "hi"
           ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
-          : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
+          : "Namaste Bandikui Taxi! What is the taxi fare from " + from + " to " + to + "?";
         window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
       });
     }
@@ -3620,11 +3620,11 @@
       var name = document.getElementById("bc-sw-name").value.trim();
       var pick = swPick.value.trim();
       var drop = swDrop.value.trim();
-      var cab = document.getElementById("bc-sw-cab").value;
+      var taxi = document.getElementById("bc-sw-taxi").value;
       var dVal = document.getElementById("bc-sw-date").value;
       var tVal = document.getElementById("bc-sw-time").value;
       if (!name || !pick || !drop) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0938\u092d\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u092d\u0930\u0947\u0902\u0964" : "Please enter name, pickup and drop.", "error"); return; }
-      var msg = "Namaste Bandikui Taxi! Quick Cab Booking:\nName: " + name + "\nType: " + sBookType + (sBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nCab: " + cab;
+      var msg = "Namaste Bandikui Taxi! Quick Taxi Booking:\nName: " + name + "\nType: " + sBookType + (sBookType === "Scheduled" ? ("\nDate/Time: " + (dVal || "-") + " " + (tVal || "-")) : "") + "\nPickup: " + pick + "\nDrop: " + drop + "\nTaxi: " + taxi;
       window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     });
   }
@@ -3646,7 +3646,7 @@
       nav.setAttribute("aria-label", "Mobile bottom navigation");
       nav.innerHTML =
         '<a class="bc-bottom-item' + (isHome ? " active" : "") + '" href="' + ROOT + 'index.html"><i data-lucide="home"></i><span>Home</span></a>' +
-        '<a class="bc-bottom-item" href="' + ROOT + 'p/book-cab.html"><i data-lucide="car"></i><span>Book</span></a>' +
+        '<a class="bc-bottom-item" href="' + ROOT + 'p/book-taxi.html"><i data-lucide="car"></i><span>Book</span></a>' +
         '<a class="bc-bottom-item' + (isTrack ? " active" : "") + '" href="' + ROOT + 'p/track.html"><i data-lucide="map-pin"></i><span>Track</span></a>' +
         '<a class="bc-bottom-item' + (isDest ? " active" : "") + '" href="' + ROOT + 'p/destinations.html"><i data-lucide="compass"></i><span>Routes</span></a>' +
         '<a class="bc-bottom-item bc-bottom-support' + (isSupport ? " active" : "") + '" href="' + ROOT + 'p/support.html"><i data-lucide="life-buoy"></i><span>Support</span></a>';
@@ -3991,13 +3991,13 @@
         });
       }
 
-      var cabPicker = document.getElementById("jd-cab-picker");
-      if (cabPicker) {
-        var cabTiles = cabPicker.querySelectorAll("[data-jd-cab]");
-        cabTiles.forEach(function (tile) {
+      var taxiPicker = document.getElementById("jd-taxi-picker");
+      if (taxiPicker) {
+        var taxiTiles = taxiPicker.querySelectorAll("[data-jd-taxi]");
+        taxiTiles.forEach(function (tile) {
           tile.addEventListener("click", function () {
-            var val = tile.getAttribute("data-jd-cab") || "other";
-            cabTiles.forEach(function (t) { t.classList.toggle("active", t === tile); });
+            var val = tile.getAttribute("data-jd-taxi") || "other";
+            taxiTiles.forEach(function (t) { t.classList.toggle("active", t === tile); });
             if (elType) {
               elType.value = val;
               elType.dispatchEvent(new Event("change"));
@@ -4504,7 +4504,7 @@
       if ((window.location.pathname || "").toLowerCase().indexOf("/routes/") === -1) return;
       var mainEl = document.querySelector("main");
       if (!mainEl) return;
-      var bookLink = mainEl.querySelector('a[href*="p/book-cab.html"]');
+      var bookLink = mainEl.querySelector('a[href*="p/book-taxi.html"]');
       if (!bookLink || bookLink.dataset.bcRouteEnhanced === "1") return;
       bookLink.dataset.bcRouteEnhanced = "1";
 
@@ -4528,18 +4528,18 @@
       var km = parseInt(parsedUrl.searchParams.get("km") || "0", 10) || 0;
       if (km <= 0) return;
 
-      var CAB_OPTS = [
+      var TAXI_OPTS = [
         { id: "other", label: "Eeco / Van" },
         { id: "hatchback", label: "Hatchback" },
         { id: "sedan", label: "Sedan" },
         { id: "suv", label: "SUV" },
         { id: "tempo", label: "Tempo" }
       ];
-      var selCab = "other";
+      var selTaxi = "other";
       var selTrip = "round";
 
-      function cabPriceRange(cabId, trip) {
-        return calcFareRange(km, trip === "oneway" ? "oneway" : "round", 0, getCabMult(cabId), destName);
+      function taxiPriceRange(taxiId, trip) {
+        return calcFareRange(km, trip === "oneway" ? "oneway" : "round", 0, getTaxiMult(taxiId), destName);
       }
 
       var ctrlWrap = document.createElement("div");
@@ -4549,9 +4549,9 @@
           '<button type="button" class="bc-route-chip active" data-rt-trip="round">Round Trip</button>' +
           '<button type="button" class="bc-route-chip" data-rt-trip="oneway">1-Way Drop</button>' +
         '</div>' +
-        '<div class="bc-route-cab-row">' +
-          CAB_OPTS.map(function (c, i) {
-            return '<button type="button" class="bc-route-chip' + (i === 0 ? ' active' : '') + '" data-rt-cab="' + c.id + '">' + c.label + '</button>';
+        '<div class="bc-route-taxi-row">' +
+          TAXI_OPTS.map(function (c, i) {
+            return '<button type="button" class="bc-route-chip' + (i === 0 ? ' active' : '') + '" data-rt-taxi="' + c.id + '">' + c.label + '</button>';
           }).join("") +
         '</div>';
       fareBox.insertBefore(ctrlWrap, fareLine);
@@ -4563,7 +4563,7 @@
         ctaRow.className = "bc-route-cta-grid";
         bookLink.removeAttribute("style");
         bookLink.className = "bc-btn bc-btn-volt bc-btn-shine bc-route-book-primary";
-        bookLink.innerHTML = "Book Cab Now &rarr;";
+        bookLink.innerHTML = "Book Taxi Now &rarr;";
         if (waBtn) {
           waBtn.removeAttribute("style");
           waBtn.className = "bc-btn bc-btn-wa bc-route-cta-sub";
@@ -4579,9 +4579,9 @@
       }
 
       function syncRouteFare() {
-        var cabObj = CAB_OPTS.find(function (c) { return c.id === selCab; }) || CAB_OPTS[0];
-        var ow = cabPriceRange(cabObj.id, "oneway");
-        var rt = cabPriceRange(cabObj.id, "round");
+        var taxiObj = TAXI_OPTS.find(function (c) { return c.id === selTaxi; }) || TAXI_OPTS[0];
+        var ow = taxiPriceRange(taxiObj.id, "oneway");
+        var rt = taxiPriceRange(taxiObj.id, "round");
         var primaryText = formatFareRange(selTrip === "oneway" ? ow : rt);
         var primaryLabel = selTrip === "oneway" ? "1-Way Drop" : "Round Trip";
         var altText = selTrip === "oneway"
@@ -4590,26 +4590,26 @@
         fareLine.innerHTML =
           '<div class="bc-route-fare-main">' +
             '<span class="bc-route-fare-big">' + escapeHtml(primaryText) + '</span>' +
-            '<span class="bc-route-fare-meta">' + primaryLabel + ' &bull; ' + cabObj.label + '</span>' +
+            '<span class="bc-route-fare-meta">' + primaryLabel + ' &bull; ' + taxiObj.label + '</span>' +
           '</div>' +
           '<div class="bc-route-fare-alt">Alternate ' + escapeHtml(altText) + '</div>';
 
         var nextUrl = new URL(bookLink.getAttribute("href"), window.location.href);
-        nextUrl.searchParams.set("cab", selCab);
+        nextUrl.searchParams.set("taxi", selTaxi);
         nextUrl.searchParams.set("trip", selTrip === "oneway" ? "oneway" : "sameday");
         bookLink.setAttribute("href", nextUrl.href);
 
         if (waBtn) {
           var tripLabel = selTrip === "oneway" ? "One-Way" : "Round Trip";
-          var msg = "Namaste Bandikui Taxi! Mujhe Bandikui se " + destName + " (" + km + " km, " + cabObj.label + ", " + tripLabel + ") ke liye cab chahiye.";
+          var msg = "Namaste Bandikui Taxi! Mujhe Bandikui se " + destName + " (" + km + " km, " + taxiObj.label + ", " + tripLabel + ") ke liye taxi chahiye.";
           waBtn.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
         }
       }
 
-      ctrlWrap.querySelectorAll("[data-rt-cab]").forEach(function (btn) {
+      ctrlWrap.querySelectorAll("[data-rt-taxi]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          selCab = btn.getAttribute("data-rt-cab");
-          ctrlWrap.querySelectorAll("[data-rt-cab]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          selTaxi = btn.getAttribute("data-rt-taxi");
+          ctrlWrap.querySelectorAll("[data-rt-taxi]").forEach(function (b) { b.classList.toggle("active", b === btn); });
           syncRouteFare();
         });
       });

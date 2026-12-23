@@ -38,12 +38,12 @@ TEMPLATE = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Bandikui to {name} Taxi Service | Cab Fare, Distance ({km} km) &amp; Online Booking | {brand}</title>
-  <meta name="description" content="Book Bandikui to {name} cab ({km} km, {time}) for {cat}. {keywords}. Verified AC/Non-AC cabs, transparent estimated fare {ow_fare} one-way / {rt_fare} return." />
-  <meta name="keywords" content="{keywords}, {brand}, Bandikui Junction cab, 8094006019" />
+  <title>Bandikui to {name} Taxi Service | Taxi Fare, Distance ({km} km) &amp; Online Booking | {brand}</title>
+  <meta name="description" content="Book Bandikui to {name} taxi ({km} km, {time}) for {cat}. {keywords}. Verified AC/Non-AC taxis, transparent estimated fare {ow_fare} one-way / {rt_fare} return." />
+  <meta name="keywords" content="{keywords}, {brand}, Bandikui Junction taxi, 8094006019" />
   <link rel="canonical" href="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
   <meta property="og:title" content="Bandikui to {name} Taxi ({km} km) | {brand}" />
-  <meta property="og:description" content="Direct cab from Bandikui Junction to {name}. Estimated fare {ow_fare}. Zero advance, verified drivers." />
+  <meta property="og:description" content="Direct taxi from Bandikui Junction to {name}. Estimated fare {ow_fare}. Zero advance, verified drivers." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="{base_url}/routes/bandikui-to-{slug}-taxi.html" />
   <meta property="og:image" content="{base_url}/assets/img/{img}" />
@@ -83,7 +83,7 @@ TEMPLATE = """<!DOCTYPE html>
     <a class="bc-brand" href="../index.html"><img src="../assets/img/logo.svg" alt="{brand} Logo" /><span class="bc-brand-name">Bandikui<span>Taxi</span></span></a>
     <nav class="bc-nav-links" aria-label="Main navigation">
       <a class="bc-nav-link" href="../index.html">Home</a>
-      <a class="bc-nav-link" href="../p/book-cab.html">Book Cab</a>
+      <a class="bc-nav-link" href="../p/book-taxi.html">Book Taxi</a>
       <a class="bc-nav-link" href="../p/track.html">Track Ride</a>
       <a class="bc-nav-link active" href="../p/destinations.html">Routes</a>
     </nav>
@@ -99,7 +99,7 @@ TEMPLATE = """<!DOCTYPE html>
 </header>
 <div class="bc-mobile-drawer" id="bc-mobile-drawer">
   <a href="../index.html">Home</a>
-  <a href="../p/book-cab.html">Book Cab</a>
+  <a href="../p/book-taxi.html">Book Taxi</a>
   <a href="../p/track.html">Track Ride</a>
   <a class="active" href="../p/destinations.html">Routes</a>
   <a href="../p/fare-calculator.html">Fare Calculator</a>
@@ -113,14 +113,14 @@ TEMPLATE = """<!DOCTYPE html>
 <section class="bc-page-hero">
   <span class="bc-tag" style="background:#fefce8;color:#92400e;border-color:#fde047;">{cat} &bull; {km} km &bull; ~{time}</span>
   <h1>Bandikui to {name} Taxi</h1>
-  <p>Direct {cat} cab from Bandikui Junction to {name} ({km} km, ~{time}) &mdash; estimated fares, verified drivers &amp; zero advance.</p>
+  <p>Direct {cat} taxi from Bandikui Junction to {name} ({km} km, ~{time}) &mdash; estimated fares, verified drivers &amp; zero advance.</p>
 </section>
 
 <main class="bc-container bc-section" style="max-width:980px;padding:20px 16px 36px;">
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:stretch;">
     <div class="bc-card" style="padding:20px;border-radius:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
       <div>
-        <img src="../assets/img/{img}" alt="Bandikui to {name} Cab" style="width:100%;height:210px;object-fit:cover;border-radius:14px;margin-bottom:14px;" loading="lazy" />
+        <img src="../assets/img/{img}" alt="Bandikui to {name} Taxi" style="width:100%;height:210px;object-fit:cover;border-radius:14px;margin-bottom:14px;" loading="lazy" />
         <h2 style="font-size:20px;margin-bottom:8px;">Estimated Route &amp; Fare</h2>
         <p style="font-size:14px;color:#334155;margin-bottom:12px;"><b>Distance (Google Maps):</b> ~{km} km ({time})</p>
         <div class="bc-route-fare-box" style="background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:12px;">
@@ -132,7 +132,7 @@ TEMPLATE = """<!DOCTYPE html>
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;">
-        <a class="bc-btn bc-btn-volt bc-btn-shine" href="../p/book-cab.html?dest={dest_q}&km={km}" style="flex:1;min-width:170px;justify-content:center;border-radius:9999px;">Book Cab to {name} &rarr;</a>
+        <a class="bc-btn bc-btn-volt bc-btn-shine" href="../p/book-taxi.html?dest={dest_q}&km={km}" style="flex:1;min-width:170px;justify-content:center;border-radius:9999px;">Book Taxi to {name} &rarr;</a>
         <a class="bc-btn bc-btn-wa" href="https://wa.me/918094006019?text={wa_text}" target="_blank" rel="noopener noreferrer" style="justify-content:center;border-radius:9999px;">WhatsApp</a>
       </div>
     </div>
@@ -171,16 +171,16 @@ for r in routes:
             {
                 "@type": "Question",
                 "name": f"What is the taxi fare from Bandikui to {r['name']}?",
-                "acceptedAnswer": {"@type": "Answer", "text": f"Estimated cab fare from Bandikui to {r['name']} ({km} km, ~{r['time']}) is approximately {ow} one-way and {rt} return. Actual fare may be slightly lower or higher based on toll tax, parking, waiting time, halts, and exact route; final fare is confirmed directly with the driver on Call or WhatsApp before trip start."}
+                "acceptedAnswer": {"@type": "Answer", "text": f"Estimated taxi fare from Bandikui to {r['name']} ({km} km, ~{r['time']}) is approximately {ow} one-way and {rt} return. Actual fare may be slightly lower or higher based on toll tax, parking, waiting time, halts, and exact route; final fare is confirmed directly with the driver on Call or WhatsApp before trip start."}
             },
             {
                 "@type": "Question",
                 "name": f"How long does it take to reach {r['name']} from Bandikui Junction?",
-                "acceptedAnswer": {"@type": "Answer", "text": f"By private cab, Bandikui to {r['name']} is approximately {km} km and takes around {r['time']} depending on traffic."}
+                "acceptedAnswer": {"@type": "Answer", "text": f"By private taxi, Bandikui to {r['name']} is approximately {km} km and takes around {r['time']} depending on traffic."}
             },
             {
                 "@type": "Question",
-                "name": "How can I book a Bandikui Taxi cab?",
+                "name": "How can I book a Bandikui Taxi taxi?",
                 "acceptedAnswer": {"@type": "Answer", "text": "Book online directly through Bandikui Taxi with zero advance, or contact 24/7 dispatch on WhatsApp at +91 80940 06019."}
             }
         ]
@@ -203,7 +203,7 @@ for r in routes:
         rt_fare=rt,
         dest_q=urllib.parse.quote(r["name"]),
         map_q=urllib.parse.quote_plus(r["name"] + ", Rajasthan"),
-        wa_text=urllib.parse.quote(f"Namaste {BRAND_NAME}! Mujhe Bandikui se {r['name']} ({km} km) ke liye cab chahiye."),
+        wa_text=urllib.parse.quote(f"Namaste {BRAND_NAME}! Mujhe Bandikui se {r['name']} ({km} km) ke liye taxi chahiye."),
     )
     out_path = os.path.join(OUT_DIR, f"bandikui-to-{slug}-taxi.html")
     with open(out_path, "w", encoding="utf-8") as fp:
@@ -214,7 +214,7 @@ for r in routes:
 today = date.today().isoformat()
 base_urls = [
     (f"{BASE_URL}/", "weekly"),
-    (f"{BASE_URL}/p/book-cab.html", "weekly"),
+    (f"{BASE_URL}/p/book-taxi.html", "weekly"),
     (f"{BASE_URL}/p/track.html", "weekly"),
     (f"{BASE_URL}/p/support.html", "weekly"),
     (f"{BASE_URL}/p/destinations.html", "weekly"),

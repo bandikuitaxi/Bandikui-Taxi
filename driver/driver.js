@@ -325,9 +325,9 @@
     var idBadgeTxt = document.getElementById("drv-id-badge-txt");
     if (idBadgeTxt) idBadgeTxt.textContent = "DRIVER ID \u2022 #DRV-" + (v.id || "-");
     var carSub = document.getElementById("drv-car-sub");
-    if (carSub) carSub.textContent = (v.model || "Partner Cab") + (v.year ? (" (" + v.year + ")") : "") + " \u2022 " + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + (m.area ? (" \u2022 " + m.area) : "");
-    var specCab = document.getElementById("drv-spec-cab");
-    if (specCab) specCab.textContent = (v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "");
+    if (carSub) carSub.textContent = (v.model || "Partner Taxi") + (v.year ? (" (" + v.year + ")") : "") + " \u2022 " + (v.seats || 4) + " Seats \u2022 " + (v.has_ac !== false ? "AC" : "Non-AC") + (m.area ? (" \u2022 " + m.area) : "");
+    var specTaxi = document.getElementById("drv-spec-taxi");
+    if (specTaxi) specTaxi.textContent = (v.model || "Taxi") + (v.year ? (" (" + v.year + ")") : "");
     var specRate = document.getElementById("drv-spec-rate");
     if (specRate) specRate.textContent = Number(v.rating || 5.0).toFixed(1) + " \u2605";
     var specTrips = document.getElementById("drv-spec-trips");
@@ -343,19 +343,19 @@
     var v = state.driver || {};
     var isVer = v.badge === true || /verified|true/i.test(String(v.badge || ""));
     var name = v.driver || "Bandikui Taxi Partner";
-    var car = (v.model || "Cab") + (v.year ? (" " + v.year) : "") + " (" + (v.seats || 4) + " Seats, " + (v.has_ac !== false ? "AC" : "Non-AC") + ")";
+    var car = (v.model || "Taxi") + (v.year ? (" " + v.year) : "") + " (" + (v.seats || 4) + " Seats, " + (v.has_ac !== false ? "AC" : "Non-AC") + ")";
     var rate = Number(v.rating || 5.0).toFixed(1);
     var trips = Number(v.trips || 0);
     return [
       "\uD83D\uDE95 *BANDIKUI TAXI \u2014 OFFICIAL DRIVER ID*",
       "",
       "\uD83D\uDC64 *Driver:* " + name + (isVer ? " \u2713 Verified" : ""),
-      "\uD83D\uDE98 *Cab:* " + car,
+      "\uD83D\uDE98 *Taxi:* " + car,
       "\u2B50 *Rating:* " + rate + " \u2605  |  \uD83D\uDEE3\uFE0F *Trips:* " + trips,
       (state.phone ? ("\uD83D\uDCDE *Call / WhatsApp:* +91 " + state.phone) : ""),
       "",
       "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501",
-      "\uD83C\uDF10 *Book Cab Online:*",
+      "\uD83C\uDF10 *Book Taxi Online:*",
       "https://bandikuitaxi.github.io/Bandikui-Taxi/",
       "",
       "\uD83E\uDD1D *Join as Driver Partner:*",
@@ -589,8 +589,8 @@
           var areaVal = m.area ? String(m.area).slice(0, 24) : "Bandikui & All Routes";
           var boxY1 = 272, boxY2 = 374;
           var boxes = [
-            { x: 248, y: boxY1, w: 300, h: 88, lbl: "CAB & MODEL", val: String(v.model || "Cab") + (v.year ? (" (" + v.year + ")") : "") },
-            { x: 564, y: boxY1, w: 292, h: 88, lbl: "CAPACITY", val: String(v.seats || 4) + " Seats  \u2022  " + (v.has_ac !== false ? "AC Cab" : "Non-AC") },
+            { x: 248, y: boxY1, w: 300, h: 88, lbl: "TAXI & MODEL", val: String(v.model || "Taxi") + (v.year ? (" (" + v.year + ")") : "") },
+            { x: 564, y: boxY1, w: 292, h: 88, lbl: "CAPACITY", val: String(v.seats || 4) + " Seats  \u2022  " + (v.has_ac !== false ? "AC Taxi" : "Non-AC") },
             { x: 248, y: boxY2, w: 300, h: 88, lbl: "RATING & TRIPS", val: Number(v.rating || 5.0).toFixed(1) + " \u2605  \u2022  " + String(Number(v.trips || 0)) + " Trips" },
             { x: 564, y: boxY2, w: 292, h: 88, lbl: areaLbl, val: areaVal }
           ];
@@ -617,7 +617,7 @@
           ctx.fillText("Book Online: bandikuitaxi.github.io/Bandikui-Taxi", 44, 524);
           ctx.fillStyle = "#ffffff";
           ctx.font = "700 17px sans-serif";
-          ctx.fillText("24x7 Local & Outstation Cabs  \u2022  Bandikui, Dausa & All Routes", 44, 556);
+          ctx.fillText("24x7 Local & Outstation Taxis  \u2022  Bandikui, Dausa & All Routes", 44, 556);
           ctx.restore();
 
           canvasToPngFile(cv, "bandikui-taxi-partner-id.png").then(resolve);
@@ -810,7 +810,7 @@
           var dTitle = String(v.driver || "Assigned Driver").slice(0, 24);
           ctx.fillStyle = "#92400e";
           ctx.font = "800 11.5px sans-serif";
-          ctx.fillText("ASSIGNED PARTNER DRIVER & CAB", 132, 578);
+          ctx.fillText("ASSIGNED PARTNER DRIVER & TAXI", 132, 578);
           ctx.fillStyle = "#0f172a";
           ctx.font = "800 20px sans-serif";
           ctx.fillText(dTitle, 132, 604);
@@ -819,7 +819,7 @@
           }
           ctx.fillStyle = "#334155";
           ctx.font = "700 15px sans-serif";
-          ctx.fillText("+91 " + (state.phone || "-") + "  \u2022  " + String(v.model || "Cab"), 132, 627);
+          ctx.fillText("+91 " + (state.phone || "-") + "  \u2022  " + String(v.model || "Taxi"), 132, 627);
 
           ctx.textAlign = "right";
           ctx.fillStyle = "#0f172a";
@@ -1124,7 +1124,7 @@
 
   function buildCustomerConfirmWaMsg(b) {
     var dName = (state.driver && state.driver.driver) || "Bandikui Taxi Driver";
-    var dModel = (state.driver && state.driver.model) || "Cab";
+    var dModel = (state.driver && state.driver.model) || "Taxi";
     var tripInfo = getTripModeInfo(b);
     var fareNum = Number(b.final_fare || b.estimated_fare || 0);
     return encodeURIComponent(
@@ -1137,7 +1137,7 @@
       "*Trip:* " + tripInfo.pill + " (" + (b.ac_preference ? "AC" : "Non-AC") + ")\n" +
       (fareNum > 0 ? "*Final Fixed Fare:* *\u20B9" + fareNum.toLocaleString("en-IN") + " (Locked \u2713)*\n" : "") +
       "\n*Driver:* " + dName + " (+91 " + (state.phone || "") + ")\n" +
-      "*Cab:* " + dModel + "\n\n" +
+      "*Taxi:* " + dModel + "\n\n" +
       "_Verified fixed fare receipt. Have a safe journey!_"
     );
   }
@@ -1153,7 +1153,7 @@
     var rider = String(b.customer_name || "Guest").trim();
     var talkWaMsg = encodeURIComponent(
       "Hello " + rider + ", I am " + ((state.driver && state.driver.driver) || "Bandikui Taxi Driver") +
-      " (" + ((state.driver && state.driver.model) || "Cab") + ") calling regarding your Booking #" + b.id +
+      " (" + ((state.driver && state.driver.model) || "Taxi") + ") calling regarding your Booking #" + b.id +
       " (" + (b.pickup || "") + " -> " + (b.destination || "") + ") fare and timing."
     );
 
@@ -1466,7 +1466,7 @@
       var fareNum = Number(b.estimated_fare || 0);
       var badgeWaMsg = encodeURIComponent(
         "Hello Bandikui Taxi Team, I am " + (vObj.driver || "Driver") +
-        " (+91 " + (state.phone || "") + ", Partner #DRV-" + (vObj.id || "-") + ", " + (vObj.model || "Cab") + ").\n" +
+        " (+91 " + (state.phone || "") + ", Partner #DRV-" + (vObj.id || "-") + ", " + (vObj.model || "Taxi") + ").\n" +
         "I saw Booking #" + b.id + " was allotted to another driver. I want to get the Verified Blue Badge (✓) to boost my booking allotment priority. Please share the details."
       );
       var upsellBox = isVer ? "" : (
@@ -1750,7 +1750,7 @@
     var isKycAction = rawNote.indexOf("ACTION_NEEDED:") === 0;
     var cleanNote = rawNote.replace(/^ACTION_NEEDED:\s*/i, "").trim();
     var reqWaMsg = encodeURIComponent(
-      "Hello Bandikui Taxi Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", Partner #DRV-" + (v.id || "-") + ", " + (v.model || "Cab") + ").\n" +
+      "Hello Bandikui Taxi Team, I am " + (v.driver || "Driver") + " (+91 " + state.phone + ", Partner #DRV-" + (v.id || "-") + ", " + (v.model || "Taxi") + ").\n" +
       "I want to get the Verified Blue Badge (✓) on my BT Driver Profile to boost my booking priority. Please share the details."
     );
     var docWaMsg = encodeURIComponent(
