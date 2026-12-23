@@ -169,6 +169,7 @@
       width: 100%;
       height: calc(64px + env(safe-area-inset-top, 0px));
       min-height: 64px;
+      max-height: calc(64px + env(safe-area-inset-top, 0px));
       z-index: 95;
       background: #ffffff;
       border-bottom: 1.5px solid var(--drv-line);
@@ -178,8 +179,14 @@
       justify-content: space-between;
       gap: 10px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-      transform: translateZ(0);
+      transform: translate3d(0, 0, 0);
+      -webkit-transform: translate3d(0, 0, 0);
       will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      contain: layout style;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
     .drv-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
     .drv-top-sub { font-size: 11px; font-weight: 700; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
@@ -870,6 +877,7 @@
       width: 100%;
       height: calc(68px + env(safe-area-inset-bottom, 0px));
       min-height: 68px;
+      max-height: calc(68px + env(safe-area-inset-bottom, 0px));
       z-index: 95;
       background: #ffffff;
       border-top: 1.5px solid var(--drv-line);
@@ -878,8 +886,14 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.07);
-      transform: translateZ(0);
+      transform: translate3d(0, 0, 0);
+      -webkit-transform: translate3d(0, 0, 0);
       will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      contain: layout style;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
     .drv-bnav-btn {
       position: relative;

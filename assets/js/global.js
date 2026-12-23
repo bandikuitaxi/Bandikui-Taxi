@@ -221,22 +221,149 @@
   var yearEl = document.getElementById("bc-year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+  var appScrollEl = null;
+  var mobileShellMq = window.matchMedia ? window.matchMedia("(max-width: 1024px)") : null;
+  var scrollHudUpdater = null;
+  var revealWatcherHandler = null;
+
+  function isMobileShellActive() {
+    return Boolean(appScrollEl && mobileShellMq && mobileShellMq.matches);
+  }
+  function getScrollTop() {
+    return isMobileShellActive() ? appScrollEl.scrollTop : (window.scrollY || window.pageYOffset || 0);
+  }
+  function getScrollMax() {
+    return isMobileShellActive()
+      ? (appScrollEl.scrollHeight - appScrollEl.clientHeight)
+      : (document.documentElement.scrollHeight - window.innerHeight);
+  }
+  function scrollPageTo(top, behavior) {
+    var opts = { top: top, behavior: behavior || "auto" };
+    if (isMobileShellActive()) {
+      appScrollEl.scrollTo(opts);
+    } else {
+      window.scrollTo(opts);
+    }
+  }
+  function lockChromeTouchMove(el) {
+    if (!el || el.dataset.bcTouchLocked === "1") return;
+    el.dataset.bcTouchLocked = "1";
+    var ty = 0;
+    el.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches.length === 1) ty = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener("touchmove", function (e) {
+      if (!e.touches || !e.touches.length) return;
+      if (Math.abs(e.touches[0].clientY - ty) > 2 && e.cancelable) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
+  function initAppScrollShell() {
+    if (!document.body) return;
+    var headerEl = document.querySelector(".bc-nav, .bc-book-topbar");
+    var mainEl = document.querySelector("main");
+    if (!headerEl || !mainEl) return;
+
+    lockChromeTouchMove(headerEl);
+    lockChromeTouchMove(document.querySelector(".bc-mobile-bottom-nav"));
+
+    if (!appScrollEl) {
+      appScrollEl = document.getElementById("bc-app-scroll");
+    }
+    if (!appScrollEl) {
+      appScrollEl = document.createElement("div");
+      appScrollEl.id = "bc-app-scroll";
+      var directHero = document.querySelector("body > .bc-page-hero");
+      var footerEl = document.querySelector("body > footer.bc-footer");
+      var insertBeforeNode = directHero || mainEl;
+      document.body.insertBefore(appScrollEl, insertBeforeNode);
+      if (directHero) appScrollEl.appendChild(directHero);
+      appScrollEl.appendChild(mainEl);
+      if (footerEl) appScrollEl.appendChild(footerEl);
+    }
+
+    document.documentElement.classList.add("bc-shell-on");
+
+    if (appScrollEl.dataset.bcScrollBound !== "1") {
+      appScrollEl.dataset.bcScrollBound = "1";
+      var shellTick = false;
+      appScrollEl.addEventListener("scroll", function () {
+        if (shellTick) return;
+        shellTick = true;
+        requestAnimationFrame(function () {
+          shellTick = false;
+          if (scrollHudUpdater) scrollHudUpdater();
+          if (revealWatcherHandler) revealWatcherHandler();
+        });
+      }, { passive: true });
+
+      var baseHeight = window.innerHeight || 0;
+      var lastOrient = window.innerWidth > window.innerHeight ? "l" : "p";
+      function updateKeyboardInset() {
+        var curOrient = window.innerWidth > window.innerHeight ? "l" : "p";
+        if (curOrient !== lastOrient) {
+          lastOrient = curOrient;
+          baseHeight = window.innerHeight || 0;
+        } else if ((window.innerHeight || 0) > baseHeight) {
+          baseHeight = window.innerHeight || 0;
+        }
+        if (!isMobileShellActive()) {
+          document.documentElement.classList.remove("bc-kb-open");
+          document.documentElement.style.setProperty("--bc-kb-inset", "0px");
+          return;
+        }
+        var active = document.activeElement;
+        var isTextInput = Boolean(active && (
+          active.tagName === "TEXTAREA" ||
+          (active.tagName === "INPUT" && !/^(button|checkbox|radio|submit|reset|file|range|color|image)$/i.test(active.type || "")) ||
+          active.isContentEditable
+        ));
+        var vv = window.visualViewport;
+        var vvDiff = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        var winDiff = Math.max(0, baseHeight - (window.innerHeight || 0));
+        var kbOpen = vvDiff > 120 || (isTextInput && (vvDiff > 40 || winDiff > 120));
+        document.documentElement.classList.toggle("bc-kb-open", kbOpen);
+        document.documentElement.style.setProperty("--bc-kb-inset", (kbOpen && vvDiff > 40) ? (Math.round(vvDiff) + "px") : "0px");
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", updateKeyboardInset);
+        window.visualViewport.addEventListener("scroll", updateKeyboardInset);
+      }
+      window.addEventListener("resize", updateKeyboardInset);
+      document.addEventListener("focusin", function () { setTimeout(updateKeyboardInset, 120); });
+      document.addEventListener("focusout", function () { setTimeout(updateKeyboardInset, 120); });
+      if (mobileShellMq) {
+        var onMqChange = function () {
+          updateKeyboardInset();
+          if (scrollHudUpdater) scrollHudUpdater();
+          if (revealWatcherHandler) revealWatcherHandler();
+        };
+        if (mobileShellMq.addEventListener) mobileShellMq.addEventListener("change", onMqChange);
+        else if (mobileShellMq.addListener) mobileShellMq.addListener(onMqChange);
+      }
+    }
+
+    if (scrollHudUpdater) scrollHudUpdater();
+  }
+
   var navEl = document.querySelector(".bc-nav");
   var scrollProgEl = document.createElement("div");
   scrollProgEl.className = "bc-scroll-prog";
   scrollProgEl.setAttribute("aria-hidden", "true");
-  if (navEl && navEl.parentNode) document.body.appendChild(scrollProgEl);
+  if (navEl) navEl.appendChild(scrollProgEl);
 
   if (navEl) {
     var navTick = false;
     function updateScrollHud() {
       navTick = false;
-      var sy = window.scrollY || window.pageYOffset || 0;
+      var sy = getScrollTop();
       navEl.classList.toggle("scrolled", sy > 14);
-      var docH = document.documentElement.scrollHeight - window.innerHeight;
+      var docH = getScrollMax();
       var prog = docH > 0 ? Math.min(1, Math.max(0, sy / docH)) : 0;
       scrollProgEl.style.transform = "scaleX(" + prog.toFixed(4) + ")";
     }
+    scrollHudUpdater = updateScrollHud;
     window.addEventListener("scroll", function () {
       if (navTick) return;
       navTick = true;
@@ -1472,6 +1599,7 @@
       });
     }
 
+    revealWatcherHandler = revealVisibleWatched;
     revealVisibleWatched();
     setTimeout(revealVisibleWatched, 350);
 
@@ -3022,19 +3150,22 @@
             elStep2Err.textContent = msg;
             elStep2Err.style.display = "block";
           }
+          if (focusEl && focusEl.scrollIntoView) {
+            focusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
           if (focusEl && focusEl.focus) focusEl.focus();
           return false;
         }
-        if (!compressedDocs.selfie) return failStep2("Please capture or upload your clear Driver Selfie photo first.");
-        if (!/^[6-9]\d{9}$/.test(phone)) return failStep2("Please enter valid 10-digit WhatsApp / mobile number.", elPhone);
-        if (!name || name.length < 2) return failStep2("Please enter valid driver name.", elName);
-        if (!model) return failStep2("Please enter car model name.", elModel);
-        if (!plate || plate.length < 4) return failStep2("Please enter valid vehicle RC number.", elPlate);
-        if (!dlNo || dlNo.length < 6) return failStep2("Please enter valid Driving License (DL) number.", elDlNo);
+        if (!compressedDocs.selfie) return failStep2("Pehle apni saaf selfie photo lein (upar Camera Kholein button dabayein).", document.querySelector(".jd-selfie-bar"));
+        if (!/^[6-9]\d{9}$/.test(phone)) return failStep2("Sahi 10-digit mobile / WhatsApp number daalein.", elPhone);
+        if (!name || name.length < 2) return failStep2("Apna poora naam daalein.", elName);
+        if (!model) return failStep2("Apni gaadi ka naam / model likhein (jaise Eeco, Dzire, Ertiga).", elModel);
+        if (!plate || plate.length < 4) return failStep2("Sahi gaadi number (RC No.) daalein.", elPlate);
+        if (!dlNo || dlNo.length < 6) return failStep2("Sahi Driving License (DL) number daalein.", elDlNo);
         var cached = checkedPhoneCache[phone];
         if (cached && cached.st && cached.st !== "rejected" && cached.hasDocs) {
           if (elPhoneAlert && elPhoneAlert.scrollIntoView) elPhoneAlert.scrollIntoView({ behavior: "smooth", block: "center" });
-          return failStep2("This mobile number is already registered (" + cached.st + "). Check status above.", elPhone);
+          return failStep2("Ye number pehle se registered hai (" + cached.st + "). Upar Status Dekhein.", elPhone);
         }
         return true;
       }
@@ -3179,6 +3310,15 @@
         throw new Error("Supabase Storage client not loaded.");
       }
 
+      function updateKycCounter() {
+        var keys = ["dl", "rc", "aadhaar", "aadhaar_back", "car"];
+        var ready = keys.filter(function (k) { return Boolean(compressedDocs[k]); }).length;
+        var elProg = document.getElementById("jd-kyc-progress");
+        if (elProg) {
+          elProg.textContent = ready === 5 ? "\u2713 5 / 5 Ready" : (ready + " / 5 Ready");
+        }
+      }
+
       document.querySelectorAll(".jd-file-inp").forEach(function (inp) {
         inp.addEventListener("change", async function () {
           var key = inp.getAttribute("data-doc-key");
@@ -3188,34 +3328,37 @@
           var prev = document.getElementById("jd-prev-" + key);
           var card = inp.closest(".jd-selfie-bar") || inp.closest(".jd-sub-slot") || inp.closest(".jd-doc-card");
           var parentCard = inp.closest(".jd-doc-card");
-          if (badge) badge.textContent = "Optimizing...";
+          if (badge) badge.textContent = "Taiyaar ho rahi...";
           try {
             var blob = await compressDocImage(file, 1200, 0.75);
             compressedDocs[key] = blob;
             if (key === "selfie") selfieAvatarData = await makeMiniAvatar(file);
-            var kb = Math.max(1, Math.round(blob.size / 1024));
-            if (badge) badge.textContent = "\u2713 " + kb + " KB";
+            if (badge) badge.textContent = "\u2713 Ready";
             if (card) card.classList.add("is-ready");
             if (key === "aadhaar" || key === "aadhaar_back") {
-              var bothReady = Boolean(compressedDocs.aadhaar && compressedDocs.aadhaar_back);
+              var aCount = (compressedDocs.aadhaar ? 1 : 0) + (compressedDocs.aadhaar_back ? 1 : 0);
+              var bothReady = aCount === 2;
               var combBadge = document.getElementById("jd-aadhaar-combined-badge");
-              if (combBadge) combBadge.textContent = bothReady ? "\u2713 Front & Back Ready" : "1/2 Ready";
+              if (combBadge) combBadge.textContent = bothReady ? "\u2713 Dono Side Ready" : (aCount + " / 2 Ready");
               if (parentCard) parentCard.classList.toggle("is-ready", bothReady);
             }
             if (prev) {
               var pUrl = URL.createObjectURL(blob);
               prev.innerHTML = '<img src="' + pUrl + '" alt="' + escapeHtml(key) + ' preview" />';
             }
+            updateKycCounter();
           } catch (err) {
             compressedDocs[key] = null;
-            if (badge) badge.textContent = "Retry";
+            if (badge) badge.textContent = "Dobara Lein";
             if (card) card.classList.remove("is-ready");
             if (key === "aadhaar" || key === "aadhaar_back") {
               if (parentCard) parentCard.classList.remove("is-ready");
+              var aCount2 = (compressedDocs.aadhaar ? 1 : 0) + (compressedDocs.aadhaar_back ? 1 : 0);
               var combBadge2 = document.getElementById("jd-aadhaar-combined-badge");
-              if (combBadge2) combBadge2.textContent = "2 Sides Required";
+              if (combBadge2) combBadge2.textContent = aCount2 + " / 2 Ready";
             }
-            showJdStatus(err.message || "Invalid photo", true);
+            updateKycCounter();
+            showJdStatus(err.message || "Sahi photo chunein (JPG/PNG).", true);
           }
         });
       });
@@ -3369,10 +3512,10 @@
               ? '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;color:#0f172a;margin-bottom:12px;"><strong>Owner Team Message:</strong> ' + escapeHtml(meta.note) + '</div>'
               : '') +
             (st === "approved"
-              ? '<div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:14px;padding:14px;margin-bottom:12px;">' +
-                  '<div style="font-size:14px;font-weight:800;margin-bottom:4px;">BT Driver App Ready Hai &#10003;</div>' +
-                  '<div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-bottom:10px;">Apni assigned rides, profile aur Duty On/Off control karne ke liye apna alag BT Driver App open &amp; install karein:</div>' +
-                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-volt" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open &amp; Install BT Driver App &rarr;</a>' +
+              ? '<div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #86efac;color:#0f172a;border-radius:14px;padding:14px;margin-bottom:12px;">' +
+                  '<div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:4px;">BT Driver App Ready Hai &#10003;</div>' +
+                  '<div style="font-size:12.5px;color:#166534;line-height:1.5;margin-bottom:10px;">Apni rides, profile aur Duty On/Off ke liye BT Driver App open &amp; install karein:</div>' +
+                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open &amp; Install Driver App &rarr;</a>' +
                 '</div>'
               : '') +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -3460,12 +3603,12 @@
           return;
         }
         if (!compressedDocs.dl || !compressedDocs.rc || !compressedDocs.aadhaar || !compressedDocs.aadhaar_back || !compressedDocs.car) {
-          showJdStatus("Please upload all 5 KYC photos: DL, RC, Aadhaar Front & Back & Vehicle Photo.", true);
+          showJdStatus("Kripya sabhi 5 photos daalein: DL, RC, Aadhaar (aage + peeche) aur Gaadi ki photo.", true);
           return;
         }
-        if (elDocs && !elDocs.checked) { showJdStatus("Please confirm all uploaded documents are genuine.", true); return; }
+        if (elDocs && !elDocs.checked) { showJdStatus("Kripya upar wale box par tick lagayein (sabhi photos sahi hain).", true); return; }
 
-        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Checking Application..."; }
+        if (elSubmit) { elSubmit.disabled = true; elSubmit.textContent = "Check ho raha hai..."; }
         if (elStatus) elStatus.style.display = "none";
 
         var rates = RATE_MAP[type] || [12, 14];
@@ -3476,8 +3619,8 @@
         updateOwnerHelpLink(phone, name);
 
         if (!window.BC_SB) {
-          showJdStatus("Database connect nahi hua. Niche Owner Team se WhatsApp par baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
+          showJdStatus("Internet / database connect nahi hua. Niche WhatsApp Help par message karein.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
           return;
         }
 
@@ -3524,8 +3667,8 @@
             if (insRes.error || !insRes.data || !insRes.data.ok) {
               var errMsg = (insRes.error && insRes.error.message) || "Insert rejected";
               if (exMeta && exMeta.st === "rejected") {
-                showJdStatus("Naye KYC photos upload ho gaye hain! Re-verification activate karne ke liye niche 'Text Owner Team' par apna number bhejein.", true);
-                if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
+                showJdStatus("Nayi photos upload ho gayi hain! Dobara verify karwane ke liye niche 'WhatsApp Help' par apna number bhejein.", true);
+                if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
                 return;
               }
               throw new Error(errMsg);
@@ -3551,15 +3694,15 @@
           if (elSuccess) elSuccess.style.display = "block";
           if (elSuccessMsg) {
             elSuccessMsg.textContent = alreadyExists
-              ? "Is mobile number par aapki request pehle se registered hai! Niche aapka live Admin status dikh raha hai:"
-              : "Aapki driver request, Live Selfie aur 5 KYC documents (DL, RC, Aadhaar Front & Back, Car Photo) safely Admin Panel me pahuch gaye hain. Niche live status dekhein:";
+              ? "Is mobile number par aapki request pehle se registered hai! Niche apna live status dekhein:"
+              : "Aapki request, Selfie aur 5 KYC photos hamari team ko mil gayi hain. Niche live status dekhein:";
           }
           if (elLiveCard) elLiveCard.innerHTML = renderDriverStatusHtml(savedRow, phone);
           if (elLookupRes) elLookupRes.innerHTML = renderDriverStatusHtml(savedRow, phone);
-          showToast(alreadyExists ? "Existing request status loaded" : "Selfie & KYC docs submitted!");
+          showToast(alreadyExists ? "Existing request status loaded" : "Request & photos submit ho gayi!");
         } catch (err) {
-          showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Owner Team se baat karein.", true);
-          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Submit Request (6 Photos) \u2192"; }
+          showJdStatus("Upload error: " + (err.message || "Storage/Database error") + ". Niche WhatsApp Help par message karein.", true);
+          if (elSubmit) { elSubmit.disabled = false; elSubmit.textContent = "Request Bhejein \u2192"; }
         }
       });
     }
@@ -3571,7 +3714,7 @@
 
     function initRouteBackPill() {
       if ((window.location.pathname || "").toLowerCase().indexOf("/routes/") === -1) return;
-      var hero = document.querySelector("body > .bc-page-hero");
+      var hero = document.querySelector("#bc-app-scroll > .bc-page-hero, body > .bc-page-hero");
       if (!hero || hero.querySelector(".bc-route-back-pill")) return;
       var pill = document.createElement("a");
       pill.className = "bc-route-back-pill";
@@ -3710,7 +3853,7 @@
 
     // Store initial view in DOM cache
     var initialMain = document.querySelector("main");
-    var initialHero = document.querySelector("body > .bc-page-hero");
+    var initialHero = document.querySelector("#bc-app-scroll > .bc-page-hero, body > .bc-page-hero");
     if (initialHero) resolveRelativeUrls(initialHero, shellBase);
     if (initialMain) {
       viewCache[cacheKey(window.location.href)] = {
@@ -3727,10 +3870,10 @@
       var curMain = document.querySelector("main");
       if (!curMain || !entry || !entry.main) return;
       if (push) {
-        scrollCache[cacheKey(window.location.href)] = window.scrollY || 0;
+        scrollCache[cacheKey(window.location.href)] = getScrollTop();
       }
       if (curMain !== entry.main) {
-        document.querySelectorAll("body > .bc-page-hero").forEach(function (el) { el.remove(); });
+        document.querySelectorAll("#bc-app-scroll > .bc-page-hero, body > .bc-page-hero").forEach(function (el) { el.remove(); });
         if (entry.hero) {
           curMain.parentNode.insertBefore(entry.hero, curMain);
         }
@@ -3748,7 +3891,8 @@
       if (push) history.pushState({ bcPjax: true }, "", url.href);
       syncActiveNav(url);
       var targetY = scrollCache[cacheKey(url.href)] || 0;
-      window.scrollTo({ top: targetY, behavior: "instant" });
+      scrollPageTo(targetY, "instant");
+      if (scrollHudUpdater) scrollHudUpdater();
       runViewInitializers();
     }
 
@@ -3845,7 +3989,7 @@
         if (!isPjaxShellUrl(url)) return;
         e.preventDefault();
         if (cacheKey(url.href) === cacheKey(window.location.href)) {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          scrollPageTo(0, "smooth");
           return;
         }
         navigatePjax(url, true);
@@ -3942,7 +4086,7 @@
 
     function canPtr() {
       var p = (window.location.pathname || "").toLowerCase();
-      return (window.scrollY || 0) <= 2 && (p.indexOf("track") !== -1 || p.indexOf("destinations") !== -1);
+      return getScrollTop() <= 2 && (p.indexOf("track") !== -1 || p.indexOf("destinations") !== -1);
     }
 
     document.addEventListener("touchstart", function (e) {
@@ -3955,7 +4099,7 @@
     document.addEventListener("touchmove", function (e) {
       if (!pulling || !e.touches || !e.touches.length) return;
       var dy = e.touches[0].clientY - startY;
-      if (dy < 16 || (window.scrollY || 0) > 2) {
+      if (dy < 16 || getScrollTop() > 2) {
         if (pill) pill.classList.remove("is-visible");
         return;
       }
@@ -4000,7 +4144,7 @@
     document.body.classList.toggle("bc-home-page", onHome);
     document.body.classList.toggle("bc-no-footer", !onHome);
     if ((window.location.pathname || "").toLowerCase().indexOf("/routes/") !== -1) {
-      var rHero = document.querySelector("body > .bc-page-hero");
+      var rHero = document.querySelector("#bc-app-scroll > .bc-page-hero, body > .bc-page-hero");
       if (rHero && !rHero.querySelector(".bc-route-back-pill")) {
         var rPill = document.createElement("a");
         rPill.className = "bc-route-back-pill";
@@ -4030,6 +4174,7 @@
     initDestinationsPage();
     initSupportPage();
     initMobileBottomNav();
+    initAppScrollShell();
     bootAnimmaster();
     initPjaxNavigation();
     if (window.BC_INIT_BLOG_DRV) window.BC_INIT_BLOG_DRV();

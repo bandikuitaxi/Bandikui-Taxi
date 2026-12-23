@@ -1,4 +1,4 @@
-const DRV_CACHE = "bt-driver-v43";
+const DRV_CACHE = "bt-driver-v44";
 const DRV_ASSETS = [
   "./",
   "./index.html",

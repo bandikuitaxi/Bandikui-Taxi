@@ -1059,9 +1059,69 @@
       btn.addEventListener("click", function () {
         state.tab = btn.getAttribute("data-adm-tab");
         renderTab();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        var wrap = document.querySelector(".adm-wrap");
+        if (wrap && window.innerWidth <= 900) {
+          wrap.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
       });
     });
+
+    document.querySelectorAll(".adm-topbar, .adm-bottom-nav").forEach(function (bar) {
+      if (bar.dataset.admTouchLocked === "1") return;
+      bar.dataset.admTouchLocked = "1";
+      var ty = 0;
+      bar.addEventListener("touchstart", function (e) {
+        if (e.touches && e.touches.length === 1) ty = e.touches[0].clientY;
+      }, { passive: true });
+      bar.addEventListener("touchmove", function (e) {
+        if (!e.touches || !e.touches.length) return;
+        if (Math.abs(e.touches[0].clientY - ty) > 2 && e.cancelable) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    });
+
+    (function () {
+      if (window.__admKbInit) return;
+      window.__admKbInit = true;
+      var baseH = window.innerHeight || 0;
+      var lastO = window.innerWidth > window.innerHeight ? "l" : "p";
+      function syncAdmKb() {
+        var curO = window.innerWidth > window.innerHeight ? "l" : "p";
+        if (curO !== lastO) {
+          lastO = curO;
+          baseH = window.innerHeight || 0;
+        } else if ((window.innerHeight || 0) > baseH) {
+          baseH = window.innerHeight || 0;
+        }
+        if (window.innerWidth > 900) {
+          document.documentElement.classList.remove("adm-kb-open");
+          document.documentElement.style.setProperty("--adm-kb-inset", "0px");
+          return;
+        }
+        var el = document.activeElement;
+        var isTxt = Boolean(el && (
+          el.tagName === "TEXTAREA" ||
+          (el.tagName === "INPUT" && !/^(button|checkbox|radio|submit|reset|file|range|color|image)$/i.test(el.type || "")) ||
+          el.isContentEditable
+        ));
+        var vv = window.visualViewport;
+        var vvDiff = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        var winDiff = Math.max(0, baseH - (window.innerHeight || 0));
+        var open = vvDiff > 120 || (isTxt && (vvDiff > 40 || winDiff > 120));
+        document.documentElement.classList.toggle("adm-kb-open", open);
+        document.documentElement.style.setProperty("--adm-kb-inset", (open && vvDiff > 40) ? (Math.round(vvDiff) + "px") : "0px");
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncAdmKb);
+        window.visualViewport.addEventListener("scroll", syncAdmKb);
+      }
+      window.addEventListener("resize", syncAdmKb);
+      document.addEventListener("focusin", function () { setTimeout(syncAdmKb, 120); });
+      document.addEventListener("focusout", function () { setTimeout(syncAdmKb, 120); });
+    })();
 
     document.querySelectorAll("[data-stat-jump]").forEach(function (card) {
       card.addEventListener("click", function () {
