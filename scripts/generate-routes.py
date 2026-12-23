@@ -12,9 +12,9 @@ SITEMAP_FILE = os.path.join(ROOT, "sitemap.xml")
 
 BASE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi"
 BRAND_NAME = "Bandikui Taxi"
-CSS_VER = "18.5"
+CSS_VER = "18.6"
 DATA_VER = "12.3"
-JS_VER = "19.2"
+JS_VER = "19.3"
 DEFAULT_MIN_RATE = 35
 DEFAULT_MAX_RATE = 40
 DEFAULT_RETURN_BUF = 100
@@ -102,6 +102,7 @@ TEMPLATE = """<!DOCTYPE html>
   <a href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
   <a class="active" href="../p/destinations.html">Routes</a>
+  <a href="../p/fare-calculator.html">Fare Calculator</a>
   <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
   <a href="../p/about.html">About &amp; Vision</a>
   <a href="../p/join-driver.html">Join as Driver</a>
@@ -217,6 +218,7 @@ base_urls = [
     (f"{BASE_URL}/p/track.html", "weekly"),
     (f"{BASE_URL}/p/support.html", "weekly"),
     (f"{BASE_URL}/p/destinations.html", "weekly"),
+    (f"{BASE_URL}/p/fare-calculator.html", "weekly"),
     (f"{BASE_URL}/p/about.html", "weekly"),
     (f"{BASE_URL}/p/better-alternative-to-ola-uber-in.html", "weekly"),
     (f"{BASE_URL}/p/join-driver.html", "monthly"),

@@ -2909,6 +2909,414 @@
     });
   }
 
+  var FC_CAB_CLASSES = [
+    { id: "other", label: "Eeco / Van", mult: 1 },
+    { id: "hatchback", label: "Hatchback", mult: 1 },
+    { id: "sedan", label: "Sedan", mult: 14 / 12 },
+    { id: "suv", label: "SUV", mult: 17 / 12 },
+    { id: "tempo", label: "Tempo", mult: 24 / 12 }
+  ];
+  var fcPlacesCache = null;
+  var fcPlacesLoading = false;
+  var fcPlacesWaiters = [];
+
+  function fcCatKey(rawCat, name) {
+    var c = String(rawCat || "").toLowerCase();
+    var n = String(name || "").toLowerCase();
+    if (c.indexOf("hospital") !== -1 || n.indexOf("hospital") !== -1) return "hospital";
+    if (c.indexOf("temple") !== -1 || n.indexOf("balaji") !== -1 || n.indexOf("mata") !== -1 || n.indexOf("mandir") !== -1 || n.indexOf("khatu") !== -1 || n.indexOf("salasar") !== -1) return "temple";
+    if (c.indexOf("wildlife") !== -1 || n.indexOf("sariska") !== -1 || n.indexOf("ranthambore") !== -1) return "wildlife";
+    if (c.indexOf("heritage") !== -1 || n.indexOf("fort") !== -1 || n.indexOf("baori") !== -1 || n.indexOf("taj") !== -1) return "heritage";
+    if (c.indexOf("nearby") !== -1 || c.indexOf("village") !== -1 || c.indexOf("town") !== -1 || c.indexOf("marriage") !== -1) return "town";
+    return "city";
+  }
+
+  function loadAllFarePlaces(cb) {
+    if (fcPlacesCache && fcPlacesCache.length) {
+      if (typeof cb === "function") cb(fcPlacesCache);
+      return;
+    }
+    if (typeof cb === "function") fcPlacesWaiters.push(cb);
+    if (fcPlacesLoading) return;
+    fcPlacesLoading = true;
+    var ROOT = getSiteRoot();
+    var baseList = (DATA.destinations || []).map(function (d) {
+      return {
+        name: String(d.name || ""),
+        km: Number(d.km) || 0,
+        duration: String(d.duration || ""),
+        cat: String(d.category || d.type || "city"),
+        catKey: fcCatKey(d.category || d.type, d.name),
+        slug: "",
+        routeUrl: String(d.routeUrl || "")
+      };
+    }).filter(function (x) { return x.name && x.km > 0; });
+
+    function flush(finalList) {
+      fcPlacesCache = finalList;
+      fcPlacesLoading = false;
+      var q = fcPlacesWaiters.slice();
+      fcPlacesWaiters = [];
+      q.forEach(function (fn) { try { fn(finalList); } catch (e) {} });
+    }
+
+    function mergeAndFinish(extraRoutes, sbPlaces) {
+      var byKey = {};
+      var merged = [];
+      function addItem(item) {
+        var k = normText(item.name);
+        if (!k || !(Number(item.km) > 0)) return;
+        if (byKey[k]) {
+          if (!byKey[k].routeUrl && item.routeUrl) byKey[k].routeUrl = item.routeUrl;
+          if (!byKey[k].slug && item.slug) byKey[k].slug = item.slug;
+          if (!byKey[k].duration && item.duration) byKey[k].duration = item.duration;
+          return;
+        }
+        byKey[k] = item;
+        merged.push(item);
+      }
+      if (Array.isArray(extraRoutes)) {
+        extraRoutes.forEach(function (r) {
+          addItem({
+            name: String(r.name || ""),
+            km: Number(r.km) || 0,
+            duration: String(r.time || ""),
+            cat: String(r.cat || "Route"),
+            catKey: fcCatKey(r.cat, r.name),
+            slug: String(r.slug || ""),
+            routeUrl: r.slug ? ("routes/bandikui-to-" + r.slug + "-taxi.html") : ""
+          });
+        });
+      }
+      baseList.forEach(addItem);
+      if (Array.isArray(sbPlaces)) {
+        sbPlaces.forEach(function (p) {
+          addItem({
+            name: String(p.name || ""),
+            km: Number(p.km) || 0,
+            duration: String(p.duration || ""),
+            cat: String(p.category || p.type || "Custom Route"),
+            catKey: fcCatKey(p.category || p.type, p.name),
+            slug: "",
+            routeUrl: ""
+          });
+        });
+      }
+      merged.sort(function (a, b) {
+        if (a.km !== b.km) return a.km - b.km;
+        return a.name.localeCompare(b.name);
+      });
+      flush(merged);
+    }
+
+    var pJson = fetch(ROOT + "routes-list.json?v=12.3").then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+    var pSb = (window.BC_SB && typeof window.BC_SB.from === "function")
+      ? window.BC_SB.from("places").select("name,km,duration,category").order("name").then(function (res) { return (res && !res.error && Array.isArray(res.data)) ? res.data : []; }).catch(function () { return []; })
+      : Promise.resolve([]);
+
+    Promise.all([pJson, pSb]).then(function (res) {
+      mergeAndFinish(res[0], res[1]);
+    }).catch(function () {
+      mergeAndFinish([], []);
+    });
+  }
+
+  function initFareCalculators() {
+    var ROOT = getSiteRoot();
+    var widgets = document.querySelectorAll("[data-bc-fc-widget]");
+    var tableHost = document.getElementById("bc-fc-table-wrap");
+    if (!widgets.length && !tableHost) return;
+
+    var sharedCab = "other";
+    var tableUpdater = null;
+    var pageWidgetUpdater = null;
+
+    function syncAllCabPills(nextCab) {
+      sharedCab = nextCab;
+      document.querySelectorAll("[data-fc-cab]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab);
+      });
+    }
+
+    widgets.forEach(function (w) {
+      if (w.dataset.fcBound === "1") return;
+      w.dataset.fcBound = "1";
+
+      var destIn = w.querySelector("[data-fc-dest]");
+      var suggEl = w.querySelector("[data-fc-sugg]");
+      var kmIn = w.querySelector("[data-fc-custom-km]");
+      var customWrap = w.querySelector("[data-fc-custom-wrap]");
+      var fareOut = w.querySelector("[data-fc-fare]");
+      var altOut = w.querySelector("[data-fc-alt]");
+      var metaOut = w.querySelector("[data-fc-meta]");
+      var bookBtn = w.querySelector("[data-fc-book]");
+      var waLink = w.querySelector("[data-fc-wa]");
+
+      var places = (DATA.destinations || []).map(function (d) {
+        return { name: String(d.name || ""), km: Number(d.km) || 0, duration: String(d.duration || ""), cat: String(d.category || "Route"), catKey: fcCatKey(d.category, d.name) };
+      }).filter(function (x) { return x.name && x.km > 0; });
+
+      var selTrip = "round";
+      var selCab = sharedCab;
+      var matchedPlace = matchPlace(places, (destIn && destIn.value) || "Mehndipur Balaji Temple") || places[0] || null;
+
+      function getCabObj() {
+        return FC_CAB_CLASSES.find(function (c) { return c.id === selCab; }) || FC_CAB_CLASSES[0];
+      }
+
+      function renderResult() {
+        var cabObj = getCabObj();
+        var typed = (destIn && destIn.value || "").trim();
+        var customKmRaw = kmIn ? Number(kmIn.value) : 0;
+        var usingCustom = Boolean(customWrap && customWrap.open && isFinite(customKmRaw) && customKmRaw > 0);
+        var km = 0;
+        var label = typed || "Destination";
+        var dur = "";
+
+        if (usingCustom) {
+          km = Math.max(15, Math.min(1200, Math.round(customKmRaw)));
+          label = typed || ("Custom Route (" + km + " km)");
+        } else {
+          matchedPlace = typed ? matchPlace(places, typed) : null;
+          if (matchedPlace) {
+            km = Number(matchedPlace.km) || 0;
+            label = matchedPlace.name;
+            dur = matchedPlace.duration || "";
+          }
+        }
+
+        if (km <= 0) {
+          if (fareOut) fareOut.textContent = "Select Route";
+          if (altOut) altOut.textContent = "Pick a destination above or enter approx. km (min 15 km)";
+          if (metaOut) metaOut.textContent = cabObj.label + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip");
+          if (bookBtn) {
+            bookBtn.href = ROOT + "p/book-cab.html?trip=" + (selTrip === "oneway" ? "oneway" : "sameday") + "&cab=" + encodeURIComponent(selCab) + (typed ? "&dest=" + encodeURIComponent(typed) : "");
+          }
+          if (waLink) {
+            waLink.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Namaste Bandikui Taxi Support! Mujhe custom route (" + (typed || "destination") + ") ke liye help chahiye.");
+          }
+          return;
+        }
+
+        var owRange = calcFareRange(km, "oneway", 0, cabObj.mult);
+        var rtRange = calcFareRange(km, "round", 0, cabObj.mult);
+        var primaryText = formatFareRange(selTrip === "oneway" ? owRange : rtRange);
+        var altText = selTrip === "oneway"
+          ? ("Alternate Round Trip: " + formatFareRange(rtRange))
+          : ("Alternate 1-Way Drop: " + formatFareRange(owRange));
+
+        if (fareOut) fareOut.textContent = primaryText;
+        if (altOut) altOut.textContent = altText;
+        if (metaOut) metaOut.textContent = km + " km" + (dur ? " \u2022 " + dur : "") + " \u2022 " + (selTrip === "oneway" ? "1-Way Drop" : "Round Trip") + " \u2022 " + cabObj.label;
+        if (bookBtn) {
+          var qs = new URLSearchParams({
+            dest: label,
+            km: String(km),
+            trip: selTrip === "oneway" ? "oneway" : "sameday",
+            cab: selCab
+          });
+          bookBtn.href = ROOT + "p/book-cab.html?" + qs.toString();
+        }
+        if (waLink) {
+          waLink.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Namaste Bandikui Taxi Support! Mujhe " + label + " (" + km + " km, " + cabObj.label + ", " + (selTrip === "oneway" ? "1-Way" : "Round Trip") + ") booking mein help chahiye.");
+        }
+      }
+
+      function renderSugg() {
+        if (!suggEl || !destIn) return;
+        var q = normText(destIn.value);
+        var exact = matchPlace(places, destIn.value);
+        var showAll = !q || (exact && normText(exact.name) === q);
+        var matches = places.filter(function (p) {
+          if (showAll) return true;
+          return normText(p.name + " " + p.cat).indexOf(q) !== -1;
+        }).slice(0, 12);
+        if (!matches.length) {
+          suggEl.innerHTML = '<div class="bc-fc-sugg-empty">Not listed — open "Enter approx. distance" below (min 15 km).</div>';
+        } else {
+          suggEl.innerHTML = matches.map(function (p) {
+            var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, getCabObj().mult));
+            return (
+              '<button type="button" class="bc-sugg-item" data-fc-pick="' + escapeHtml(p.name) + '">' +
+                '<span>' + escapeHtml(p.name) + ' <small style="color:#64748b;">(' + escapeHtml(p.km) + ' km)</small></span>' +
+                '<span class="bc-sugg-km">' + escapeHtml(ow) + '</span>' +
+              '</button>'
+            );
+          }).join("");
+          suggEl.querySelectorAll("[data-fc-pick]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              destIn.value = btn.getAttribute("data-fc-pick") || "";
+              if (customWrap) customWrap.open = false;
+              if (kmIn) kmIn.value = "";
+              suggEl.classList.remove("show");
+              renderResult();
+            });
+          });
+        }
+      }
+
+      if (destIn) {
+        destIn.addEventListener("focus", function () { renderSugg(); if (suggEl) suggEl.classList.add("show"); });
+        destIn.addEventListener("click", function () { renderSugg(); if (suggEl) suggEl.classList.add("show"); });
+        destIn.addEventListener("input", function () { renderSugg(); if (suggEl) suggEl.classList.add("show"); renderResult(); });
+        document.addEventListener("click", function (ev) {
+          if (!w.contains(ev.target) && suggEl) suggEl.classList.remove("show");
+        });
+      }
+
+      w.querySelectorAll("[data-fc-chip]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          if (destIn) destIn.value = chip.getAttribute("data-fc-chip") || "";
+          if (customWrap) customWrap.open = false;
+          if (kmIn) kmIn.value = "";
+          if (suggEl) suggEl.classList.remove("show");
+          renderResult();
+        });
+      });
+
+      w.querySelectorAll("[data-fc-trip]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selTrip = btn.getAttribute("data-fc-trip") || "round";
+          w.querySelectorAll("[data-fc-trip]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          renderResult();
+        });
+      });
+
+      w.querySelectorAll("[data-fc-cab]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selCab = btn.getAttribute("data-fc-cab") || "other";
+          w.querySelectorAll("[data-fc-cab]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          if (w.getAttribute("data-bc-fc-widget") === "page") {
+            syncAllCabPills(selCab);
+            if (typeof tableUpdater === "function") tableUpdater(selCab);
+          }
+          renderResult();
+        });
+      });
+
+      if (kmIn) {
+        kmIn.addEventListener("input", renderResult);
+        kmIn.addEventListener("blur", function () {
+          var v = Number(kmIn.value);
+          if (kmIn.value && (!isFinite(v) || v < 15)) {
+            kmIn.value = "15";
+            showToast("Minimum approx. distance is 15 km.", "error");
+            renderResult();
+          }
+        });
+      }
+      if (customWrap) customWrap.addEventListener("toggle", renderResult);
+
+      if (w.getAttribute("data-bc-fc-widget") === "page") {
+        pageWidgetUpdater = function (nextCab) {
+          selCab = nextCab;
+          w.querySelectorAll("[data-fc-cab]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab); });
+          renderResult();
+        };
+      }
+
+      loadAllFarePlaces(function (fullList) {
+        places = fullList;
+        renderResult();
+      });
+      onFareConfigChange(function () {
+        if (document.body.contains(w)) renderResult();
+      });
+      renderResult();
+    });
+
+    if (tableHost && tableHost.dataset.fcTableBound !== "1") {
+      tableHost.dataset.fcTableBound = "1";
+      var tbody = document.getElementById("bc-fc-table-body");
+      var countEl = document.getElementById("bc-fc-table-count");
+      var searchEl = document.getElementById("fc-table-search");
+      var catChips = tableHost.querySelectorAll("[data-fc-cat]");
+      var tableCabBtns = tableHost.querySelectorAll("[data-fc-cab]");
+      var tCat = "all";
+      var tQuery = "";
+      var tCab = sharedCab;
+      var tPlaces = [];
+
+      function getTCabObj() {
+        return FC_CAB_CLASSES.find(function (c) { return c.id === tCab; }) || FC_CAB_CLASSES[0];
+      }
+
+      function renderTable() {
+        if (!tbody) return;
+        var cabObj = getTCabObj();
+        var filtered = tPlaces.filter(function (p) {
+          if (tCat !== "all" && p.catKey !== tCat) return false;
+          if (tQuery && normText(p.name + " " + p.cat).indexOf(tQuery) === -1) return false;
+          return true;
+        });
+        if (countEl) countEl.textContent = filtered.length + " route" + (filtered.length === 1 ? "" : "s") + " \u2022 " + cabObj.label;
+        if (!filtered.length) {
+          tbody.innerHTML = '<div class="bc-fc-empty">No matching route found. Use the custom approx. distance calculator above.</div>';
+          return;
+        }
+        tbody.innerHTML = filtered.map(function (p) {
+          var ow = formatFareRange(calcFareRange(p.km, "oneway", 0, cabObj.mult));
+          var rt = formatFareRange(calcFareRange(p.km, "round", 0, cabObj.mult));
+          var rLink = p.routeUrl ? (ROOT + p.routeUrl.replace(/^\.\//, "")) : "";
+          var bookHref = ROOT + "p/book-cab.html?dest=" + encodeURIComponent(p.name) + "&km=" + encodeURIComponent(p.km) + "&trip=sameday&cab=" + encodeURIComponent(tCab);
+          return (
+            '<div class="bc-fc-row">' +
+              '<div class="bc-fc-row-main">' +
+                (rLink
+                  ? '<a class="bc-fc-row-name" href="' + escapeHtml(rLink) + '">' + escapeHtml(p.name) + '</a>'
+                  : '<span class="bc-fc-row-name">' + escapeHtml(p.name) + '</span>') +
+                '<div class="bc-fc-row-meta">' + escapeHtml(p.km) + ' km' + (p.duration ? ' &bull; ' + escapeHtml(p.duration) : '') + ' &bull; ' + escapeHtml(p.cat) + '</div>' +
+              '</div>' +
+              '<div class="bc-fc-row-fares">' +
+                '<div class="bc-fc-fare-cell"><small>1-Way</small><strong>' + escapeHtml(ow) + '</strong></div>' +
+                '<div class="bc-fc-fare-cell is-rt"><small>Round Trip</small><strong>' + escapeHtml(rt) + '</strong></div>' +
+              '</div>' +
+              '<a class="bc-fc-row-book" href="' + escapeHtml(bookHref) + '">Book &rarr;</a>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      tableUpdater = function (nextCab) {
+        tCab = nextCab;
+        tableCabBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-fc-cab") === nextCab); });
+        renderTable();
+      };
+
+      catChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          tCat = chip.getAttribute("data-fc-cat") || "all";
+          catChips.forEach(function (x) { x.classList.toggle("active", x === chip); });
+          renderTable();
+        });
+      });
+
+      tableCabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          tCab = btn.getAttribute("data-fc-cab") || "other";
+          syncAllCabPills(tCab);
+          renderTable();
+          if (typeof pageWidgetUpdater === "function") pageWidgetUpdater(tCab);
+        });
+      });
+
+      if (searchEl) {
+        searchEl.addEventListener("input", function () {
+          tQuery = normText(searchEl.value);
+          renderTable();
+        });
+      }
+
+      loadAllFarePlaces(function (fullList) {
+        tPlaces = fullList;
+        renderTable();
+      });
+      onFareConfigChange(function () {
+        if (document.body.contains(tableHost)) renderTable();
+      });
+    }
+  }
+
   function initSupportPage() {
     var desk = document.getElementById("bc-support-desk");
     if (!desk) return;
@@ -2929,7 +3337,8 @@
       document.getElementById("bc-st-book").textContent = hi ? "\u092c\u0941\u0915\u093f\u0902\u0917" : "Book";
       var stEmail = document.getElementById("bc-st-email");
       if (stEmail) stEmail.textContent = hi ? "\u0908\u092e\u0947\u0932" : "Email";
-      document.getElementById("bc-sb-fare").textContent = hi ? "WhatsApp \u092a\u0930 \u0915\u093f\u0930\u093e\u092f\u093e \u092a\u0942\u091b\u0947\u0902" : "Get Fare on WhatsApp";
+      var sbFare = document.getElementById("bc-sb-fare");
+      if (sbFare) sbFare.textContent = hi ? "WhatsApp \u092a\u0930 \u0915\u093f\u0930\u093e\u092f\u093e \u092a\u0942\u091b\u0947\u0902" : "Get Fare on WhatsApp";
       document.getElementById("bc-sb-chat").textContent = hi ? "WhatsApp \u092a\u0930 \u092d\u0947\u091c\u0947\u0902" : "Send on WhatsApp";
       document.getElementById("bc-sb-book").textContent = hi ? "WhatsApp \u092a\u0930 \u092c\u0941\u0915\u093f\u0902\u0917 \u092d\u0947\u091c\u0947\u0902" : "Send Request on WhatsApp";
       var sbEmail = document.getElementById("bc-sb-email");
@@ -3055,15 +3464,18 @@
       });
     });
 
-    document.getElementById("bc-sw-fare-go").addEventListener("click", function () {
-      var from = (swFrom.value || "Bandikui").trim();
-      var to = swTo.value.trim();
-      if (!to) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
-      var msg = sLang === "hi"
-        ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
-        : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
-      window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
-    });
+    var swFareGo = document.getElementById("bc-sw-fare-go");
+    if (swFareGo) {
+      swFareGo.addEventListener("click", function () {
+        var from = ((swFrom && swFrom.value) || "Bandikui").trim();
+        var to = (swTo && swTo.value || "").trim();
+        if (!to) { showToast(sLang === "hi" ? "\u0915\u0943\u092a\u092f\u093e \u0917\u0902\u0924\u0935\u094d\u092f \u0938\u094d\u0925\u093e\u0928 \u0932\u093f\u0916\u0947\u0902\u0964" : "Please enter a destination.", "error"); return; }
+        var msg = sLang === "hi"
+          ? "\u0928\u092e\u0938\u094d\u0924\u0947 Bandikui Taxi! " + from + " \u0938\u0947 " + to + " \u0915\u093e \u0915\u093f\u0930\u093e\u092f\u093e \u0915\u093f\u0924\u0928\u093e \u0939\u094b\u0917\u093e?"
+          : "Namaste Bandikui Taxi! What is the cab fare from " + from + " to " + to + "?";
+        window.open("https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      });
+    }
 
     document.getElementById("bc-sw-chat-go").addEventListener("click", function () {
       var typed = document.getElementById("bc-sw-chat-msg").value.trim();
@@ -3093,7 +3505,7 @@
     if (!nav) {
       var ROOT = getSiteRoot();
       var p = (location.pathname || "").toLowerCase();
-      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
+      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("fare-calculator") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
       var isTrack = p.indexOf("track") !== -1;
       var isSupport = p.indexOf("support") !== -1 || p.indexOf("contact") !== -1;
       var isHome = !isDest && !isTrack && !isSupport && (p.endsWith("/") || p.endsWith("/index.html") || p.indexOf("/p/") === -1);
@@ -3155,7 +3567,7 @@
 
     function syncActiveNav(url) {
       var p = (url.pathname || "").toLowerCase();
-      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
+      var isDest = p.indexOf("destinations") !== -1 || p.indexOf("fare-calculator") !== -1 || p.indexOf("/routes/") !== -1 || p.indexOf("/posts/") !== -1;
       var isTrack = p.indexOf("track") !== -1;
       var isSupport = p.indexOf("support") !== -1 || p.indexOf("contact") !== -1;
       var isHome = !isDest && !isTrack && !isSupport && (p.endsWith("/") || p.endsWith("/index.html") || p.indexOf("/p/") === -1);
@@ -4089,6 +4501,7 @@
       initTrackPage();
       initDestinationsPage();
       initSupportPage();
+      initFareCalculators();
       if (window.BC_INIT_BLOG_DRV) window.BC_INIT_BLOG_DRV();
       syncPublicCeoProfile();
       syncPublicFareConfig(false);
@@ -4288,7 +4701,7 @@
 
     // Background prefetch all bottom-nav shell tabs + travel guides + route thumbnails so switching is 0ms instant
     setTimeout(function () {
-      ["index.html", "p/track.html", "p/destinations.html", "p/support.html"].forEach(function (rel) {
+      ["index.html", "p/track.html", "p/destinations.html", "p/fare-calculator.html", "p/support.html"].forEach(function (rel) {
         var target = ROOT + rel;
         if (cacheKey(target) !== cacheKey(window.location.href)) {
           fetchHtml(target).catch(function () {});
@@ -4458,6 +4871,7 @@
     initTrackPage();
     initDestinationsPage();
     initSupportPage();
+    initFareCalculators();
     initMobileBottomNav();
     initAppScrollShell();
     bootAnimmaster();

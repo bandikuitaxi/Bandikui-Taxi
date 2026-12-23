@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=18.5" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=18.6" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How quickly can I get a cab confirmed on WhatsApp?", "acceptedAnswer": {"@type": "Answer", "text": "Simply tap WhatsApp Book or message +91 80940 06019 — our Bandikui dispatch team confirms driver details within minutes, 24/7."}}, {"@type": "Question", "name": "How do I track my booking status online?", "acceptedAnswer": {"@type": "Answer", "text": "Open Track Ride, enter your 10-digit phone number, and view live Pending or Confirmed status directly from our database."}}, {"@type": "Question", "name": "Do you provide same-day waiting at Mehndipur Balaji or Abhaneri?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Select Same-Day Return or pick one of our Darshan/Heritage Packages — our driver waits comfortably while your family completes darshan."}}]}
@@ -58,6 +58,7 @@
   <a href="../p/book-cab.html">Book Cab</a>
   <a href="../p/track.html">Track Ride</a>
   <a href="../p/destinations.html">Routes</a>
+  <a href="../p/fare-calculator.html">Fare Calculator</a>
   <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>
   <a href="../p/about.html">About &amp; Vision</a>
   <a href="../p/join-driver.html">Join as Driver</a>
@@ -115,29 +116,53 @@
     <div class="bc-support-body bc-sup-body">
       <div id="bc-sp-fare">
         <div class="bc-sup-tip-bar">
-          <span>Tip: Want an instant fare range without waiting?</span>
-          <a href="destinations.html">View All Routes &rarr;</a>
+          <span>Instant estimate &mdash; no wait!</span>
+          <a href="fare-calculator.html">Full 63-Route Fare Sheet &rarr;</a>
         </div>
-        <div class="bc-quick-tags bc-sup-chips">
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Mehndipur Balaji">Balaji Temple</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Jaipur">Jaipur / JAI</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Abhaneri">Abhaneri</button>
-          <button type="button" class="bc-loc-tag" data-s-route="Bandikui|Dausa">Dausa</button>
-        </div>
-        <div class="bc-grid-2 bc-sup-row">
-          <div class="bc-form-group">
-            <label for="bc-sw-from" id="bc-slbl-from">From</label>
-            <input class="bc-input bc-sup-input" id="bc-sw-from" value="Bandikui" maxlength="80" />
+        <div class="bc-fc-inline" data-bc-fc-widget="support">
+          <div class="bc-quick-tags bc-sup-chips">
+            <button type="button" class="bc-loc-tag" data-fc-chip="Mehndipur Balaji Temple">Balaji</button>
+            <button type="button" class="bc-loc-tag" data-fc-chip="Jaipur City & Airport">Jaipur / JAI</button>
+            <button type="button" class="bc-loc-tag" data-fc-chip="Abhaneri Chand Baori">Abhaneri</button>
+            <button type="button" class="bc-loc-tag" data-fc-chip="Dausa">Dausa</button>
           </div>
-          <div class="bc-form-group">
-            <label for="bc-sw-to" id="bc-slbl-to">Destination</label>
-            <input class="bc-input bc-sup-input" id="bc-sw-to" placeholder="e.g. Balaji / Jaipur" maxlength="80" />
+          <div class="bc-form-group bc-dest-wrap" style="margin-bottom:8px;">
+            <label for="bc-sup-fc-dest" id="bc-slbl-to">Destination</label>
+            <input class="bc-input bc-sup-input" id="bc-sup-fc-dest" data-fc-dest type="search" autocomplete="off" value="Mehndipur Balaji Temple" placeholder="Type Balaji, Jaipur, SMS Hospital..." maxlength="100" />
+            <div class="bc-suggestions" data-fc-sugg></div>
           </div>
+          <details class="bc-fc-custom" data-fc-custom-wrap>
+            <summary>Not listed? Enter approx. distance (min 15 km)</summary>
+            <div class="bc-fc-custom-body">
+              <input class="bc-input bc-sup-input" data-fc-custom-km type="number" inputmode="numeric" min="15" max="1200" step="5" placeholder="Approx. one-way km (e.g. 45)" />
+            </div>
+          </details>
+          <div class="bc-fc-trip-row">
+            <button type="button" class="bc-fc-chip active" data-fc-trip="round">Round Trip</button>
+            <button type="button" class="bc-fc-chip" data-fc-trip="oneway">1-Way Drop</button>
+          </div>
+          <div class="bc-fc-cab-row">
+            <button type="button" class="bc-fc-chip active" data-fc-cab="other">Eeco / Van</button>
+            <button type="button" class="bc-fc-chip" data-fc-cab="hatchback">Hatchback</button>
+            <button type="button" class="bc-fc-chip" data-fc-cab="sedan">Sedan</button>
+            <button type="button" class="bc-fc-chip" data-fc-cab="suv">SUV</button>
+            <button type="button" class="bc-fc-chip" data-fc-cab="tempo">Tempo</button>
+          </div>
+          <div class="bc-fc-result">
+            <div class="bc-fc-res-top">
+              <span class="bc-fc-res-lbl">Estimated Fare Range</span>
+              <span class="bc-fc-res-meta" data-fc-meta>35 km &bull; Round Trip &bull; Eeco / Van</span>
+            </div>
+            <div class="bc-fc-res-big" data-fc-fare>₹1,325 – ₹1,500</div>
+            <div class="bc-fc-res-alt" data-fc-alt>Alternate 1-Way Drop: ₹1,225 – ₹1,400</div>
+          </div>
+          <div class="bc-fare-disclaimer" style="margin:8px 0 10px;">
+            <p><strong>Estimated Fare Only:</strong> Indicative range — not final. Toll, parking, waiting, halts &amp; exact route apply. Confirm final fare with your driver on Call/WhatsApp before trip start.</p>
+            <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। ट्रिप शुरू होने से पहले ड्राइवर से अंतिम किराया तय कर लें।</p>
+          </div>
+          <a class="bc-btn bc-btn-volt bc-btn-shine bc-fc-book-cta" data-fc-book href="book-cab.html?dest=Mehndipur%20Balaji%20Temple&amp;km=35&amp;trip=sameday&amp;cab=other">Book This Trip Online &rarr;</a>
+          <p class="bc-fc-help-line">Custom route or need help? <a data-fc-wa href="https://wa.me/918094006019?text=Namaste%20Bandikui%20Taxi%20Support%2C%20mujhe%20booking%20mein%20help%20chahiye." target="_blank" rel="noopener noreferrer">Ask Support on WhatsApp</a></p>
         </div>
-        <button type="button" class="bc-wa-submit bc-sup-btn-wa" id="bc-sw-fare-go">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span id="bc-sb-fare">Get Fare on WhatsApp</span>
-        </button>
       </div>
 
       <div id="bc-sp-chat" style="display:none;">
@@ -324,6 +349,6 @@
 <script defer src="../assets/js/data.js?v=12.3"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="../assets/js/global.js?v=19.2"></script>
+<script defer src="../assets/js/global.js?v=19.3"></script>
 </body>
 </html>
