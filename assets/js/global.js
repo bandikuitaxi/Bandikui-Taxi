@@ -3657,6 +3657,42 @@
     }
   }
 
+  function initPaymentPolicyPage() {
+    var wrap = document.getElementById("bc-pp-page");
+    if (!wrap || wrap.dataset.ppBound === "1") return;
+    wrap.dataset.ppBound = "1";
+    var tabs = wrap.querySelectorAll("[data-pp-lang]");
+    var panes = wrap.querySelectorAll("[data-pp-pane]");
+    if (!tabs.length || !panes.length) return;
+    function setLang(lang) {
+      var next = lang === "hi" ? "hi" : "en";
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-pp-lang") === next;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", String(on));
+      });
+      panes.forEach(function (p) {
+        p.classList.toggle("active", p.getAttribute("data-pp-pane") === next);
+      });
+      try { localStorage.setItem("bt_pp_lang", next); } catch (e) {}
+    }
+    tabs.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setLang(btn.getAttribute("data-pp-lang"));
+      });
+    });
+    var initial = "en";
+    try {
+      var qLang = new URLSearchParams(window.location.search).get("lang");
+      if (qLang === "hi" || qLang === "en") initial = qLang;
+      else {
+        var saved = localStorage.getItem("bt_pp_lang");
+        if (saved === "hi" || saved === "en") initial = saved;
+      }
+    } catch (e) {}
+    setLang(initial);
+  }
+
   function initPjaxNavigation() {
     if (isBookingAppPage()) return;
     var ROOT = getSiteRoot();
@@ -4635,6 +4671,7 @@
       initDestinationsPage();
       initSupportPage();
       initFareCalculators();
+      initPaymentPolicyPage();
       if (window.BC_INIT_BLOG_DRV) window.BC_INIT_BLOG_DRV();
       syncPublicCeoProfile();
       syncPublicFareConfig(false);
@@ -5005,6 +5042,7 @@
     initDestinationsPage();
     initSupportPage();
     initFareCalculators();
+    initPaymentPolicyPage();
     initMobileBottomNav();
     initAppScrollShell();
     bootAnimmaster();

@@ -5686,11 +5686,64 @@ a.bc-fc-row-name:hover { color: #2563eb; text-decoration: underline; }
 .bc-pp-wrap {
   max-width: 820px;
   margin: 0 auto;
-  padding: 18px 16px 24px;
+  padding: 16px 16px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
+.bc-pp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #e2e8f0;
+  padding: 5px;
+  border-radius: 14px;
+}
+.bc-pp-tab {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.bc-pp-tab.active {
+  background: #0f172a;
+  color: #facc15;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+}
+.bc-pp-pane {
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+}
+.bc-pp-pane.active { display: flex; }
+.bc-pp-summary {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.bc-pp-sum-head h2 {
+  font-size: 18px;
+  color: #14532d;
+  margin: 3px 0 8px;
+}
+.bc-pp-summary ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #14532d;
+}
+.bc-pp-summary .bc-sup-kicker { color: #15803d; }
 .bc-pp-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
