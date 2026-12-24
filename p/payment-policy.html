@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=19.1" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=19.2" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bc-has-bottom-nav bc-no-footer">
@@ -84,49 +84,46 @@
       <!-- Quick Summary -->
       <section class="bc-pp-summary">
         <div class="bc-pp-sum-head">
-          <span class="bc-sup-kicker">Quick Summary</span>
-          <h2>Read in 10 Seconds</h2>
+          <span class="bc-sup-kicker">When to Pay?</span>
+          <h2>Example: Total Fare &#8377;1,400 (Round Trip)</h2>
         </div>
-        <ul>
-          <li><strong>&#8377;0 while booking online</strong> &mdash; pay nothing on the website.</li>
-          <li><strong>50% at pickup</strong> &mdash; pay half before the taxi starts moving.</li>
-          <li><strong>50% at drop point</strong> &mdash; pay the other half before getting down <em>(on round trips, before stepping out to visit temple/fort)</em>.</li>
-          <li><strong>UPI or Cash</strong> &mdash; UPI counts as paid only after the money reaches the account <em>(not just a screenshot)</em>.</li>
-        </ul>
+        <div class="bc-pp-timeline">
+          <div class="bc-pp-trow">
+            <div class="bc-pp-tinfo"><strong>1. Now (Online Booking)</strong><span>Nothing to pay on website</span></div>
+            <span class="bc-pp-tamt">&#8377;0</span>
+          </div>
+          <div class="bc-pp-trow is-amber">
+            <div class="bc-pp-tinfo"><strong>2. At Bandikui (Before Start)</strong><span>Pay half fare (50%) when sitting in taxi</span></div>
+            <span class="bc-pp-tamt">&#8377;700</span>
+          </div>
+          <div class="bc-pp-trow is-dark">
+            <div class="bc-pp-tinfo"><strong>3. Reach Mehndipur (Before Getting Down)</strong><span>Pay balance half (50%) &mdash; <b>Full fare done!</b></span></div>
+            <span class="bc-pp-tamt">&#8377;700</span>
+          </div>
+          <div class="bc-pp-trow is-done">
+            <div class="bc-pp-tinfo"><strong>4. Back to Bandikui (Return)</strong><span>Driver waits &amp; drops you back &mdash; nothing more to pay</span></div>
+            <span class="bc-pp-tamt">&#8377;0</span>
+          </div>
+        </div>
+        <p class="bc-pp-sum-foot"><strong>Total paid:</strong> &#8377;700 + &#8377;700 = <strong>&#8377;1,400</strong>. Pay by Cash or UPI (UPI counts only after money reaches the account).</p>
       </section>
 
-      <!-- 3-Step Visual Split -->
-      <div class="bc-pp-stats">
-        <div class="bc-pp-stat">
-          <span class="bc-pp-step">1. Online Book</span>
-          <strong>&#8377;0</strong>
-          <small>Pay nothing now</small>
-        </div>
-        <div class="bc-pp-stat is-amber">
-          <span class="bc-pp-step">2. At Pickup</span>
-          <strong>50%</strong>
-          <small>Before trip starts</small>
-        </div>
-        <div class="bc-pp-stat is-dark">
-          <span class="bc-pp-step">3. At Drop</span>
-          <strong>50%</strong>
-          <small>Before getting down</small>
-        </div>
-      </div>
-
-      <!-- Easy Real Example -->
+      <!-- One-Way vs Round Trip -->
       <section class="bc-pp-example">
         <div class="bc-pp-ex-head">
-          <span class="bc-sup-kicker">Simple Example &bull; Round Trip</span>
-          <h2>Example: Bandikui &harr; Mehndipur Balaji</h2>
+          <span class="bc-sup-kicker">Easy Difference</span>
+          <h2>One-Way vs Round Trip</h2>
         </div>
-        <p>Suppose you book a <strong>Round Trip</strong> (Bandikui &rarr; Mehndipur &rarr; Bandikui):</p>
-        <ul>
-          <li>Pay <strong>50%</strong> when sitting in the taxi at <strong>Bandikui</strong> (before starting).</li>
-          <li>Pay the remaining <strong>50%</strong> at <strong>Mehndipur</strong> before stepping out &mdash; your full fare is done here!</li>
-          <li>The driver waits safely in parking. Take your time for darshan peacefully, and when you come back, the driver drops you back at <strong>Bandikui</strong>.</li>
-        </ul>
-        <p class="bc-pp-ex-note"><strong>What is One-Way vs Round Trip?</strong> <em>One-Way Drop</em> = drop only, no return wait. <em>Round Trip</em> = go + wait at parking + return to pickup place.</p>
+        <div class="bc-pp-compare">
+          <div class="bc-pp-cmp-box">
+            <strong>One-Way Drop</strong>
+            <p>Drop only, no return wait. Pay <b>50%</b> at start + <b>50%</b> before getting down.</p>
+          </div>
+          <div class="bc-pp-cmp-box">
+            <strong>Round Trip (Return)</strong>
+            <p>Go + wait + come back. Pay <b>50%</b> at start + <b>50%</b> before stepping out to visit &mdash; return is <b>&#8377;0</b>!</p>
+          </div>
+        </div>
       </section>
 
       <!-- Why This Rule -->
@@ -173,49 +170,46 @@
       <!-- Quick Summary -->
       <section class="bc-pp-summary">
         <div class="bc-pp-sum-head">
-          <span class="bc-sup-kicker">शॉर्ट में समझें</span>
-          <h2>सिर्फ 10 सेकंड में पढ़ें</h2>
+          <span class="bc-sup-kicker">किराया कब देना है?</span>
+          <h2>उदाहरण: मान लें कुल किराया &#8377;1,400 है (राउंड ट्रिप)</h2>
         </div>
-        <ul>
-          <li><strong>ऑनलाइन बुकिंग पर &#8377;0</strong> &mdash; वेबसाइट पर अभी कोई पैसा नहीं देना है।</li>
-          <li><strong>चलने से पहले 50%</strong> &mdash; आधा किराया गाड़ी शुरू होने से पहले पिकअप पर दें।</li>
-          <li><strong>पहुँचने पर 50%</strong> &mdash; बाकी आधा उतरने से पहले दें <em>(राउंड ट्रिप में मंदिर या किला घूमने उतरने से पहले)</em>।</li>
-          <li><strong>UPI या नकद</strong> &mdash; UPI तभी पक्का माना जाएगा जब पैसे खाते में आ जाएं <em>(सिर्फ स्क्रीनशॉट नहीं चलेगा)</em>।</li>
-        </ul>
+        <div class="bc-pp-timeline">
+          <div class="bc-pp-trow">
+            <div class="bc-pp-tinfo"><strong>1. अभी (वेबसाइट पर बुकिंग)</strong><span>अभी एक रुपया भी नहीं देना है</span></div>
+            <span class="bc-pp-tamt">&#8377;0</span>
+          </div>
+          <div class="bc-pp-trow is-amber">
+            <div class="bc-pp-tinfo"><strong>2. बांदीकुई में (गाड़ी चलने से पहले)</strong><span>टैक्सी में बैठते समय आधा किराया (50%) दें</span></div>
+            <span class="bc-pp-tamt">&#8377;700</span>
+          </div>
+          <div class="bc-pp-trow is-dark">
+            <div class="bc-pp-tinfo"><strong>3. मेहंदीपुर पहुँचकर (उतरने से पहले)</strong><span>बाकी आधा (50%) दें &mdash; <b>पूरा किराया यहीं खत्म!</b></span></div>
+            <span class="bc-pp-tamt">&#8377;700</span>
+          </div>
+          <div class="bc-pp-trow is-done">
+            <div class="bc-pp-tinfo"><strong>4. वापस बांदीकुई आने पर</strong><span>आराम से दर्शन करके आइए &mdash; <b>वापसी पर कुछ नहीं देना!</b></span></div>
+            <span class="bc-pp-tamt">&#8377;0</span>
+          </div>
+        </div>
+        <p class="bc-pp-sum-foot"><strong>कुल दिया:</strong> &#8377;700 + &#8377;700 = <strong>&#8377;1,400</strong> (दोबारा कुछ नहीं देना)। नकद या UPI दे सकते हैं &mdash; UPI में पैसे खाते में आने के बाद ही पेमेंट माना जाएगा।</p>
       </section>
 
-      <!-- 3-Step Visual Split -->
-      <div class="bc-pp-stats">
-        <div class="bc-pp-stat">
-          <span class="bc-pp-step">1. ऑनलाइन बुकिंग</span>
-          <strong>&#8377;0</strong>
-          <small>अभी कुछ नहीं देना</small>
-        </div>
-        <div class="bc-pp-stat is-amber">
-          <span class="bc-pp-step">2. पिकअप पर</span>
-          <strong>50%</strong>
-          <small>चलने से पहले</small>
-        </div>
-        <div class="bc-pp-stat is-dark">
-          <span class="bc-pp-step">3. पहुँचने पर</span>
-          <strong>50%</strong>
-          <small>उतरने से पहले</small>
-        </div>
-      </div>
-
-      <!-- Easy Real Example -->
+      <!-- One-Way vs Round Trip -->
       <section class="bc-pp-example">
         <div class="bc-pp-ex-head">
-          <span class="bc-sup-kicker">आसान उदाहरण &bull; राउंड ट्रिप</span>
-          <h2>उदाहरण: बांदीकुई &harr; मेहंदीपुर बालाजी</h2>
+          <span class="bc-sup-kicker">आसान फर्क</span>
+          <h2>One-Way और Round Trip क्या है?</h2>
         </div>
-        <p>मान लीजिए आपने <strong>राउंड ट्रिप</strong> (बांदीकुई &rarr; मेहंदीपुर &rarr; बांदीकुई) बुक की है:</p>
-        <ul>
-          <li><strong>50% किराया</strong> <strong>बांदीकुई</strong> में गाड़ी में बैठते समय (चलने से पहले) दें।</li>
-          <li>बाकी <strong>50% किराया</strong> <strong>मेहंदीपुर</strong> में उतरने से पहले दें &mdash; यहाँ पूरा किराया क्लियर हो जाएगा!</li>
-          <li>ड्राइवर पार्किंग में इंतज़ार करेंगे। आप आराम से दर्शन करके आइए, फिर वह आपको वापस <strong>बांदीकुई</strong> छोड़ देंगे।</li>
-        </ul>
-        <p class="bc-pp-ex-note"><strong>One-Way और Round Trip में फर्क:</strong> <em>One-Way</em> = सिर्फ छोड़कर जाना (वापसी नहीं)। <em>Round Trip</em> = जाना + पार्किंग में इंतज़ार + वापस छोड़ना।</p>
+        <div class="bc-pp-compare">
+          <div class="bc-pp-cmp-box">
+            <strong>One-Way (सिर्फ जाना)</strong>
+            <p>ड्राइवर छोड़कर लौट जाएगा। <b>50%</b> चलने से पहले + <b>50%</b> उतरने से पहले।</p>
+          </div>
+          <div class="bc-pp-cmp-box">
+            <strong>Round Trip (आना-जाना)</strong>
+            <p>जाना + इंतज़ार + वापस छोड़ना। <b>50%</b> चलने से पहले + <b>50%</b> घूमने उतरने से पहले &mdash; वापसी पर <b>&#8377;0</b>!</p>
+          </div>
+        </div>
       </section>
 
       <!-- Why This Rule -->

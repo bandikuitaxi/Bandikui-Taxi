@@ -951,16 +951,40 @@
     }
     var policyEx = document.getElementById("bk-policy-example");
     if (policyEx) {
+      var amtTag = halfTxt ? halfTxt.replace(/[()]/g, "").trim() : "";
+      var rowAmt = amtTag ? ("50% " + amtTag) : "50%";
       if (ctx.isOneWay) {
         policyEx.innerHTML = isHi
-          ? '<p class="bc-pp-live-one"><strong>One-Way नियम:</strong> पिकअप पर <strong>50%</strong>' + halfTxt + ' और पहुँचकर उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें।</p>'
-          : '<p class="bc-pp-live-one"><strong>One-Way rule:</strong> Pay <strong>50%</strong>' + halfTxt + ' at pickup &amp; <strong>50%</strong>' + halfTxt + ' at drop before stepping out.</p>';
+          ? '<div class="bc-pp-live-title">किराया कब देना है? (One-Way)</div>' +
+            '<div class="bc-pp-mini-rows">' +
+              '<div class="bc-pp-mrow"><span>1. अभी (बुकिंग पर)</span><b>&#8377;0</b></div>' +
+              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (चलने से पहले)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (उतरने से पहले)</span><b>' + rowAmt + '</b></div>' +
+            '</div>'
+          : '<div class="bc-pp-live-title">When to Pay? (One-Way)</div>' +
+            '<div class="bc-pp-mini-rows">' +
+              '<div class="bc-pp-mrow"><span>1. Now (online booking)</span><b>&#8377;0</b></div>' +
+              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (before start)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (before getting down)</span><b>' + rowAmt + '</b></div>' +
+            '</div>';
       } else {
         policyEx.innerHTML = isHi
-          ? '<div class="bc-pp-live-title">राउंड ट्रिप (' + esc(ctx.pickupShort) + ' &harr; ' + esc(ctx.destShort) + ')</div>' +
-            '<p><strong>' + esc(ctx.pickupShort) + '</strong> में बैठते समय <strong>50%</strong>' + halfTxt + ' और <strong>' + esc(ctx.destShort) + '</strong> में उतरने से पहले बाकी <strong>50%</strong>' + halfTxt + ' दें। ड्राइवर पास में / पार्किंग में इंतज़ार कर वापस छोड़ देंगे।</p>'
-          : '<div class="bc-pp-live-title">Round Trip (' + esc(ctx.pickupShort) + ' &harr; ' + esc(ctx.destShort) + ')</div>' +
-            '<p>Pay <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(ctx.pickupShort) + '</strong> before start, and <strong>50%</strong>' + halfTxt + ' at <strong>' + esc(ctx.destShort) + '</strong> before stepping out. Driver waits nearby / at parking &amp; drops you back.</p>';
+          ? '<div class="bc-pp-live-title">किराया कब देना है? (राउंड ट्रिप)</div>' +
+            '<div class="bc-pp-mini-rows">' +
+              '<div class="bc-pp-mrow"><span>1. अभी (बुकिंग पर)</span><b>&#8377;0</b></div>' +
+              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (चलने से पहले)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (उतरने से पहले)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-free"><span>4. वापस ' + esc(ctx.pickupShort) + ' आने पर</span><b>&#8377;0 (खत्म!)</b></div>' +
+            '</div>' +
+            '<p class="bc-pp-mini-note">ड्राइवर पास में / पार्किंग में इंतज़ार कर वापस छोड़ देंगे &mdash; वापसी पर कुछ नहीं देना।</p>'
+          : '<div class="bc-pp-live-title">When to Pay? (Round Trip)</div>' +
+            '<div class="bc-pp-mini-rows">' +
+              '<div class="bc-pp-mrow"><span>1. Now (online booking)</span><b>&#8377;0</b></div>' +
+              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (before start)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (before getting down)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-free"><span>4. Return to ' + esc(ctx.pickupShort) + '</span><b>&#8377;0 (All paid!)</b></div>' +
+            '</div>' +
+            '<p class="bc-pp-mini-note">Driver waits nearby / at parking &amp; drops you back &mdash; nothing to pay on return.</p>';
       }
       policyEx.style.display = "block";
     }
