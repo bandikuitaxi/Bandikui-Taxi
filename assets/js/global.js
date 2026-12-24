@@ -3663,31 +3663,148 @@
     wrap.dataset.ppBound = "1";
     var tabs = wrap.querySelectorAll("[data-pp-lang]");
     var panes = wrap.querySelectorAll("[data-pp-pane]");
+    var modeBtns = wrap.querySelectorAll("[data-pp-mode]");
+    var fareBtns = wrap.querySelectorAll("[data-pp-fare]");
+    var fareInp = document.getElementById("ppx-fare-inp");
+    var journeyEl = document.getElementById("ppx-journey");
+    var optNote = document.getElementById("ppx-opt-note");
     if (!tabs.length || !panes.length) return;
+
+    var curLang = "hi";
+    var curMode = "round";
+    var curFare = 1400;
+
+    function fmtRs(n) {
+      return "\u20B9" + Math.round(n).toLocaleString("en-IN");
+    }
+
+    function renderJourney() {
+      var hi = curLang === "hi";
+      var hTitle = document.getElementById("ppx-hero-title");
+      var hSub = document.getElementById("ppx-hero-sub");
+      var sKick = document.getElementById("ppx-sim-kicker");
+      var sTitle = document.getElementById("ppx-sim-title");
+      var mRound = document.getElementById("ppx-mode-round");
+      var mOw = document.getElementById("ppx-mode-ow");
+      var fLbl = document.getElementById("ppx-fare-lbl");
+      if (hTitle) hTitle.textContent = hi ? "भुगतान नियम (Payment Policy)" : "Payment & Trip Policy";
+      if (hSub) hSub.textContent = hi
+        ? "कब, कहाँ और कितना किराया देना है — नीचे Live Guide से 10 सेकंड में साफ समझें।"
+        : "See exactly when and how much to pay — tap below to preview live step-by-step.";
+      if (sKick) sKick.textContent = hi ? "Live Guide • खुद देखें" : "Interactive Guide";
+      if (sTitle) sTitle.textContent = hi ? "पैसा कब देना है?" : "When Do You Pay?";
+      if (mRound) mRound.textContent = hi ? "राउंड ट्रिप" : "Round Trip";
+      if (mOw) mOw.textContent = hi ? "वन-वे ड्रॉप" : "One-Way Drop";
+      if (fLbl) fLbl.textContent = hi ? "कुल किराया चुनें:" : "Pick total fare:";
+
+      if (!journeyEl) return;
+      var total = Math.max(200, Math.min(50000, Math.round(Number(curFare) || 1400)));
+      var half1 = Math.round(total / 2);
+      var half2 = total - half1;
+      var steps = [];
+      if (curMode === "oneway") {
+        steps = hi
+          ? [
+              { dot: "1", cls: "is-zero", title: "अभी — वेबसाइट पर बुकिंग", sub: "ऑनलाइन एक रुपया भी नहीं देना है", amt: fmtRs(0), tag: "FREE" },
+              { dot: "\u2713", cls: "is-pay-last", title: "जगह पहुँचकर (गाड़ी से उतरने से पहले)", sub: "सीधे ड्राइवर को नकद या UPI — पूरा किराया खत्म!", amt: fmtRs(total), tag: "100%" }
+            ]
+          : [
+              { dot: "1", cls: "is-zero", title: "Now — Online Booking", sub: "Pay nothing on the website", amt: fmtRs(0), tag: "FREE" },
+              { dot: "\u2713", cls: "is-pay-last", title: "At Drop Point (before stepping out)", sub: "Pay full fare by Cash or UPI — trip & payment done!", amt: fmtRs(total), tag: "100%" }
+            ];
+        if (optNote) {
+          optNote.innerHTML = hi
+            ? "<strong>कुल दिया:</strong> " + fmtRs(total) + " (एक ही बार में पहुँचने पर) &bull; नकद या UPI (पैसे खाते में आने पर मान्य)।"
+            : "<strong>Total paid:</strong> " + fmtRs(total) + " once at drop &bull; Cash or UPI (valid only once received in account).";
+        }
+      } else {
+        steps = hi
+          ? [
+              { dot: "1", cls: "is-zero", title: "अभी — वेबसाइट पर बुकिंग", sub: "अभी कुछ नहीं देना, बुकिंग Pending सेव होगी", amt: fmtRs(0), tag: "FREE" },
+              { dot: "2", cls: "is-amber", title: "बांदीकुई में (गाड़ी चलने से पहले)", sub: "गाड़ी में बैठकर आधा किराया दें (जैसे: बांदीकुई → मेहंदीपुर)", amt: fmtRs(half1), tag: "50%" },
+              { dot: "3", cls: "is-pay-last", title: "जगह पहुँचकर (घूमने / दर्शन उतरने से पहले)", sub: "बाकी आधा दें — पूरा " + fmtRs(total) + " यहीं खत्म!", amt: fmtRs(half2), tag: "50%" },
+              { dot: "\u2713", cls: "is-free", title: "वापस आने पर (घर / स्टेशन)", sub: "ड्राइवर आराम से इंतज़ार कर वापस छोड़ देंगे — अब कुछ नहीं देना!", amt: fmtRs(0), tag: "DONE" }
+            ]
+          : [
+              { dot: "1", cls: "is-zero", title: "Now — Online Booking", sub: "Pay nothing now; booking saves as Pending", amt: fmtRs(0), tag: "FREE" },
+              { dot: "2", cls: "is-amber", title: "At Pickup (before taxi starts)", sub: "Pay half fare when sitting in the taxi", amt: fmtRs(half1), tag: "50%" },
+              { dot: "3", cls: "is-pay-last", title: "At Drop Place (before stepping out)", sub: "Pay remaining half — full " + fmtRs(total) + " done!", amt: fmtRs(half2), tag: "50%" },
+              { dot: "\u2713", cls: "is-free", title: "Back at Pickup (Return)", sub: "Driver waits & drops you back — nothing more to pay!", amt: fmtRs(0), tag: "DONE" }
+            ];
+        if (optNote) {
+          optNote.innerHTML = hi
+            ? "<strong>ऑप्शनल:</strong> बार-बार पेमेंट नहीं करना हो तो <strong>शुरू में ही पूरा " + fmtRs(total) + " (100%)</strong> दे सकते हैं &bull; फिर पूरे सफर में कुछ नहीं देना!"
+            : "<strong>Optional:</strong> Prefer paying once? You can pay <strong>" + fmtRs(total) + " (100%) at pickup</strong> — nothing more to pay during or after the trip!";
+        }
+      }
+
+      journeyEl.innerHTML = steps.map(function (s, idx) {
+        var last = idx === steps.length - 1;
+        return (
+          '<div class="bc-ppx-step ' + s.cls + (last ? ' is-last' : '') + '">' +
+            '<div class="bc-ppx-rail"><span class="bc-ppx-dot">' + s.dot + '</span>' + (last ? '' : '<span class="bc-ppx-line"></span>') + '</div>' +
+            '<div class="bc-ppx-sbody"><strong>' + s.title + '</strong><span>' + s.sub + '</span></div>' +
+            '<div class="bc-ppx-sbadge"><b>' + s.amt + '</b><small>' + s.tag + '</small></div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
     function setLang(lang) {
-      var next = lang === "hi" ? "hi" : "en";
+      curLang = lang === "en" ? "en" : "hi";
       tabs.forEach(function (t) {
-        var on = t.getAttribute("data-pp-lang") === next;
+        var on = t.getAttribute("data-pp-lang") === curLang;
         t.classList.toggle("active", on);
         t.setAttribute("aria-selected", String(on));
       });
       panes.forEach(function (p) {
-        p.classList.toggle("active", p.getAttribute("data-pp-pane") === next);
+        p.classList.toggle("active", p.getAttribute("data-pp-pane") === curLang);
       });
-      try { localStorage.setItem("bt_pp_lang", next); } catch (e) {}
+      try { localStorage.setItem("bt_pp_lang", curLang); } catch (e) {}
+      renderJourney();
     }
+
     tabs.forEach(function (btn) {
+      btn.addEventListener("click", function () { setLang(btn.getAttribute("data-pp-lang")); });
+    });
+    modeBtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
-        setLang(btn.getAttribute("data-pp-lang"));
+        curMode = btn.getAttribute("data-pp-mode") === "oneway" ? "oneway" : "round";
+        modeBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+        renderJourney();
       });
     });
-    var initial = "en";
+    fareBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        curFare = Number(btn.getAttribute("data-pp-fare")) || 1400;
+        if (fareInp) fareInp.value = String(curFare);
+        fareBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+        renderJourney();
+      });
+    });
+    if (fareInp) {
+      fareInp.addEventListener("input", function () {
+        var v = Number(fareInp.value);
+        if (isFinite(v) && v >= 100) {
+          curFare = v;
+          fareBtns.forEach(function (b) { b.classList.toggle("active", Number(b.getAttribute("data-pp-fare")) === v); });
+          renderJourney();
+        }
+      });
+    }
+
+    var initial = "hi";
     try {
       var qLang = new URLSearchParams(window.location.search).get("lang");
       if (qLang === "hi" || qLang === "en") initial = qLang;
       else {
         var saved = localStorage.getItem("bt_pp_lang");
         if (saved === "hi" || saved === "en") initial = saved;
+      }
+      var qMode = new URLSearchParams(window.location.search).get("mode");
+      if (qMode === "oneway" || qMode === "round") {
+        curMode = qMode;
+        modeBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-pp-mode") === curMode); });
       }
     } catch (e) {}
     setLang(initial);

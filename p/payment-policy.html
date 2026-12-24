@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.google.com https://maps.google.com; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="color-scheme" content="light" />
-  <title>Payment &amp; Trip Policy | Bandikui Taxi</title>
-  <meta name="description" content="Simple Bandikui Taxi payment policy in English and Hindi: One-Way pay 100% at drop point; Round Trip pay 50% at pickup and 50% before stepping out to visit." />
+  <title>Payment Policy | Bandikui Taxi</title>
+  <meta name="description" content="Bandikui Taxi official Payment & Trip Policy in Hindi and English. See exact payment timing step-by-step for One-Way (100% at drop) and Round Trip (50% start / 50% drop / ₹0 return)." />
   <link rel="canonical" href="https://bandikuitaxi.github.io/Bandikui-Taxi/p/payment-policy.html" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bandikuitaxi.github.io/Bandikui-Taxi/p/payment-policy.html" />
   <meta property="og:title" content="Payment &amp; Trip Policy | Bandikui Taxi" />
-  <meta property="og:description" content="₹0 online while booking. One-Way: pay 100% at drop. Round Trip: pay 50% at pickup and 50% before stepping out to visit (UPI or Cash)." />
+  <meta property="og:description" content="Clear step-by-step payment guide: ₹0 online booking, One-Way 100% at drop, Round Trip 50% before start & 50% before stepping out (₹0 on return)." />
   <meta property="og:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-taxi.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://bandikuitaxi.github.io/Bandikui-Taxi/assets/img/hero-taxi.jpg" />
@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=19.2" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=19.3" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bc-has-bottom-nav bc-no-footer">
@@ -63,189 +63,192 @@
   <a class="bc-mobile-cta" href="../p/support.html">Need Help? Support Desk</a>
 </div>
 
-<main class="bc-pp-main" id="bc-pp-page">
-  <section class="bc-sup-hero bc-pp-hero">
-    <div class="bc-sup-hero-inner">
-      <span class="bc-sup-live-pill"><span class="bc-dot-live"></span> Simple &amp; Clear Payment Rules</span>
-      <h1>Payment &amp; Trip Policy</h1>
-      <p>Clear and simple rules &mdash; pick your language below to read easily.</p>
+<main class="bc-ppx-main" id="bc-pp-page">
+  <!-- Official Dark Slate Hero -->
+  <section class="bc-ppx-hero">
+    <div class="bc-ppx-hero-inner">
+      <div class="bc-ppx-meta-row">
+        <span class="bc-ppx-doc-pill">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          OFFICIAL POLICY &bull; BT-PAY-2026
+        </span>
+      </div>
+      <h1 id="ppx-hero-title">भुगतान नियम (Payment Policy)</h1>
+      <p id="ppx-hero-sub">कब, कहाँ और कितना किराया देना है &mdash; नीचे Live Example के साथ 10 सेकंड में साफ समझें।</p>
+
+      <!-- Hindi FIRST, then English -->
+      <div class="bc-ppx-langbar" role="tablist" aria-label="Language">
+        <button type="button" class="bc-ppx-langbtn active" role="tab" aria-selected="true" data-pp-lang="hi">हिन्दी</button>
+        <button type="button" class="bc-ppx-langbtn" role="tab" aria-selected="false" data-pp-lang="en">English</button>
+      </div>
     </div>
   </section>
 
-  <div class="bc-pp-wrap">
-    <!-- 2 Language Tabs -->
-    <div class="bc-pp-tabs" role="tablist" aria-label="Choose language">
-      <button type="button" class="bc-pp-tab active" role="tab" aria-selected="true" data-pp-lang="en">English</button>
-      <button type="button" class="bc-pp-tab" role="tab" aria-selected="false" data-pp-lang="hi">हिन्दी</button>
-    </div>
+  <div class="bc-ppx-wrap">
+    <!-- Interactive Live Payment Journey Card (Shared, Auto-Translated!) -->
+    <section class="bc-ppx-sim" aria-label="Interactive payment timing guide">
+      <div class="bc-ppx-sim-top">
+        <div>
+          <span class="bc-ppx-kicker" id="ppx-sim-kicker">Interactive Guide</span>
+          <h2 id="ppx-sim-title">आपका पैसा कब देना है? (खुद चुनकर देखें)</h2>
+        </div>
+        <div class="bc-ppx-mode" role="group" aria-label="Trip type">
+          <button type="button" class="active" data-pp-mode="round" id="ppx-mode-round">राउंड ट्रिप</button>
+          <button type="button" data-pp-mode="oneway" id="ppx-mode-ow">वन-वे ड्रॉप</button>
+        </div>
+      </div>
 
-    <!-- ==================== ENGLISH TAB ==================== -->
-    <div class="bc-pp-pane active" role="tabpanel" data-pp-pane="en">
-      <!-- Quick Summary -->
-      <section class="bc-pp-summary">
-        <div class="bc-pp-sum-head">
-          <span class="bc-sup-kicker">When to Pay?</span>
-          <h2>Example: Total Fare &#8377;1,400 (Round Trip)</h2>
+      <div class="bc-ppx-farebar">
+        <span class="bc-ppx-farebar-lbl" id="ppx-fare-lbl">कुल किराया चुनें:</span>
+        <div class="bc-ppx-presets">
+          <button type="button" data-pp-fare="800">&#8377;800</button>
+          <button type="button" class="active" data-pp-fare="1400">&#8377;1,400</button>
+          <button type="button" data-pp-fare="2000">&#8377;2,000</button>
+          <button type="button" data-pp-fare="3000">&#8377;3,000</button>
         </div>
-        <div class="bc-pp-timeline">
-          <div class="bc-pp-trow">
-            <div class="bc-pp-tinfo"><strong>1. Now (Online Booking)</strong><span>Nothing to pay on website</span></div>
-            <span class="bc-pp-tamt">&#8377;0</span>
-          </div>
-          <div class="bc-pp-trow is-amber">
-            <div class="bc-pp-tinfo"><strong>2. At Bandikui (Before Start)</strong><span>Pay half fare (50%) when sitting in taxi</span></div>
-            <span class="bc-pp-tamt">&#8377;700</span>
-          </div>
-          <div class="bc-pp-trow is-dark">
-            <div class="bc-pp-tinfo"><strong>3. Reach Mehndipur (Before Getting Down)</strong><span>Pay balance half (50%) &mdash; <b>Full fare done!</b></span></div>
-            <span class="bc-pp-tamt">&#8377;700</span>
-          </div>
-          <div class="bc-pp-trow is-done">
-            <div class="bc-pp-tinfo"><strong>4. Back to Bandikui (Return)</strong><span>Driver waits &amp; drops you back &mdash; nothing more to pay</span></div>
-            <span class="bc-pp-tamt">&#8377;0</span>
-          </div>
+        <div class="bc-ppx-custom">
+          <span>&#8377;</span>
+          <input type="number" id="ppx-fare-inp" inputmode="numeric" min="200" max="50000" step="50" value="1400" aria-label="Custom total fare" />
         </div>
-        <p class="bc-pp-sum-foot"><strong>Total paid:</strong> &#8377;700 + &#8377;700 = <strong>&#8377;1,400</strong>. <em>Prefer paying once? You can also pay <strong>100% at pickup</strong> and enjoy a hassle-free trip.</em> Cash or UPI (UPI counts only after money reaches the account).</p>
-      </section>
+      </div>
 
-      <!-- One-Way vs Round Trip -->
-      <section class="bc-pp-example">
-        <div class="bc-pp-ex-head">
-          <span class="bc-sup-kicker">Easy Difference</span>
-          <h2>One-Way vs Round Trip</h2>
+      <!-- Dynamic Visual Journey Steps -->
+      <div class="bc-ppx-journey" id="ppx-journey"></div>
+
+      <div class="bc-ppx-opt-note" id="ppx-opt-note"></div>
+    </section>
+
+    <!-- ==================== HINDI PANE (DEFAULT FIRST) ==================== -->
+    <div class="bc-pp-pane active" role="tabpanel" data-pp-pane="hi">
+      <!-- Why Policy Card -->
+      <section class="bc-ppx-why">
+        <div class="bc-ppx-why-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
-        <div class="bc-pp-compare">
-          <div class="bc-pp-cmp-box">
-            <strong>One-Way Drop</strong>
-            <p>Drop only, no return wait. Pay full <b>100%</b> when you reach your drop place, before getting down.</p>
-          </div>
-          <div class="bc-pp-cmp-box">
-            <strong>Round Trip (Return)</strong>
-            <p>Go + wait + come back. Pay <b>50%</b> at start + <b>50%</b> before stepping out to visit &mdash; return is <b>&#8377;0</b>!</p>
-          </div>
+        <div>
+          <h3>यह नियम क्यों लागू किया गया?</h3>
+          <p>पहले कुछ राउंड ट्रिप में यात्री बिना भुगतान किए ही ड्रॉप जगह से निकल गए थे, जिससे हमारे स्थानीय ड्राइवरों को डीज़ल व समय का नुकसान हुआ और बकाया लेने के लिए पुलिस शिकायत तक करनी पड़ी। किसी भी ईमानदार यात्री या ड्राइवर को दोबारा ऐसी परेशानी न हो &mdash; इसलिए अब सभी बुकिंग्स पर यह स्पष्ट और लिखित नियम लागू है।</p>
         </div>
       </section>
 
-      <!-- Why This Rule -->
-      <section class="bc-pp-why">
-        <div class="bc-pp-why-head">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <h2>Why Did We Make This Rule?</h2>
-        </div>
-        <p>Earlier, on a few round trips, some passengers quietly left the drop place without paying. Our local drivers lost fuel and time, and we had to follow up and file police complaints to recover the money. We do not want honest families or drivers to go through that stress again &mdash; so we made this simple <strong>50% / 50% rule</strong> to keep every trip clear and safe for everyone.</p>
-      </section>
+      <!-- Official 6-Card Rules Grid -->
+      <div class="bc-ppx-sec-head">
+        <span class="bc-ppx-kicker">Section 1 &bull; Standard Rules</span>
+        <h2>आधिकारिक भुगतान व यात्रा नियम</h2>
+      </div>
+      <div class="bc-ppx-grid">
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 01</span>
+          <h3>बुकिंग पर &#8377;0 ऑनलाइन चार्ज</h3>
+          <p>वेबसाइट पर बुकिंग रिक्वेस्ट करने के लिए कोई ऑनलाइन पैसा नहीं लगता। ड्राइवर आवंटित होने तक बुकिंग <strong>Pending</strong> रहेगी।</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 02</span>
+          <h3>चलने से पहले पक्का किराया तय करें</h3>
+          <p>ऑनलाइन दिखने वाला किराया केवल अनुमानित रेंज है। सफर शुरू करने से पहले आवंटित ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया पक्का कर लें।</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 03</span>
+          <h3>वन-वे 100% &bull; राउंड ट्रिप 50/50</h3>
+          <p><strong>वन-वे (सिर्फ जाना):</strong> पहुँचकर उतरने से पहले पूरा 100% दें। <strong>राउंड ट्रिप:</strong> पिकअप पर 50% व घूमने उतरने से पहले बाकी 50% दें (चाहें तो शुरू में पूरा 100% भी दे सकते हैं)।</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-red"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 04</span>
+          <h3>UPI तभी मान्य जब खाते में आ जाए</h3>
+          <p>नकद या UPI (PhonePe / GPay / Paytm) दे सकते हैं। <strong>केवल स्क्रीनशॉट, SMS या Pending स्क्रीन मान्य नहीं होगी</strong> &mdash; राशि खाते में प्राप्त होने पर ही भुगतान पूरा माना जाएगा।</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-slate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 05</span>
+          <h3>वेटिंग समय व संपर्क न होने पर</h3>
+          <p>राउंड ट्रिप में ड्राइवर तय समय तक प्रतीक्षा करेंगे। अतिरिक्त समय के लिए पहले कॉल करें। वापसी समय के बाद <strong>30&ndash;45 मिनट तक संपर्क न होने</strong> या अन्य वाहन से लौटने पर ड्राइवर टीम को बताकर जा सकते हैं (पूरा हुए सफर का पैसा रिफंड नहीं होगा)।</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 06</span>
+          <h3>टोल, पार्किंग व फ्री कैंसिल</h3>
+          <p>टोल टैक्स, पार्किंग, एंट्री टिकट व अतिरिक्त स्टॉप बिल के अनुसार अलग से देय होंगे। <strong>ड्राइवर के पिकअप के लिए निकलने से पहले कैंसिल करना बिल्कुल फ्री है।</strong></p>
+        </article>
+      </div>
 
-      <!-- Simple Full Rules -->
-      <section class="bc-pp-card">
-        <div class="bc-pp-card-head">
-          <span class="bc-sup-kicker">Full Rules</span>
-          <h2>Simple Trip &amp; Payment Rules</h2>
+      <div class="bc-ppx-foot">
+        <div class="bc-ppx-stamp">Policy ID: <strong>BT-PAY-2026</strong> &bull; Bandikui Taxi &bull; सभी ऑनलाइन व ऑफलाइन बुकिंग्स पर लागू</div>
+        <div class="bc-pp-cta">
+          <a class="bc-btn bc-btn-volt bc-btn-shine" href="book-taxi.html">अभी टैक्सी बुक करें &rarr;</a>
+          <a class="bc-btn bc-btn-outline" href="fare-calculator.html">किराया देखें</a>
+          <a class="bc-btn bc-btn-outline" href="support.html">सपोर्ट डेस्क</a>
         </div>
-        <ol class="bc-pp-list">
-          <li><strong>No online payment at booking:</strong> It costs <strong>&#8377;0</strong> to send a booking request on the website. Your booking stays <strong>Pending</strong> until we assign a driver.</li>
-          <li><strong>Fix the final fare before starting:</strong> Prices shown online are estimates. Please talk to your driver on Call or WhatsApp and confirm the final fare before the ride begins.</li>
-          <li><strong>When to pay (One-Way vs Round Trip):</strong>
-            <ul>
-              <li><strong>One-Way Drop (drop only):</strong> Pay <strong>100%</strong> full fare when you reach the drop place, before leaving the taxi.</li>
-              <li><strong>Round Trip (go + wait + return):</strong> Pay <strong>50%</strong> at pickup before starting, and the remaining <strong>50%</strong> before stepping out to visit or do darshan (like Bhangarh Fort, Mehndipur Balaji, Sariska, Abhaneri). Nothing more to pay on return! <em>(Optional: If you prefer paying once, you may pay <strong>100% at pickup</strong>.)</em></li>
-            </ul>
-          </li>
-          <li><strong>Cash or UPI (account check only):</strong> You can pay by <strong>Cash or UPI</strong> to the driver (or the official account given during booking). UPI payment is accepted <strong>only when the money actually reaches the account</strong>. Screenshots or &ldquo;Pending&rdquo; screens alone are not enough.</li>
-          <li><strong>Toll, parking &amp; extra stops:</strong> Toll tax, parking fee, entry tickets, border tax, or extra stops not in the plan are paid extra as per actual bill or what you agree with the driver.</li>
-          <li><strong>Waiting time &amp; missed contact (Round Trips):</strong> The driver will wait for the time decided before the trip. Need more time? Just call the driver. If we cannot reach you for <strong>30&ndash;45 minutes</strong> after the return time, or you go back by another vehicle, the driver can leave after telling our Support team. Money already paid for the completed side will not be returned.</li>
-          <li><strong>Free cancel before dispatch:</strong> If your plan or train time changes, please tell the driver or Support Desk early. Cancelling before the driver leaves for pickup is completely free.</li>
-        </ol>
-      </section>
-
-      <div class="bc-pp-cta">
-        <a class="bc-btn bc-btn-volt bc-btn-shine" href="book-taxi.html">Book a Taxi Now &rarr;</a>
-        <a class="bc-btn bc-btn-outline" href="terms.html">Terms of Service</a>
-        <a class="bc-btn bc-btn-outline" href="support.html">Support Desk</a>
       </div>
     </div>
 
-    <!-- ==================== HINDI TAB ==================== -->
-    <div class="bc-pp-pane" role="tabpanel" data-pp-pane="hi">
-      <!-- Quick Summary -->
-      <section class="bc-pp-summary">
-        <div class="bc-pp-sum-head">
-          <span class="bc-sup-kicker">किराया कब देना है?</span>
-          <h2>उदाहरण: मान लें कुल किराया &#8377;1,400 है (राउंड ट्रिप)</h2>
+    <!-- ==================== ENGLISH PANE ==================== -->
+    <div class="bc-pp-pane" role="tabpanel" data-pp-pane="en">
+      <!-- Why Policy Card -->
+      <section class="bc-ppx-why">
+        <div class="bc-ppx-why-ico" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
-        <div class="bc-pp-timeline">
-          <div class="bc-pp-trow">
-            <div class="bc-pp-tinfo"><strong>1. अभी (वेबसाइट पर बुकिंग)</strong><span>अभी एक रुपया भी नहीं देना है</span></div>
-            <span class="bc-pp-tamt">&#8377;0</span>
-          </div>
-          <div class="bc-pp-trow is-amber">
-            <div class="bc-pp-tinfo"><strong>2. बांदीकुई में (गाड़ी चलने से पहले)</strong><span>टैक्सी में बैठते समय आधा किराया (50%) दें</span></div>
-            <span class="bc-pp-tamt">&#8377;700</span>
-          </div>
-          <div class="bc-pp-trow is-dark">
-            <div class="bc-pp-tinfo"><strong>3. मेहंदीपुर पहुँचकर (उतरने से पहले)</strong><span>बाकी आधा (50%) दें &mdash; <b>पूरा किराया यहीं खत्म!</b></span></div>
-            <span class="bc-pp-tamt">&#8377;700</span>
-          </div>
-          <div class="bc-pp-trow is-done">
-            <div class="bc-pp-tinfo"><strong>4. वापस बांदीकुई आने पर</strong><span>आराम से दर्शन करके आइए &mdash; <b>वापसी पर कुछ नहीं देना!</b></span></div>
-            <span class="bc-pp-tamt">&#8377;0</span>
-          </div>
-        </div>
-        <p class="bc-pp-sum-foot"><strong>कुल दिया:</strong> &#8377;700 + &#8377;700 = <strong>&#8377;1,400</strong>। <em>बार-बार पेमेंट नहीं करना चाहते? आप चाहें तो <strong>शुरू में ही पूरा 100%</strong> भी दे सकते हैं &mdash; फिर पूरे सफर में कुछ नहीं देना!</em> नकद या UPI दे सकते हैं (UPI में पैसे खाते में आने के बाद ही पेमेंट माना जाएगा)।</p>
-      </section>
-
-      <!-- One-Way vs Round Trip -->
-      <section class="bc-pp-example">
-        <div class="bc-pp-ex-head">
-          <span class="bc-sup-kicker">आसान फर्क</span>
-          <h2>One-Way और Round Trip क्या है?</h2>
-        </div>
-        <div class="bc-pp-compare">
-          <div class="bc-pp-cmp-box">
-            <strong>One-Way (सिर्फ जाना)</strong>
-            <p>ड्राइवर छोड़कर लौट जाएगा। पहुँचकर उतरने से पहले पूरा <b>100%</b> किराया दें।</p>
-          </div>
-          <div class="bc-pp-cmp-box">
-            <strong>Round Trip (आना-जाना)</strong>
-            <p>जाना + इंतज़ार + वापस छोड़ना। <b>50%</b> चलने से पहले + <b>50%</b> घूमने उतरने से पहले &mdash; वापसी पर <b>&#8377;0</b>!</p>
-          </div>
+        <div>
+          <h3>Why This Policy Was Introduced</h3>
+          <p>In the past, on a few round trips, passengers left the drop point without completing payment &mdash; causing fuel and time losses for local drivers and requiring formal follow-up and police complaints to recover the dues. To prevent such stress for honest riders and drivers alike, every booking now follows this clear written policy.</p>
         </div>
       </section>
 
-      <!-- Why This Rule -->
-      <section class="bc-pp-why">
-        <div class="bc-pp-why-head">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <h2>यह नियम क्यों बनाना पड़ा?</h2>
-        </div>
-        <p>पहले कुछ राउंड ट्रिप में कुछ यात्री बिना पैसे दिए ही भीड़ में निकल गए थे। इससे हमारे लोकल ड्राइवरों को डीज़ल और समय का नुकसान हुआ और पैसे लेने के लिए पुलिस में शिकायत तक करनी पड़ी। हम नहीं चाहते कि किसी अच्छे यात्री या ड्राइवर को ऐसी परेशानी हो &mdash; इसलिए सबकी सुविधा और भरोसे के लिए यह आसान <strong>50% / 50% नियम</strong> बनाया गया है।</p>
-      </section>
+      <!-- Official 6-Card Rules Grid -->
+      <div class="bc-ppx-sec-head">
+        <span class="bc-ppx-kicker">Section 1 &bull; Standard Rules</span>
+        <h2>Official Payment &amp; Trip Rules</h2>
+      </div>
+      <div class="bc-ppx-grid">
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 01</span>
+          <h3>&#8377;0 Online Booking Charge</h3>
+          <p>Submitting a booking request on the website costs <strong>&#8377;0</strong>. Your booking remains <strong>Pending</strong> until a verified driver is allotted.</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 02</span>
+          <h3>Confirm Final Fare Before Start</h3>
+          <p>Online fares are indicative estimates only. Always confirm the final fare (including halts or waiting) with your allotted driver on Call or WhatsApp before starting.</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 03</span>
+          <h3>One-Way 100% &bull; Round Trip 50/50</h3>
+          <p><strong>One-Way Drop:</strong> Pay 100% at the drop point before getting down. <strong>Round Trip:</strong> Pay 50% at pickup and 50% before stepping out to visit &mdash; return is <strong>&#8377;0</strong> (optional: pay 100% upfront at start).</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-red"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 04</span>
+          <h3>UPI Valid Only After Receipt</h3>
+          <p>Pay by Cash or UPI (PhonePe / GPay / Paytm). <strong>Screenshots, SMS alerts, or &ldquo;Pending&rdquo; screens alone are not accepted</strong> &mdash; payment counts only once received in the account.</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-slate"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 05</span>
+          <h3>Waiting &amp; Unreachable Rider Rule</h3>
+          <p>On round trips, the driver waits for the agreed duration. Call early to extend. If a rider is unreachable for <strong>30&ndash;45 minutes</strong> past return time or leaves via another vehicle, the driver may depart after notifying Support (completed leg fare is non-refundable).</p>
+        </article>
+        <article class="bc-ppx-rcard">
+          <div class="bc-ppx-rico is-green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+          <span class="bc-ppx-rnum">RULE 06</span>
+          <h3>Tolls, Parking &amp; Free Cancel</h3>
+          <p>Toll tax, parking, entry tickets, border tax, and extra stops are payable as actuals or as agreed. <strong>Cancelling before the driver leaves for pickup is completely free.</strong></p>
+        </article>
+      </div>
 
-      <!-- Simple Full Rules -->
-      <section class="bc-pp-card">
-        <div class="bc-pp-card-head">
-          <span class="bc-sup-kicker">पूरे नियम</span>
-          <h2>आसान भुगतान और सफर के नियम</h2>
+      <div class="bc-ppx-foot">
+        <div class="bc-ppx-stamp">Policy ID: <strong>BT-PAY-2026</strong> &bull; Bandikui Taxi &bull; Applicable to all online &amp; direct bookings</div>
+        <div class="bc-pp-cta">
+          <a class="bc-btn bc-btn-volt bc-btn-shine" href="book-taxi.html">Book a Taxi Now &rarr;</a>
+          <a class="bc-btn bc-btn-outline" href="fare-calculator.html">Fare Calculator</a>
+          <a class="bc-btn bc-btn-outline" href="support.html">Support Desk</a>
         </div>
-        <ol class="bc-pp-list">
-          <li><strong>वेबसाइट पर कोई पैसा नहीं:</strong> बुकिंग करने का चार्ज <strong>&#8377;0</strong> है। जब तक ड्राइवर नहीं मिल जाता, आपकी बुकिंग <strong>Pending</strong> दिखेगी।</li>
-          <li><strong>चलने से पहले पूरा किराया तय करें:</strong> वेबसाइट पर दिखने वाला किराया सिर्फ एक अंदाजा है। सफर शुरू करने से पहले अपने ड्राइवर से कॉल या व्हाट्सएप पर पक्का किराया बात करके तय कर लें।</li>
-          <li><strong>कब कितना देना है (One-Way और Round Trip):</strong>
-            <ul>
-              <li><strong>One-Way (सिर्फ जाना):</strong> पहुँचकर गाड़ी से उतरने से पहले पूरा <strong>100%</strong> किराया दें।</li>
-              <li><strong>राउंड ट्रिप (आना-जाना):</strong> जैसे भानगढ़ किला, मेहंदीपुर बालाजी, सरिस्का, आभानेरी &mdash; पिकअप पर चलने से पहले <strong>50%</strong> (आधा) और घूमने या दर्शन के लिए उतरने से पहले बाकी <strong>50%</strong> (आधा) दें। वापसी पर कुछ नहीं देना! <em>(चाहें तो एक ही बार में <strong>शुरू में पूरा 100%</strong> भी दे सकते हैं।)</em></li>
-            </ul>
-          </li>
-          <li><strong>नकद या UPI (खाते में पैसा आना ज़रूरी):</strong> आप <strong>नकद या UPI</strong> से ड्राइवर को (या बुकिंग में बताए गए खाते पर) पेमेंट कर सकते हैं। UPI तभी माना जाएगा जब <strong>पैसे सच में खाते में आ जाएं</strong>। सिर्फ स्क्रीनशॉट या &ldquo;Pending&rdquo; दिखाना मान्य नहीं होगा।</li>
-          <li><strong>टोल, पार्किंग और एक्स्ट्रा स्टॉप:</strong> टोल टैक्स, पार्किंग, एंट्री टिकट या रास्ते में अलग से रुकने का खर्च बिल के हिसाब से या ड्राइवर से तय करके अलग से देना होगा।</li>
-          <li><strong>वेटिंग समय और संपर्क न होने पर (राउंड ट्रिप):</strong> ड्राइवर पहले से तय किए गए समय तक आपका इंतज़ार करेगा। ज़्यादा समय लगे तो पहले कॉल करके बता दें। अगर वापसी के तय समय के बाद <strong>30&ndash;45 मिनट तक फोन न लगे</strong> या आप दूसरी गाड़ी से चले जाएं, तो ड्राइवर हमारी सपोर्ट टीम को बताकर वापस आ सकता है। हो चुके सफर के पैसे वापस नहीं होंगे।</li>
-          <li><strong>ड्राइवर निकलने से पहले फ्री कैंसिल:</strong> अगर ट्रेन या प्लान बदल जाए, तो कृपया ड्राइवर या सपोर्ट डेस्क को जल्दी बता दें। ड्राइवर के निकलने से पहले बुकिंग कैंसिल करना बिल्कुल फ्री है।</li>
-        </ol>
-      </section>
-
-      <div class="bc-pp-cta">
-        <a class="bc-btn bc-btn-volt bc-btn-shine" href="book-taxi.html">अभी टैक्सी बुक करें &rarr;</a>
-        <a class="bc-btn bc-btn-outline" href="terms.html">नियम व शर्तें</a>
-        <a class="bc-btn bc-btn-outline" href="support.html">सपोर्ट डेस्क</a>
       </div>
     </div>
   </div>
@@ -275,6 +278,6 @@
 </nav>
 
 <script defer src="../assets/js/data.js?v=12.4"></script>
-<script defer src="../assets/js/global.js?v=19.8"></script>
+<script defer src="../assets/js/global.js?v=19.9"></script>
 </body>
 </html>

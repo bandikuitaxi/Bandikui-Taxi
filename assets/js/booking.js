@@ -913,7 +913,7 @@
       var v = localStorage.getItem("bt_pp_lang");
       if (v === "hi" || v === "en") return v;
     } catch (e) {}
-    return "en";
+    return "hi";
   }
 
   function roundHalf50(val) {
