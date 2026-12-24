@@ -759,7 +759,7 @@
           '<div class="bc-drate">' +
             '<div>' +
               '<div class="bc-drate-amt" style="font-size:15px;">' + (usingAc ? "AC Included" : "Standard Non-AC") + '</div>' +
-              '<div class="bc-drate-lbl">&#8377;0 Online &bull; 50% Start / 50% Drop</div>' +
+              '<div class="bc-drate-lbl">' + (state.tripType === "oneway" ? "&#8377;0 Online &bull; Pay 100% at Drop" : "&#8377;0 Online &bull; 50% Start / 50% Drop") + '</div>' +
             '</div>' +
             '<div style="text-align:right;">' +
               '<div style="font-family:\'Space Grotesk\',sans-serif;font-size:clamp(15.5px,3.8vw,18px);font-weight:700;color:#16a34a;white-space:nowrap;">' + esc(estLabel) + '</div>' +
@@ -847,7 +847,7 @@
       ? '<div class="bc-price-box bc-price-box-compact">' +
           '<div class="bc-price-kicker">Estimated Fare (' + esc(tripLabel) + ')</div>' +
           '<div class="bc-price-amt">' + esc(estFareText) + '</div>' +
-          '<div class="bc-price-sub">&#8377;0 ONLINE &bull; 50% PICKUP &bull; 50% DROP</div>' +
+          '<div class="bc-price-sub">' + (state.tripType === "oneway" ? "&#8377;0 ONLINE &bull; PAY 100% AT DROP" : "&#8377;0 ONLINE &bull; 50% PICKUP &bull; 50% DROP") + '</div>' +
         '</div>'
       : '<div class="bc-price-box bc-price-box-compact">' +
           '<div class="bc-price-kicker">Fare Dispatch</div>' +
@@ -891,7 +891,8 @@
       pickupShort: shortLocLabel(pickup, "Bandikui"),
       destShort: shortLocLabel(dest, "Destination"),
       isOneWay: state.tripType === "oneway",
-      estRange: estRange
+      estRange: estRange,
+      estFareText: estFareText
     };
     renderModalPolicyLang(state._modalLang || getSavedPolicyLang());
     if (policyChk) policyChk.checked = false;
@@ -940,7 +941,13 @@
         ? "<strong>अनुमानित किराया:</strong> टोल, पार्किंग, वेटिंग व रूट के अनुसार बदल सकता है। चलने से पहले ड्राइवर से पक्का किराया तय करें।"
         : "<strong>Estimate only:</strong> May vary by toll, parking, waiting &amp; route. Confirm final fare with driver before starting.";
     }
-    var ctx = state._modalCtx || { pickupShort: "Bandikui", destShort: "Destination", isOneWay: false, estRange: null };
+    var ctx = state._modalCtx || { pickupShort: "Bandikui", destShort: "Destination", isOneWay: false, estRange: null, estFareText: "" };
+    var pTitle = document.getElementById("bk-policy-title");
+    if (pTitle) {
+      pTitle.textContent = ctx.isOneWay
+        ? (isHi ? "भुगतान नियम (One-Way)" : "Payment Policy (One-Way)")
+        : (isHi ? "राउंड ट्रिप नियम (50/50)" : "Round-Trip Policy (50/50)");
+    }
     var halfTxt = "";
     if (ctx.estRange && ctx.estRange.max > 0) {
       var hLo = roundHalf50(ctx.estRange.min || ctx.estRange.max);
@@ -954,18 +961,17 @@
       var amtTag = halfTxt ? halfTxt.replace(/[()]/g, "").trim() : "";
       var rowAmt = amtTag ? ("50% " + amtTag) : "50%";
       if (ctx.isOneWay) {
+        var fullAmt = ctx.estFareText ? (" " + esc(ctx.estFareText)) : "";
         policyEx.innerHTML = isHi
           ? '<div class="bc-pp-live-title">किराया कब देना है? (One-Way)</div>' +
             '<div class="bc-pp-mini-rows">' +
               '<div class="bc-pp-mrow"><span>1. अभी (बुकिंग पर)</span><b>&#8377;0</b></div>' +
-              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (चलने से पहले)</span><b>' + rowAmt + '</b></div>' +
-              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (उतरने से पहले)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>2. ' + esc(ctx.destShort) + ' पहुँचकर (उतरने से पहले)</span><b>100%' + fullAmt + '</b></div>' +
             '</div>'
           : '<div class="bc-pp-live-title">When to Pay? (One-Way)</div>' +
             '<div class="bc-pp-mini-rows">' +
               '<div class="bc-pp-mrow"><span>1. Now (online booking)</span><b>&#8377;0</b></div>' +
-              '<div class="bc-pp-mrow"><span>2. ' + esc(ctx.pickupShort) + ' (before start)</span><b>' + rowAmt + '</b></div>' +
-              '<div class="bc-pp-mrow is-pay"><span>3. ' + esc(ctx.destShort) + ' (before getting down)</span><b>' + rowAmt + '</b></div>' +
+              '<div class="bc-pp-mrow is-pay"><span>2. ' + esc(ctx.destShort) + ' (before getting down)</span><b>100%' + fullAmt + '</b></div>' +
             '</div>';
       } else {
         policyEx.innerHTML = isHi
@@ -1129,7 +1135,7 @@
     setTimeout(function () { state._savingBooking = false; }, 1500);
 
     var waText = buildWhatsAppMsg(p, refId);
-    window._bcLastRideSlip = waText + "\nPayment Policy: Accepted (50% pickup / 50% drop, UPI valid on receipt)\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
+    window._bcLastRideSlip = waText + "\nPayment Policy: Accepted (" + (state.tripType === "oneway" ? "100% at drop" : "50% pickup / 50% drop") + ", UPI valid on receipt)\nTrack Status: https://bandikuitaxi.github.io/Bandikui-Taxi/p/book-taxi.html#track";
     document.getElementById("bk-ref-code").textContent = refId;
     document.getElementById("bk-success-note").textContent = "Status: PENDING \u2022 Saved for " + p.customer_phone + " (Booking " + (activeCount + 1) + "/5 active slots). Track live updates below.";
     var waSendBtn = document.getElementById("bk-wa-send-btn");
