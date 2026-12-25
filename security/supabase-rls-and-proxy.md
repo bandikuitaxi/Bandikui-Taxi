@@ -408,13 +408,13 @@ GRANT EXECUTE ON FUNCTION public.driver_request_booking(bigint, text) TO anon, a
 
 ## 9) Priority Serial-Number Auto-Assign Queue (`app_settings.auto_assign.queue` + Auto-Reassign on Reject/Cancel)
 
-Admin Panel → **Drivers → Auto Queue** stores ordered vehicle IDs inside `app_settings` (`key = 'auto_assign'`):
+Admin Panel → **Drivers** inline `Auto-Assign No.` inputs store ordered vehicle IDs inside `app_settings` (`key = 'auto_assign'`):
 
 ```json
 { "enabled": true, "queue": ["12", "5", "19"], "fallback_to_others": true }
 ```
 
-Run once in **Supabase → SQL Editor** (also available via the **Copy Supabase SQL** button inside Admin → Drivers → Auto Queue):
+Applied live on Supabase (`nzoylzpbmrskhmrkgwxp`) on 2026-12-25 (also copyable via **Backend SQL (1-time) → Copy SQL** inside Admin → Drivers):
 
 ```sql
 CREATE OR REPLACE FUNCTION public.pick_next_queue_driver(p_exclude_phones text[] DEFAULT ARRAY[]::text[])
@@ -455,10 +455,22 @@ BEGIN
   LIMIT 1;
 END; $$;
 
+REVOKE EXECUTE ON FUNCTION public.pick_next_queue_driver(text[]) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.handle_booking_auto_dispatch()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE v_enabled boolean := false; v_pick record;
+DECLARE
+  v_enabled boolean := false;
+  v_pick record;
+  v_req_clean text := trim(coalesce(NEW.requested_driver, ''));
 BEGIN
+  IF v_req_clean = '' AND coalesce(NEW.travel_datetime, '') ~ '\| Req:\s*' THEN
+    v_req_clean := trim(regexp_replace(NEW.travel_datetime, '^.*\|\s*Req:\s*', ''));
+  END IF;
+  NEW.requested_driver := v_req_clean;
+  IF NEW.dispatch_history IS NULL OR jsonb_typeof(NEW.dispatch_history) <> 'array' THEN
+    NEW.dispatch_history := '[]'::jsonb;
+  END IF;
   IF length(right(regexp_replace(coalesce(NEW.driver_phone,''), '\D', '', 'g'), 10)) = 10
      AND right(regexp_replace(coalesce(NEW.driver_phone,''), '\D', '', 'g'), 10) <> '8094006019' THEN
     RETURN NEW;
@@ -471,7 +483,7 @@ BEGIN
   IF FOUND THEN
     NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model;
   ELSE
-    NEW.driver_name := ''; NEW.driver_phone := '';
+    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.vehicle_id := NULL;
   END IF;
   RETURN NEW;
 END; $$;
@@ -504,9 +516,9 @@ BEGIN
   SELECT * INTO v_pick FROM public.pick_next_queue_driver(v_excl);
   IF FOUND THEN
     NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model; NEW.status := 'pending';
-    NEW.dispatch_history := v_hist || jsonb_build_array(jsonb_build_object('phone', v_pick.clean_ph, 'name', v_pick.driver, 'action', 'allotted', 'source', 'auto_queue', 'at', now()));
+    NEW.dispatch_history := v_hist || jsonb_build_array(jsonb_build_object('phone', v_pick.clean_ph, 'name', v_pick.driver, 'action', 'allotted', 'source', 'auto_queue', 'at', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')));
   ELSE
-    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.status := 'pending';
+    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.vehicle_id := NULL; NEW.status := 'pending';
   END IF;
   RETURN NEW;
 END; $$;
