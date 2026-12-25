@@ -1,4 +1,4 @@
-const DRV_CACHE = "bt-driver-v49";
+const DRV_CACHE = "bt-driver-v50";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);

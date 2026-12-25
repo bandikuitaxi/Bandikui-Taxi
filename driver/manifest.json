@@ -1,7 +1,7 @@
 {
   "id": "/Bandikui-Taxi/driver/",
-  "name": "Bandikui Taxi Partner",
-  "short_name": "Bandikui Taxi",
+  "name": "BT Driver",
+  "short_name": "BT Driver",
   "description": "Bandikui Taxi Driver Partner App — Live Bookings, Duty On/Off & Profile.",
   "start_url": "/Bandikui-Taxi/driver/",
   "scope": "/Bandikui-Taxi/driver/",
