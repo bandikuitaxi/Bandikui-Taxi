@@ -755,7 +755,11 @@
   }
 
   function renderTab() {
-    ["bookings", "vehicles", "places", "packages", "reviews"].forEach(function (t) {
+    if (state.tab === "packages") {
+      state.tab = "places";
+      switchPlacesSubtab("packages");
+    }
+    ["bookings", "vehicles", "places", "reviews"].forEach(function (t) {
       var pane = document.getElementById("pane-" + t);
       if (pane) pane.style.display = state.tab === t ? "block" : "none";
       document.querySelectorAll('[data-adm-tab="' + t + '"]').forEach(function (tabBtn) {
@@ -764,8 +768,7 @@
     });
     if (state.tab === "bookings") renderBookings();
     else if (state.tab === "vehicles") renderVehicles();
-    else if (state.tab === "places") renderPlaces();
-    else if (state.tab === "packages") renderPackages();
+    else if (state.tab === "places") { renderPlaces(); renderPackages(); }
     else if (state.tab === "reviews") renderReviews();
     if (window.lucide) lucide.createIcons();
   }
@@ -1117,7 +1120,7 @@
     "bhadrawati": { staleKm: 15, realKm: 35 }
   };
   function switchPlacesSubtab(tab) {
-    var next = (tab === "formula" || tab === "catalog") ? tab : "overrides";
+    var next = (tab === "formula" || tab === "catalog" || tab === "packages") ? tab : "overrides";
     document.querySelectorAll("[data-p-subtab]").forEach(function (b) {
       var on = b.getAttribute("data-p-subtab") === next;
       b.classList.toggle("active", on);
@@ -1204,16 +1207,32 @@
       list.innerHTML = '<div class="adm-empty">Koi package nahi mila.</div>';
       return;
     }
+    var cfg = loadFareConfig();
     list.innerHTML = state.packages.map(function (k) {
+      var pkgKm = Number(k.km || 0);
+      var pkgLo = pkgKm > 0 ? Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.min_rate / 2))) + cfg.return_buf : 0;
+      var pkgHi = pkgKm > 0 ? Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.max_rate / 2))) + cfg.return_buf : 0;
+      var estTxt = pkgHi > 0
+        ? (pkgLo === pkgHi ? ("\u20B9" + pkgHi.toLocaleString("en-IN")) : ("\u20B9" + pkgLo.toLocaleString("en-IN") + " \u2013 \u20B9" + pkgHi.toLocaleString("en-IN")))
+        : "—";
+      var cleanRoute = String(k.route || "").replace(/7$/, "");
       return (
-        '<div class="adm-card">' +
-          '<div class="adm-edit-grid">' +
-            '<input type="text" data-ke-name="' + esc(k.id) + '" value="' + esc(k.name || k.title || "") + '" placeholder="Package Name" />' +
-            '<input type="number" data-ke-km="' + esc(k.id) + '" value="' + esc(k.km || 0) + '" placeholder="Km" />' +
-            '<input type="number" data-ke-price="' + esc(k.id) + '" value="' + esc(k.price || k.fare || 0) + '" placeholder="Price \u20B9" />' +
+        '<div class="adm-card" style="padding:12px 13px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
+            '<strong style="font-size:13.5px;color:#0f172a;">' + esc(k.name || k.title || "") + '</strong>' +
+            (k.popular ? '<span style="font-size:10px;font-weight:800;background:#fef08a;color:#713f12;border:1px solid #facc15;border-radius:9999px;padding:1px 7px;">POPULAR</span>' : '') +
           '</div>' +
-          '<div class="adm-actions">' +
-            '<button type="button" class="adm-btn-sm adm-btn-save" data-k-save="' + esc(k.id) + '">Save Package</button>' +
+          '<div style="font-size:11.5px;color:#475569;margin-bottom:4px;">Live Est.: <strong style="color:#15803d;">' + esc(estTxt) + '</strong> (' + pkgKm + ' km total)</div>' +
+          '<div class="adm-ov-grid" style="margin:6px 0 8px;">' +
+            '<label class="adm-full">Name<input type="text" data-ke-name="' + esc(k.id) + '" value="' + esc(k.name || k.title || "") + '" placeholder="Package Name" class="adm-sel" /></label>' +
+            '<label class="adm-full">Route<input type="text" data-ke-route="' + esc(k.id) + '" value="' + esc(k.route || "") + '" placeholder="Bandikui → Stop → Bandikui" class="adm-sel" /></label>' +
+            '<label>Total Km<input type="number" min="1" data-ke-km="' + esc(k.id) + '" value="' + esc(pkgKm) + '" placeholder="Km" class="adm-sel" /></label>' +
+            '<label>Duration<input type="text" data-ke-hours="' + esc(k.id) + '" value="' + esc(k.hours || "") + '" placeholder="4–5 hrs" class="adm-sel" /></label>' +
+            '<label class="adm-full" style="flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#0f172a;"><input type="checkbox" data-ke-pop="' + esc(k.id) + '"' + (k.popular ? " checked" : "") + ' style="width:16px;height:16px;accent-color:#16a34a;" /><span>Popular badge</span></label>' +
+          '</div>' +
+          (cleanRoute !== String(k.route || "") ? '<div style="font-size:10.5px;color:#b45309;margin-bottom:6px;">Tip: Route text ends with stray "7" — clean karke Save dabayein!</div>' : '') +
+          '<div class="adm-actions" style="flex-direction:row;gap:6px;">' +
+            '<button type="button" class="adm-btn-sm adm-btn-save" style="flex:1;" data-k-save="' + esc(k.id) + '">Save Package</button>' +
             '<button type="button" class="adm-btn-sm adm-btn-del" data-k-del="' + esc(k.id) + '">Delete</button>' +
           '</div>' +
         '</div>'
@@ -2220,17 +2239,24 @@
 
       var kSave = t.getAttribute("data-k-save");
       if (kSave) {
+        var kPopEl = document.querySelector('[data-ke-pop="' + kSave + '"]');
+        var kRouteEl = document.querySelector('[data-ke-route="' + kSave + '"]');
+        var kHoursEl = document.querySelector('[data-ke-hours="' + kSave + '"]');
         var kPayload = {
           name: document.querySelector('[data-ke-name="' + kSave + '"]').value.trim(),
+          route: kRouteEl ? kRouteEl.value.trim() : "",
           km: Number(document.querySelector('[data-ke-km="' + kSave + '"]').value || 0),
-          price: Number(document.querySelector('[data-ke-price="' + kSave + '"]').value || 0)
+          hours: kHoursEl ? kHoursEl.value.trim() : "",
+          popular: Boolean(kPopEl && kPopEl.checked)
         };
+        if (!kPayload.name || !(kPayload.km > 0)) return toast("Enter valid package name and km", true);
         var res = await client.from("packages").update(kPayload).eq("id", kSave).select();
         if (res.error) return toast("Package save failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Supabase RLS blocked UPDATE on packages!", true);
         var k = state.packages.find(function (x) { return String(x.id) === String(kSave); });
         if (k) Object.assign(k, kPayload);
-        return toast("Package updated!");
+        renderPackages();
+        return toast("Package updated live ✓");
       }
 
       var kDel = t.getAttribute("data-k-del");
@@ -2327,17 +2353,29 @@
         e.preventDefault();
         var client = sb();
         if (!client) return;
+        var kName = (document.getElementById("k-name") || {}).value || "";
+        var kRoute = (document.getElementById("k-route") || {}).value || "";
+        var kKm = Number((document.getElementById("k-km") || {}).value || 0);
+        var kHours = (document.getElementById("k-hours") || {}).value || "";
+        var kPop = Boolean((document.getElementById("k-popular") || {}).checked);
+        kName = kName.trim();
+        kRoute = kRoute.trim();
+        kHours = kHours.trim();
+        if (!kName || !kRoute || !(kKm > 0)) return toast("Enter package name, route, and total km", true);
         var payload = {
-          name: document.getElementById("k-name").value.trim(),
-          km: Number(document.getElementById("k-km").value || 80),
-          price: Number(document.getElementById("k-price").value || 1700)
+          name: kName,
+          route: kRoute,
+          km: kKm,
+          hours: kHours || "4–5 hrs",
+          popular: kPop
         };
         var res = await client.from("packages").insert([payload]).select();
         if (res.error) return toast("Add package failed: " + res.error.message, true);
-        if (res.data && res.data[0]) state.packages.push(res.data[0]);
+        if (!res.data || !res.data.length) return toast("Supabase RLS blocked INSERT on packages!", true);
+        state.packages.push(res.data[0]);
         addK.reset();
         renderPackages();
-        toast("Package added!");
+        toast("Package added & live ✓");
       });
     }
 

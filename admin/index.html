@@ -521,9 +521,9 @@
       -webkit-backdrop-filter: none;
       border-top: 1.5px solid #e2e8f0;
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
       transform: translate3d(0, 0, 0);
       -webkit-transform: translate3d(0, 0, 0);
@@ -550,7 +550,7 @@
       background: transparent;
       border-radius: 14px;
       color: #64748b;
-      font-size: 11px;
+      font-size: 11.5px;
       line-height: 1.1;
       font-weight: 700;
       white-space: nowrap;
@@ -803,8 +803,8 @@
     }
     .adm-subtabs {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
       background: #e2e8f0;
       padding: 4px;
       border-radius: 14px;
@@ -815,9 +815,9 @@
       background: transparent;
       color: #334155;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 10px 6px;
+      padding: 9px 4px;
       min-height: 40px;
       border-radius: 10px;
       cursor: pointer;
@@ -964,10 +964,7 @@
               <span class="adm-nav-badge" id="adm-sb-v-badge">0</span>
             </button>
             <button type="button" class="adm-tab" data-adm-tab="places">
-              <span class="adm-tab-left"><i data-lucide="map-pin" style="width:17px;height:17px;"></i><span>Places &amp; Routes</span></span>
-            </button>
-            <button type="button" class="adm-tab" data-adm-tab="packages">
-              <span class="adm-tab-left"><i data-lucide="package" style="width:17px;height:17px;"></i><span>Packages</span></span>
+              <span class="adm-tab-left"><i data-lucide="map-pin" style="width:17px;height:17px;"></i><span>Places &amp; Packages</span></span>
             </button>
             <button type="button" class="adm-tab" data-adm-tab="reviews">
               <span class="adm-tab-left"><i data-lucide="star" style="width:17px;height:17px;"></i><span>Reviews</span></span>
@@ -1087,11 +1084,12 @@
               <h2>Places &amp; Fares</h2>
             </div>
 
-            <!-- Clean 3-Tab Switcher (Zero Clutter!) -->
-            <div class="adm-subtabs" role="tablist" aria-label="Places and fares sections">
-              <button type="button" class="adm-subtab active" data-p-subtab="overrides" role="tab" aria-selected="true">Route Fares</button>
-              <button type="button" class="adm-subtab" data-p-subtab="formula" role="tab" aria-selected="false">Auto Formula</button>
-              <button type="button" class="adm-subtab" data-p-subtab="catalog" role="tab" aria-selected="false">All Places</button>
+            <!-- Clean 4-Tab Switcher (Zero Clutter!) -->
+            <div class="adm-subtabs" role="tablist" aria-label="Places, fares and packages sections">
+              <button type="button" class="adm-subtab active" data-p-subtab="overrides" role="tab" aria-selected="true">Fares</button>
+              <button type="button" class="adm-subtab" data-p-subtab="formula" role="tab" aria-selected="false">Formula</button>
+              <button type="button" class="adm-subtab" data-p-subtab="catalog" role="tab" aria-selected="false">Places</button>
+              <button type="button" class="adm-subtab" data-p-subtab="packages" role="tab" aria-selected="false">Packages</button>
             </div>
 
             <!-- SUB-TAB 1: MANUAL ROUTE FARES (DEFAULT — CLEAN & DAILY USE) -->
@@ -1260,20 +1258,28 @@
               </details>
               <div id="adm-places-list" class="adm-grid-cards"></div>
             </div>
-          </section>
 
-          <section id="pane-packages" class="adm-pane" style="display:none;">
-            <div class="adm-sec-head"><h2>Darshan &amp; Local Packages</h2></div>
-            <details class="adm-accordion">
-              <summary><span>+ Add New Tour Package</span><i data-lucide="chevron-down" style="width:16px;height:16px;"></i></summary>
-              <form class="adm-form-box" id="adm-add-package">
-                <input id="k-name" type="text" placeholder="Package Name (e.g. 8Hr 80Km Local) *" required style="flex:1;min-width:190px;" />
-                <input id="k-km" type="number" min="1" placeholder="Km *" required style="width:95px;" />
-                <input id="k-price" type="number" min="100" placeholder="Price ₹ *" required style="width:105px;" />
-                <button type="submit" class="adm-btn-sm adm-btn-volt" style="padding:10px 16px;">+ Add Package</button>
-              </form>
-            </details>
-            <div id="adm-packages-list" class="adm-grid-cards"></div>
+            <!-- SUB-TAB 4: DARSHAN & LOCAL PACKAGES (REAL SUPABASE SCHEMA!) -->
+            <div class="adm-subpane" data-p-subpane="packages">
+              <div class="adm-ov-card" style="padding:12px 14px;margin-bottom:12px;">
+                <p style="font-size:12px;color:#475569;margin:0;line-height:1.45;">Tour package fare <strong>km</strong> ke hisaab se aapke <strong>Auto Formula</strong> se live calculate hota hai (Home page par auto-update).</p>
+              </div>
+              <details class="adm-accordion" open style="margin-bottom:12px;">
+                <summary><span>+ Add New Tour Package</span><i data-lucide="chevron-down" style="width:16px;height:16px;"></i></summary>
+                <form class="adm-form-box adm-ov-grid" id="adm-add-package">
+                  <input id="k-name" type="text" placeholder="Package Name (e.g. Khatu Darshan) *" required class="adm-full" />
+                  <input id="k-route" type="text" placeholder="Route (e.g. Bandikui → Khatu → Bandikui) *" required class="adm-full" />
+                  <input id="k-km" type="number" min="1" placeholder="Total Round Km *" required />
+                  <input id="k-hours" type="text" placeholder="Duration (e.g. 6–7 hrs)" />
+                  <label class="adm-full" style="display:flex;flex-direction:row;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#0f172a;padding:2px 0;">
+                    <input id="k-popular" type="checkbox" style="width:17px;height:17px;accent-color:#16a34a;" />
+                    <span>Mark as Popular badge</span>
+                  </label>
+                  <button type="submit" class="adm-btn-sm adm-btn-volt adm-full" style="padding:10px 16px;">+ Add Package &amp; Sync Live</button>
+                </form>
+              </details>
+              <div id="adm-packages-list" class="adm-grid-cards"></div>
+            </div>
           </section>
 
           <section id="pane-reviews" class="adm-pane" style="display:none;">
@@ -1300,25 +1306,21 @@
 
     <nav class="adm-bottom-nav" aria-label="Admin sections">
       <button type="button" class="adm-bnav-btn active" data-adm-tab="bookings">
-        <i data-lucide="calendar-check" style="width:21px;height:21px;"></i>
+        <i data-lucide="calendar-check" style="width:22px;height:22px;"></i>
         <span>Bookings</span>
         <span class="adm-bnav-badge" id="adm-mob-b-badge">0</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="vehicles">
-        <i data-lucide="car" style="width:21px;height:21px;"></i>
+        <i data-lucide="car" style="width:22px;height:22px;"></i>
         <span>Drivers</span>
         <span class="adm-bnav-badge" id="adm-mob-v-badge">0</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="places">
-        <i data-lucide="map-pin" style="width:21px;height:21px;"></i>
+        <i data-lucide="map-pin" style="width:22px;height:22px;"></i>
         <span>Places</span>
       </button>
-      <button type="button" class="adm-bnav-btn" data-adm-tab="packages">
-        <i data-lucide="package" style="width:21px;height:21px;"></i>
-        <span>Packages</span>
-      </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="reviews">
-        <i data-lucide="star" style="width:21px;height:21px;"></i>
+        <i data-lucide="star" style="width:22px;height:22px;"></i>
         <span>Reviews</span>
       </button>
     </nav>
@@ -1449,7 +1451,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=18.8"></script>
+  <script src="../assets/js/admin.js?v=18.9"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
