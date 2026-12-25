@@ -1,4 +1,4 @@
-const CACHE_NAME = "bandikuitaxi-v64";
+const CACHE_NAME = "bandikuitaxi-v65";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);

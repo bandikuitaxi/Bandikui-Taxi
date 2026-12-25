@@ -3689,8 +3689,8 @@
       var fLbl = document.getElementById("ppx-fare-lbl");
       if (hTitle) hTitle.textContent = hi ? "भुगतान नियम (Payment Policy)" : "Payment & Trip Policy";
       if (hSub) hSub.textContent = hi
-        ? "कब, कहाँ और कितना किराया देना है — नीचे Live Guide से 10 सेकंड में साफ समझें।"
-        : "See exactly when and how much to pay — tap below to preview live step-by-step.";
+        ? "बैठते ही कोई पैसा नहीं — नीचे Live Guide से 10 सेकंड में साफ समझें कि किराया कब देना है।"
+        : "No awkward payment at pickup — tap below to see exactly when to pay step-by-step.";
       if (sKick) sKick.textContent = hi ? "Live Guide • खुद देखें" : "Interactive Guide";
       if (sTitle) sTitle.textContent = hi ? "पैसा कब देना है?" : "When Do You Pay?";
       if (mRound) mRound.textContent = hi ? "राउंड ट्रिप" : "Round Trip";
@@ -3700,17 +3700,17 @@
 
       if (!journeyEl) return;
       var total = Math.max(200, Math.min(50000, Math.round(Number(curFare) || 1400)));
-      var half1 = Math.round(total / 2);
-      var half2 = total - half1;
       var steps = [];
       if (curMode === "oneway") {
         steps = hi
           ? [
               { dot: "1", cls: "is-zero", title: "अभी — वेबसाइट पर बुकिंग", sub: "ऑनलाइन एक रुपया भी नहीं देना है", amt: fmtRs(0), tag: "FREE" },
+              { dot: "2", cls: "is-zero", title: "पिकअप पर (गाड़ी में बैठते समय)", sub: "बैठते ही कोई पैसा नहीं — आराम से सफर शुरू करें", amt: fmtRs(0), tag: "FREE" },
               { dot: "\u2713", cls: "is-pay-last", title: "जगह पहुँचकर (गाड़ी से उतरने से पहले)", sub: "सीधे ड्राइवर को नकद या UPI — पूरा किराया खत्म!", amt: fmtRs(total), tag: "100%" }
             ]
           : [
               { dot: "1", cls: "is-zero", title: "Now — Online Booking", sub: "Pay nothing on the website", amt: fmtRs(0), tag: "FREE" },
+              { dot: "2", cls: "is-zero", title: "At Pickup (boarding the taxi)", sub: "Nothing asked when you sit — start your ride comfortably", amt: fmtRs(0), tag: "FREE" },
               { dot: "\u2713", cls: "is-pay-last", title: "At Drop Point (before stepping out)", sub: "Pay full fare by Cash or UPI — trip & payment done!", amt: fmtRs(total), tag: "100%" }
             ];
         if (optNote) {
@@ -3722,20 +3722,20 @@
         steps = hi
           ? [
               { dot: "1", cls: "is-zero", title: "अभी — वेबसाइट पर बुकिंग", sub: "अभी कुछ नहीं देना, बुकिंग Pending सेव होगी", amt: fmtRs(0), tag: "FREE" },
-              { dot: "2", cls: "is-amber", title: "बांदीकुई में (गाड़ी चलने से पहले)", sub: "गाड़ी में बैठकर आधा किराया दें (जैसे: बांदीकुई → मेहंदीपुर)", amt: fmtRs(half1), tag: "50%" },
-              { dot: "3", cls: "is-pay-last", title: "जगह पहुँचकर (घूमने / दर्शन उतरने से पहले)", sub: "बाकी आधा दें — पूरा " + fmtRs(total) + " यहीं खत्म!", amt: fmtRs(half2), tag: "50%" },
+              { dot: "2", cls: "is-zero", title: "पिकअप पर (गाड़ी में बैठकर चलते समय)", sub: "बैठते ही कुछ नहीं देना — आराम से सफर शुरू करें", amt: fmtRs(0), tag: "FREE" },
+              { dot: "3", cls: "is-pay-last", title: "जगह पहुँचकर (घूमने / दर्शन उतरने से पहले)", sub: "पूरा " + fmtRs(total) + " यहीं एक साथ दें — वापस आने पर झंझट नहीं!", amt: fmtRs(total), tag: "100%" },
               { dot: "\u2713", cls: "is-free", title: "वापस आने पर (घर / स्टेशन)", sub: "ड्राइवर आराम से इंतज़ार कर वापस छोड़ देंगे — अब कुछ नहीं देना!", amt: fmtRs(0), tag: "DONE" }
             ]
           : [
               { dot: "1", cls: "is-zero", title: "Now — Online Booking", sub: "Pay nothing now; booking saves as Pending", amt: fmtRs(0), tag: "FREE" },
-              { dot: "2", cls: "is-amber", title: "At Pickup (before taxi starts)", sub: "Pay half fare when sitting in the taxi", amt: fmtRs(half1), tag: "50%" },
-              { dot: "3", cls: "is-pay-last", title: "At Drop Place (before stepping out)", sub: "Pay remaining half — full " + fmtRs(total) + " done!", amt: fmtRs(half2), tag: "50%" },
+              { dot: "2", cls: "is-zero", title: "At Pickup (boarding the taxi)", sub: "Nothing asked when starting — enjoy your ride", amt: fmtRs(0), tag: "FREE" },
+              { dot: "3", cls: "is-pay-last", title: "At Destination (before stepping out)", sub: "Pay full " + fmtRs(total) + " before darshan or sightseeing — all settled!", amt: fmtRs(total), tag: "100%" },
               { dot: "\u2713", cls: "is-free", title: "Back at Pickup (Return)", sub: "Driver waits & drops you back — nothing more to pay!", amt: fmtRs(0), tag: "DONE" }
             ];
         if (optNote) {
           optNote.innerHTML = hi
-            ? "<strong>ऑप्शनल:</strong> बार-बार पेमेंट नहीं करना हो तो <strong>शुरू में ही पूरा " + fmtRs(total) + " (100%)</strong> दे सकते हैं &bull; फिर पूरे सफर में कुछ नहीं देना!"
-            : "<strong>Optional:</strong> Prefer paying once? You can pay <strong>" + fmtRs(total) + " (100%) at pickup</strong> — nothing more to pay during or after the trip!";
+            ? "<strong>सीधा नियम:</strong> शुरू में <strong>&#8377;0</strong> &bull; घूमने उतरने से पहले एक ही बार <strong>" + fmtRs(total) + " (100%)</strong> दें &bull; वापसी पर <strong>&#8377;0</strong>! (टोल/पार्किंग/वेटिंग पहले तय कर लें।)"
+            : "<strong>Simple rule:</strong> <strong>&#8377;0</strong> at pickup &bull; pay <strong>" + fmtRs(total) + " (100%)</strong> once before stepping out &bull; <strong>&#8377;0</strong> on return! (Fix toll, parking &amp; waiting upfront.)";
         }
       }
 
