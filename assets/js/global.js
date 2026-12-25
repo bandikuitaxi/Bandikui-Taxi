@@ -726,28 +726,334 @@
     var pkgGrid = document.getElementById("bc-packages-grid");
     var ROOT = getSiteRoot();
 
+    var activePkgMode = "ready"; // "ready" | "custom"
+    var selectedPkgIdx = 0;
+    var customStops = ["", ""];
+    var allComboPlaces = (DATA.destinations || []).slice();
+
+    function mergeComboPlaces(extraArr) {
+      var seen = {};
+      var merged = [];
+      (allComboPlaces || []).concat(extraArr || []).forEach(function (item) {
+        if (!item || !item.name) return;
+        var k = normText(item.name);
+        if (!k || seen[k]) return;
+        seen[k] = true;
+        merged.push({
+          name: String(item.name).trim(),
+          km: Number(item.km) || 0,
+          time: item.time || item.duration || ""
+        });
+      });
+      allComboPlaces = merged;
+    }
+
+    function parsePackageStops(routeText) {
+      var raw = String(routeText || "").replace(/7$/, "");
+      var parts = raw.split(/\s*(?:→|->|,|\+)\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var stops = parts.filter(function (s) {
+        var low = normText(s);
+        return low && low !== "bandikui" && low !== "bandikui station" && low !== "bandikui hub";
+      });
+      return stops;
+    }
+
+    function renderDynamicPkgSvg(stops) {
+      var wrap = document.getElementById("bc-pmap-svg-wrap");
+      if (!wrap) return;
+      var totalPts = stops.length + 2; // Hub + stops + Return Hub
+      var W = 600, H = 74, padX = 36;
+      var pts = [];
+      for (var i = 0; i < totalPts; i++) {
+        var x = totalPts > 1 ? Math.round(padX + ((W - padX * 2) * i) / (totalPts - 1)) : W / 2;
+        var y = (i === 0 || i === totalPts - 1) ? 46 : (i % 2 === 1 ? 24 : 50);
+        pts.push({ x: x, y: y });
+      }
+      var d = "M" + pts[0].x + " " + pts[0].y;
+      for (var j = 1; j < pts.length; j++) {
+        var mx = Math.round((pts[j - 1].x + pts[j].x) / 2);
+        d += " C " + mx + " " + pts[j - 1].y + ", " + mx + " " + pts[j].y + ", " + pts[j].x + " " + pts[j].y;
+      }
+      var nodesSvg = pts.map(function (pt, idx) {
+        if (idx === 0 || idx === pts.length - 1) {
+          return (
+            '<circle class="bc-svg-ping" cx="' + pt.x + '" cy="' + pt.y + '" r="10" fill="#16a34a" opacity="0.28" />' +
+            '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="8" fill="#16a34a" stroke="#ffffff" stroke-width="2.5" />' +
+            '<text x="' + pt.x + '" y="' + (pt.y + 3.5) + '" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-size="9" font-weight="800">H</text>'
+          );
+        }
+        var isUnknown = stops[idx - 1] && stops[idx - 1].custom;
+        var fill = isUnknown ? "#f59e0b" : "#0f172a";
+        var txtFill = isUnknown ? "#0f172a" : "#facc15";
+        return (
+          '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="11" fill="' + fill + '" stroke="#ffffff" stroke-width="2.5" />' +
+          '<text x="' + pt.x + '" y="' + (pt.y + 4) + '" text-anchor="middle" fill="' + txtFill + '" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="800">' + idx + '</text>'
+        );
+      }).join("");
+      wrap.innerHTML =
+        '<svg class="bc-pmap-svg" viewBox="0 0 ' + W + ' ' + H + '" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dynamic round-trip route map">' +
+          '<defs><linearGradient id="bcDynPkgGrad" x1="0" y1="0" x2="' + W + '" y2="0" gradientUnits="userSpaceOnUse">' +
+            '<stop offset="0%" stop-color="#16a34a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#16a34a"/>' +
+          '</linearGradient></defs>' +
+          '<path d="' + d + '" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />' +
+          '<path d="' + d + '" stroke="url(#bcDynPkgGrad)" stroke-width="4.5" stroke-linecap="round" />' +
+          nodesSvg +
+        '</svg>';
+    }
+
+    function updatePackageMapCard() {
+      var kindEl = document.getElementById("bc-pmap-kind");
+      var titleEl = document.getElementById("bc-pmap-title");
+      var metaEl = document.getElementById("bc-pmap-meta");
+      var fareEl = document.getElementById("bc-pmap-fare");
+      var listEl = document.getElementById("bc-pmap-stops-list");
+      var basisEl = document.getElementById("bc-pmap-basis");
+      var bookEl = document.getElementById("bc-pmap-book");
+      var bookTxt = document.getElementById("bc-pmap-book-txt");
+      if (!titleEl || !listEl || !bookEl) return;
+
+      var filledCustom = customStops.map(function (s) { return String(s || "").trim(); }).filter(Boolean);
+      if (activePkgMode === "custom" && filledCustom.length > 0) {
+        var resolvedStops = filledCustom.map(function (rawName) {
+          var m = matchPlace(allComboPlaces, rawName);
+          if (m && Number(m.km) > 0) {
+            var effKm = resolveRouteKm(m.name, m.km);
+            var owRange = calcFareRange(effKm, "oneway", 0, 1, m.name);
+            return { name: m.name, km: effKm, range: owRange, custom: false };
+          }
+          return { name: rawName, km: 0, range: null, custom: true };
+        });
+        var knownStops = resolvedStops.filter(function (s) { return !s.custom; });
+        var hasUnknown = resolvedStops.some(function (s) { return s.custom; });
+        var sumMin = 0, sumMax = 0, sumKm = 0;
+        knownStops.forEach(function (s) {
+          sumMin += s.range.min;
+          sumMax += s.range.max;
+          sumKm += s.km;
+        });
+        var retBuf = Number((getFareConfig() || {}).return_buf || 100);
+        var comboMin = knownStops.length ? (sumMin + retBuf) : 0;
+        var comboMax = knownStops.length ? (sumMax + retBuf) : 0;
+        var comboLabel = !knownStops.length
+          ? "Ask Quote"
+          : (hasUnknown
+              ? (formatFareRange({ min: comboMin, max: comboMax }) + "+")
+              : formatFareRange({ min: comboMin, max: comboMax }));
+
+        if (kindEl) kindEl.textContent = "Custom Package";
+        titleEl.textContent = resolvedStops.map(function (s) { return s.name; }).join(" + ");
+        metaEl.textContent = (sumKm > 0 ? ("~" + (sumKm * 2) + " km est. round") : "Custom distance") + " • " + resolvedStops.length + " stop" + (resolvedStops.length > 1 ? "s" : "") + " • Bandikui return";
+        fareEl.textContent = comboLabel;
+        renderDynamicPkgSvg(resolvedStops);
+        listEl.innerHTML =
+          '<span class="bc-pmap-node is-hub">Bandikui Hub</span><span class="bc-pmap-arrow">&rarr;</span>' +
+          resolvedStops.map(function (s, i) {
+            var sub = s.custom ? "Custom • Quote" : (s.km + " km • " + formatFareRange(s.range));
+            return '<span class="bc-pmap-node' + (s.custom ? ' is-custom' : '') + '"><strong>' + (i + 1) + '.</strong> ' + escapeHtml(s.name) + ' <small>(' + escapeHtml(sub) + ')</small></span><span class="bc-pmap-arrow">&rarr;</span>';
+          }).join("") +
+          '<span class="bc-pmap-node is-hub">Bandikui</span>';
+        if (basisEl) {
+          basisEl.style.display = "block";
+          basisEl.textContent = knownStops.length
+            ? ("Fare list breakdown: " + knownStops.map(function (s) { return s.name + " " + formatFareRange(s.range); }).join(" + ") + " + \u20B9" + retBuf + " return" + (hasUnknown ? " (+ custom stop quote)" : ""))
+            : "Ye gaav/stop abhi fare list me nahi hai — driver Call/WhatsApp par seedha exact fare batayega.";
+        }
+        var destParam = "Custom: " + resolvedStops.map(function (s) { return s.name; }).join(" + ");
+        var passPkgKm = (!hasUnknown && sumKm > 0) ? Math.round(sumKm * 2) : 0;
+        bookEl.href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(destParam) + (passPkgKm > 0 ? "&pkgKm=" + passPkgKm : "") + "&trip=sameday";
+        if (bookTxt) bookTxt.textContent = hasUnknown ? "Book & Get Custom Quote \u2192" : "Book Custom Package \u2192";
+        return;
+      }
+
+      var pkg = activePkgList[selectedPkgIdx] || activePkgList[0];
+      if (!pkg) return;
+      var pRouteText = String(pkg.route || "").replace(/7$/, "");
+      var rawStopNames = parsePackageStops(pRouteText);
+      var pkgStops = rawStopNames.map(function (nm) {
+        var m = matchPlace(allComboPlaces, nm);
+        var effKm = m && Number(m.km) > 0 ? resolveRouteKm(m.name, m.km) : 0;
+        return { name: m ? m.name : nm, km: effKm, custom: false };
+      });
+      if (!pkgStops.length) pkgStops = [{ name: pkg.name, km: 0, custom: false }];
+      var pRange = calcFareRange(0, "sameday", pkg.km || 70, 1);
+      if (kindEl) kindEl.textContent = pkg.popular ? "Popular Ready Package" : "Ready Package";
+      titleEl.textContent = pkg.name;
+      metaEl.textContent = (pkg.km || 0) + " km round • " + (pkg.hours || "Same-day") + " • Bandikui return";
+      fareEl.textContent = formatFareRange(pRange) || "Ask Quote";
+      renderDynamicPkgSvg(pkgStops);
+      listEl.innerHTML =
+        '<span class="bc-pmap-node is-hub">Bandikui Hub</span><span class="bc-pmap-arrow">&rarr;</span>' +
+        pkgStops.map(function (s, i) {
+          return '<span class="bc-pmap-node"><strong>' + (i + 1) + '.</strong> ' + escapeHtml(s.name) + (s.km > 0 ? ' <small>(' + s.km + ' km)</small>' : '') + '</span><span class="bc-pmap-arrow">&rarr;</span>';
+        }).join("") +
+        '<span class="bc-pmap-node is-hub">Bandikui</span>';
+      if (basisEl) {
+        basisEl.style.display = "none";
+        basisEl.textContent = "";
+      }
+      bookEl.href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(pkg.name) + "&pkgKm=" + encodeURIComponent(pkg.km || 0) + "&trip=sameday";
+      if (bookTxt) bookTxt.textContent = "Book This Package \u2192";
+    }
+
     function renderPackages(list) {
       if (!pkgGrid) return;
-      pkgGrid.innerHTML = list.map(function (p) {
+      if (selectedPkgIdx >= list.length) selectedPkgIdx = 0;
+      pkgGrid.innerHTML = list.map(function (p, idx) {
         var routeText = String(p.route || "").replace(/7$/, "");
         var estRange = calcFareRange(0, "sameday", p.km || 70, 1);
         var estLabel = formatFareRange(estRange) || "Ask Quote";
+        var isSel = activePkgMode === "ready" && idx === selectedPkgIdx;
         return (
-          '<a class="bc-route-card" href="' + ROOT + 'p/book-taxi.html?dest=' + encodeURIComponent(p.name) + '&pkgKm=' + encodeURIComponent(p.km || 0) + '">' +
-          '<div class="bc-route-left">' +
-            '<div class="bc-route-pin"><i data-lucide="compass"></i></div>' +
-            '<div>' +
-              '<div class="bc-route-title">' + escapeHtml(p.name) + (p.popular ? ' <span class="bc-rec-pill">Popular</span>' : '') + '</div>' +
-              '<div class="bc-route-meta">' + escapeHtml(routeText) + ' &bull; ' + escapeHtml(p.km) + ' km &bull; ' + escapeHtml(p.hours) + '</div>' +
+          '<button type="button" class="bc-route-card bc-route-card-btn' + (isSel ? ' is-selected' : '') + '" data-pkg-idx="' + idx + '">' +
+            '<div class="bc-route-left">' +
+              '<div class="bc-route-pin"><i data-lucide="compass"></i></div>' +
+              '<div>' +
+                '<div class="bc-route-title">' + escapeHtml(p.name) + (p.popular ? ' <span class="bc-rec-pill">Popular</span>' : '') + '</div>' +
+                '<div class="bc-route-meta">' + escapeHtml(routeText) + ' &bull; ' + escapeHtml(p.km) + ' km &bull; ' + escapeHtml(p.hours) + '</div>' +
+              '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="bc-route-price"><strong>' + escapeHtml(estLabel) + '</strong><span>Select &rarr;</span></div>' +
-        '</a>'
-      );
-    }).join("");
-    if (typeof lucide !== "undefined") lucide.createIcons();
-    if (window.BC_ANIM_REFRESH) window.BC_ANIM_REFRESH();
-  }
+            '<div class="bc-route-price"><strong>' + escapeHtml(estLabel) + '</strong><span>' + (isSel ? 'On Map &#10003;' : 'View Map &darr;') + '</span></div>' +
+          '</button>'
+        );
+      }).join("");
+      pkgGrid.querySelectorAll("[data-pkg-idx]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectedPkgIdx = Number(btn.getAttribute("data-pkg-idx")) || 0;
+          activePkgMode = "ready";
+          renderPackages(activePkgList);
+          updatePackageMapCard();
+          var mc = document.getElementById("bc-pkg-map-card");
+          if (mc && window.innerWidth <= 768) mc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
+      if (typeof lucide !== "undefined") lucide.createIcons();
+      if (window.BC_ANIM_REFRESH) window.BC_ANIM_REFRESH();
+      updatePackageMapCard();
+    }
+
+    var cpStopsBox = document.getElementById("bc-cp-stops");
+    var cpAddBtn = document.getElementById("bc-cp-add-btn");
+    var cpClearBtn = document.getElementById("bc-cp-clear-btn");
+
+    function renderCustomStopInputs() {
+      if (!cpStopsBox) return;
+      cpStopsBox.innerHTML = customStops.map(function (val, idx) {
+        var placeholder = idx === 0 ? "Stop 1 (e.g. Abhaneri)" : idx === 1 ? "Stop 2 (e.g. Kolwa)" : "Stop " + (idx + 1) + " (type village/place)";
+        return (
+          '<div class="bc-cp-stop-row">' +
+            '<span class="bc-cp-stop-num">' + (idx + 1) + '</span>' +
+            '<div class="bc-cp-stop-wrap bc-dest-wrap">' +
+              '<input type="text" class="bc-input" data-cp-idx="' + idx + '" value="' + escapeHtml(val) + '" placeholder="' + placeholder + '" maxlength="80" autocomplete="off" />' +
+              '<div class="bc-suggestions" data-cp-sugg="' + idx + '"></div>' +
+            '</div>' +
+            (customStops.length > 2 ? '<button type="button" class="bc-cp-remove" data-cp-del="' + idx + '" aria-label="Remove stop">&times;</button>' : '') +
+          '</div>'
+        );
+      }).join("");
+      if (cpAddBtn) cpAddBtn.disabled = customStops.length >= 4;
+
+      cpStopsBox.querySelectorAll("[data-cp-idx]").forEach(function (inp) {
+        var idx = Number(inp.getAttribute("data-cp-idx"));
+        var sugg = cpStopsBox.querySelector('[data-cp-sugg="' + idx + '"]');
+        function renderStopSugg() {
+          if (!sugg) return;
+          var q = normText(inp.value);
+          var exact = matchPlace(allComboPlaces, inp.value);
+          if (!q || (exact && normText(exact.name) === q)) {
+            sugg.innerHTML = "";
+            sugg.classList.remove("show");
+            return;
+          }
+          var matches = allComboPlaces.filter(function (p) {
+            var pn = normText(p.name);
+            if (pn.indexOf(q) !== -1) return true;
+            return q.split(" ").some(function (w) { return w.length >= 2 && pn.indexOf(w) !== -1; });
+          });
+          var html = matches.slice(0, 6).map(function (p) {
+            var ek = resolveRouteKm(p.name, p.km);
+            return '<button type="button" class="bc-sugg-item" data-cp-pick="' + escapeHtml(p.name) + '"><span>' + escapeHtml(p.name) + '</span><span class="bc-sugg-km">' + (ek > 0 ? ek + ' km' : '') + '</span></button>';
+          }).join("");
+          if (!html && q.length >= 2) {
+            html = '<div style="padding:10px 12px;font-size:12.5px;color:#64748b;">Custom stop: <strong>' + escapeHtml(inp.value.trim()) + '</strong> (Quote on Call/WA)</div>';
+          }
+          sugg.innerHTML = html;
+          sugg.querySelectorAll("[data-cp-pick]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var chosen = b.getAttribute("data-cp-pick");
+              inp.value = chosen;
+              customStops[idx] = chosen;
+              sugg.innerHTML = "";
+              sugg.classList.remove("show");
+              activePkgMode = "custom";
+              renderPackages(activePkgList);
+            });
+          });
+          if (html) sugg.classList.add("show");
+          else sugg.classList.remove("show");
+        }
+        inp.addEventListener("focus", renderStopSugg);
+        inp.addEventListener("input", function () {
+          customStops[idx] = inp.value;
+          renderStopSugg();
+          if (customStops.some(function (s) { return String(s || "").trim().length > 0; })) {
+            activePkgMode = "custom";
+          } else {
+            activePkgMode = "ready";
+          }
+          if (pkgGrid) {
+            pkgGrid.querySelectorAll("[data-pkg-idx]").forEach(function (card, ci) {
+              var on = activePkgMode === "ready" && ci === selectedPkgIdx;
+              card.classList.toggle("is-selected", on);
+              var sp = card.querySelector(".bc-route-price span");
+              if (sp) sp.textContent = on ? "On Map \u2713" : "View Map \u2193";
+            });
+          }
+          updatePackageMapCard();
+        });
+      });
+
+      cpStopsBox.querySelectorAll("[data-cp-del]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var dIdx = Number(btn.getAttribute("data-cp-del"));
+          if (customStops.length > 2) {
+            customStops.splice(dIdx, 1);
+            if (!customStops.some(function (s) { return String(s || "").trim().length > 0; })) activePkgMode = "ready";
+            renderCustomStopInputs();
+            renderPackages(activePkgList);
+          }
+        });
+      });
+    }
+
+    if (cpStopsBox) {
+      renderCustomStopInputs();
+      document.addEventListener("click", function (ev) {
+        if (!cpStopsBox.contains(ev.target)) {
+          cpStopsBox.querySelectorAll(".bc-suggestions").forEach(function (el) { el.classList.remove("show"); });
+        }
+      });
+      fetch(ROOT + "routes-list.json?v=12.3").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
+        if (Array.isArray(arr) && arr.length) {
+          mergeComboPlaces(arr);
+          updatePackageMapCard();
+        }
+      }).catch(function () {});
+    }
+    if (cpAddBtn) {
+      cpAddBtn.addEventListener("click", function () {
+        if (customStops.length >= 4) return;
+        customStops.push("");
+        renderCustomStopInputs();
+      });
+    }
+    if (cpClearBtn) {
+      cpClearBtn.addEventListener("click", function () {
+        customStops = ["", ""];
+        activePkgMode = "ready";
+        renderCustomStopInputs();
+        renderPackages(activePkgList);
+      });
+    }
 
   var activePkgList = DATA.packages ? DATA.packages.slice() : [];
   if (pkgGrid && activePkgList.length) {
@@ -1102,7 +1408,17 @@
     }).catch(function () {});
   }
 
-  // Homepage Tabbed Explore Switch (Visual Routes / Corridor Map / Curated Packages)
+  // Sync Supabase live places into custom package combo autocomplete too
+  if (sb && typeof sb.from === "function" && document.getElementById("bc-cp-stops")) {
+    Promise.resolve(sb.from("places").select("name,km")).then(function (pr) {
+      if (pr && !pr.error && Array.isArray(pr.data) && pr.data.length) {
+        mergeComboPlaces(pr.data);
+        updatePackageMapCard();
+      }
+    }).catch(function () {});
+  }
+
+  // Homepage Tabbed Explore Switch (Popular Destinations / Darshan & Custom Packages)
   var exploreTabs = document.querySelectorAll(".bc-explore-tab");
   if (exploreTabs.length) {
     exploreTabs.forEach(function (btn) {
@@ -1111,18 +1427,18 @@
         exploreTabs.forEach(function (b) { b.classList.toggle("active", b === btn); });
         var pRoutes = document.getElementById("bc-pane-routes");
         var pPkgs = document.getElementById("bc-pane-packages");
-        var pRadar = document.getElementById("bc-pane-radar");
         if (pRoutes) {
           pRoutes.style.display = target === "routes" ? "block" : "none";
           if (target === "routes") { pRoutes.classList.remove("bc-pane-fade-in"); void pRoutes.offsetWidth; pRoutes.classList.add("bc-pane-fade-in"); }
         }
         if (pPkgs) {
           pPkgs.style.display = target === "packages" ? "block" : "none";
-          if (target === "packages") { pPkgs.classList.remove("bc-pane-fade-in"); void pPkgs.offsetWidth; pPkgs.classList.add("bc-pane-fade-in"); }
-        }
-        if (pRadar) {
-          pRadar.style.display = target === "radar" ? "block" : "none";
-          if (target === "radar") { pRadar.classList.remove("bc-pane-fade-in"); void pRadar.offsetWidth; pRadar.classList.add("bc-pane-fade-in"); }
+          if (target === "packages") {
+            pPkgs.classList.remove("bc-pane-fade-in");
+            void pPkgs.offsetWidth;
+            pPkgs.classList.add("bc-pane-fade-in");
+            updatePackageMapCard();
+          }
         }
         if (window.BC_ANIM_REFRESH) window.BC_ANIM_REFRESH();
       });

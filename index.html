@@ -27,7 +27,7 @@
   <link rel="dns-prefetch" href="https://nzoylzpbmrskhmrkgwxp.supabase.co" />
   <link rel="preload" as="image" href="assets/img/hero-taxi.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=19.7" />
+  <link rel="stylesheet" href="assets/css/global.css?v=19.8" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {
@@ -300,17 +300,16 @@
   </div>
 </section>
 
-<!-- Visual Destinations + Interactive Route Radar + Supabase Packages (Warm Section) -->
+<!-- Visual Destinations + Darshan/Custom Packages with Dynamic Route Map (Warm Section) -->
 <section class="bc-section bc-section-warm">
   <div class="bc-container">
     <div class="bc-section-head">
       <span class="bc-eyebrow">Tap Any Route to Auto-Fill</span>
       <h2 class="bc-shiny-text">Explore Bandikui's Top Destinations</h2>
-      <p>Click any destination postcard, map pin, or darshan circuit—we auto-fill distance &amp; tariff directly into your ride.</p>
+      <p>Pick a popular destination, tap a darshan package, or build your own multi-stop custom package with live route map &amp; estimated fare.</p>
       <div class="bc-explore-tabs">
         <button type="button" class="bc-explore-tab active" data-explore="routes">Popular Destinations</button>
-        <button type="button" class="bc-explore-tab" data-explore="radar">Interactive Route Map</button>
-        <button type="button" class="bc-explore-tab" data-explore="packages">Darshan Packages</button>
+        <button type="button" class="bc-explore-tab" data-explore="packages">Darshan &amp; Custom Packages</button>
       </div>
     </div>
 
@@ -367,79 +366,52 @@
       </div>
     </div>
 
-    <!-- Interactive Corridor Radar -->
-    <div id="bc-pane-radar" style="display:none;">
-      <div class="bc-radar-card">
-        <div class="bc-radar-map">
-          <div class="bc-radar-ring" style="width:140px;height:140px;"></div>
-          <div class="bc-radar-ring" style="width:240px;height:240px;"></div>
-          <div class="bc-radar-ring" style="width:340px;height:340px;"></div>
-          <div class="bc-radar-hub">Bandikui Hub</div>
-          <button type="button" class="bc-radar-node active" style="left:75%;top:55%;" data-rname="Mehndipur Balaji Temple" data-rkm="35" data-rtime="~45 mins" data-rtrip="sameday">Balaji (35 km)</button>
-          <button type="button" class="bc-radar-node" style="left:60%;top:28%;" data-rname="Abhaneri Chand Baori" data-rkm="7" data-rtime="~15 mins" data-rtrip="sameday">Abhaneri (7 km)</button>
-          <button type="button" class="bc-radar-node" style="left:22%;top:42%;" data-rname="Dausa City" data-rkm="35" data-rtime="~40 mins" data-rtrip="oneway">Dausa (35 km)</button>
-          <button type="button" class="bc-radar-node" style="left:36%;top:20%;" data-rname="Bhangarh Fort" data-rkm="34" data-rtime="~50 mins" data-rtrip="sameday">Bhangarh (34 km)</button>
-          <button type="button" class="bc-radar-node" style="left:19%;top:74%;" data-rname="Jaipur City & Airport" data-rkm="90" data-rtime="~1h 20m" data-rtrip="oneway">Jaipur / JAI (90 km)</button>
-          <button type="button" class="bc-radar-node" style="left:78%;top:22%;" data-rname="Sariska Tiger Reserve" data-rkm="62" data-rtime="~1h 25m" data-rtrip="sameday">Sariska (62 km)</button>
-        </div>
-        <div>
-          <span class="bc-eyebrow" style="margin-bottom:8px;">Tap Any Destination Pin</span>
-          <h3 id="bc-r-title" style="color:#0f172a;font-size:24px;margin-bottom:6px;">Bandikui &rarr; Mehndipur Balaji</h3>
-          <p id="bc-r-meta" style="color:#475569;font-size:14px;margin-bottom:18px;">35 km each way &bull; ~45 mins &bull; Same-Day Return</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
-              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">Round Trip (Est.)</small>
-              <strong id="bc-r-hatch" class="bc-radar-fare" style="color:#b45309;">₹1,325 – ₹1,500</strong>
-            </div>
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
-              <small style="display:block;font-size:11px;color:#64748b;text-transform:uppercase;">One-Way (Est.)</small>
-              <strong id="bc-r-sedan" class="bc-radar-fare" style="color:#16a34a;">₹1,225 – ₹1,400</strong>
-            </div>
-          </div>
-          <div class="bc-fare-disclaimer" style="margin-bottom:14px;">
-            <p><strong>Estimated only:</strong> Actual fare varies with toll, parking, waiting, and exact route. Confirm final fare on Call/WhatsApp before trip start.</p>
-          </div>
-          <a class="bc-btn bc-btn-volt bc-btn-shine bc-btn-swap" id="bc-r-book" href="p/book-taxi.html?dest=Mehndipur%20Balaji%20Temple&km=35" style="width:100%;">
-            <span class="bc-btn-swap-default">Auto-Fill &amp; Book Route &rarr;</span>
-            <span class="bc-btn-swap-hover">Unlock Live Drivers &rarr;</span>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Curated Packages Synced Live -->
+    <!-- Darshan Packages + Custom Package Builder + Live Dynamic Route Map -->
     <div id="bc-pane-packages" style="display:none;">
       <div class="bc-cards-2" id="bc-packages-grid"></div>
-    </div>
 
-    <!-- Animated SVG Corridor Route Track -->
-    <div class="bc-svg-route-wrap" aria-label="Animated Bandikui Highway Taxi Route">
-      <div class="bc-svg-route-head">
-        <span>Live Corridor Network &bull; NH-21 Highway Express</span>
-        <small>Bandikui Station &rarr; Abhaneri &rarr; Mehndipur Balaji &rarr; Jaipur (JAI)</small>
+      <!-- Custom Multi-Stop Package Builder -->
+      <div class="bc-cp-card" id="bc-custom-pkg-box">
+        <div class="bc-cp-head">
+          <div>
+            <h3>Make Your Custom Package</h3>
+            <p>Apne pasand ke 2–4 stops jodein (jaise <strong>Abhaneri + Kolwa</strong>) &mdash; route map &amp; estimated fare turant banega.</p>
+          </div>
+          <span class="bc-cp-badge">2–4 Stops</span>
+        </div>
+        <div class="bc-cp-stops" id="bc-cp-stops"></div>
+        <div class="bc-cp-actions">
+          <button type="button" class="bc-cp-btn-sec" id="bc-cp-add-btn">+ Add Stop</button>
+          <button type="button" class="bc-cp-btn-sec" id="bc-cp-clear-btn">Clear</button>
+        </div>
       </div>
-      <svg class="bc-svg-route-track" viewBox="0 0 880 108" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="bcRouteGrad" x1="0" y1="0" x2="880" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#16a34a" />
-            <stop offset="50%" stop-color="#f59e0b" />
-            <stop offset="100%" stop-color="#111827" />
-          </linearGradient>
-        </defs>
-        <path d="M55 62 Q 250 18, 435 58 T 825 48" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" />
-        <path class="bc-svg-path-draw" d="M55 62 Q 250 18, 435 58 T 825 48" stroke="url(#bcRouteGrad)" stroke-width="5" stroke-linecap="round" />
-        <path class="bc-svg-path-flow" d="M55 62 Q 250 18, 435 58 T 825 48" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
-        <circle class="bc-svg-ping" cx="55" cy="62" r="9" fill="#16a34a" />
-        <circle cx="55" cy="62" r="6" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
-        <circle cx="290" cy="40" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
-        <circle cx="545" cy="66" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
-        <circle class="bc-svg-ping" cx="825" cy="48" r="9" fill="#facc15" />
-        <circle cx="825" cy="48" r="6" fill="#111827" stroke="#facc15" stroke-width="2" />
-        <text x="55" y="92" text-anchor="middle" fill="#111827" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Bandikui Hub (0 km)</text>
-        <text x="290" y="92" text-anchor="middle" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Abhaneri (7 km)</text>
-        <text x="545" y="92" text-anchor="middle" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Balaji Temple (35 km)</text>
-        <text x="815" y="92" text-anchor="middle" fill="#111827" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">Jaipur / JAI (90 km)</text>
-      </svg>
+
+      <!-- Live Dynamic Interactive Route Map (Synced with selected package or custom stops) -->
+      <div class="bc-pmap-card" id="bc-pkg-map-card" aria-live="polite">
+        <div class="bc-pmap-head">
+          <div style="min-width:0;flex:1;">
+            <span class="bc-eyebrow" id="bc-pmap-kind" style="margin-bottom:6px;">Ready Package</span>
+            <h3 id="bc-pmap-title">Select a Package or Add Stops</h3>
+            <p id="bc-pmap-meta">Bandikui Hub se aapka round-trip route map yahan dikhega.</p>
+          </div>
+          <div class="bc-pmap-farebox">
+            <small>Est. Package Fare</small>
+            <strong id="bc-pmap-fare">₹--</strong>
+          </div>
+        </div>
+
+        <div class="bc-pmap-canvas" id="bc-pmap-svg-wrap"></div>
+        <div class="bc-pmap-timeline" id="bc-pmap-stops-list"></div>
+        <div class="bc-pmap-basis" id="bc-pmap-basis" style="display:none;"></div>
+
+        <div class="bc-fare-disclaimer bc-pmap-disclaimer">
+          <p><strong>यह किराया अंतिम नहीं है</strong> &mdash; कृपया अंतिम किराया ड्राइवर से कॉल या व्हाट्सऐप पर कन्फर्म करें। <span>Estimated fare only (not final) &mdash; confirm final fare directly with your driver.</span></p>
+        </div>
+
+        <a class="bc-btn bc-btn-volt bc-btn-shine bc-pmap-cta" id="bc-pmap-book" href="p/book-taxi.html?trip=sameday">
+          <span id="bc-pmap-book-txt">Book This Package &rarr;</span>
+        </a>
+      </div>
     </div>
 
     <div style="text-align:center;margin-top:28px;">
@@ -815,6 +787,6 @@
 <script defer src="assets/js/data.js?v=12.5"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="assets/js/global.js?v=20.7"></script>
+<script defer src="assets/js/global.js?v=20.8"></script>
 </body>
 </html>
