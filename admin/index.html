@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://nzoylzpbmrskhmrkgwxp.supabase.co; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://nzoylzpbmrskhmrkgwxp.supabase.co; connect-src 'self' https://nzoylzpbmrskhmrkgwxp.supabase.co https://api.github.com; base-uri 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>BT Admin — Bandikui Taxi Operations</title>
   <meta name="robots" content="noindex, nofollow" />
@@ -803,8 +803,8 @@
     }
     .adm-subtabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
       background: #e2e8f0;
       padding: 4px;
       border-radius: 14px;
@@ -815,9 +815,9 @@
       background: transparent;
       color: #334155;
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
-      padding: 9px 4px;
+      padding: 9px 2px;
       min-height: 40px;
       border-radius: 10px;
       cursor: pointer;
@@ -1095,12 +1095,13 @@
               <h2>Places &amp; Fares</h2>
             </div>
 
-            <!-- Clean 4-Tab Switcher (Zero Clutter!) -->
-            <div class="adm-subtabs" role="tablist" aria-label="Places, fares and packages sections">
+            <!-- Clean 5-Tab Switcher (Keeps bottom nav at 4 icons!) -->
+            <div class="adm-subtabs" role="tablist" aria-label="Places, fares, packages and route pages sections">
               <button type="button" class="adm-subtab active" data-p-subtab="overrides" role="tab" aria-selected="true">Fares</button>
               <button type="button" class="adm-subtab" data-p-subtab="formula" role="tab" aria-selected="false">Formula</button>
               <button type="button" class="adm-subtab" data-p-subtab="catalog" role="tab" aria-selected="false">Places</button>
-              <button type="button" class="adm-subtab" data-p-subtab="packages" role="tab" aria-selected="false">Packages</button>
+              <button type="button" class="adm-subtab" data-p-subtab="packages" role="tab" aria-selected="false">Pkgs</button>
+              <button type="button" class="adm-subtab" data-p-subtab="pages" role="tab" aria-selected="false">Pages</button>
             </div>
 
             <!-- SUB-TAB 1: MANUAL ROUTE FARES (DEFAULT — CLEAN & DAILY USE) -->
@@ -1291,6 +1292,117 @@
               </details>
               <div id="adm-packages-list" class="adm-grid-cards"></div>
             </div>
+
+            <!-- SUB-TAB 5: STATIC ROUTE PAGES & THUMBNAIL CMS (GITHUB API → assets/img + routes/*.html) -->
+            <div class="adm-subpane" data-p-subpane="pages">
+              <details class="adm-accordion" id="adm-gh-cfg-box" style="margin-bottom:12px;">
+                <summary>
+                  <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <span>GitHub Publish Setup</span>
+                    <span id="adm-gh-pill" style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">Not Set</span>
+                  </span>
+                  <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
+                </summary>
+                <div class="adm-form-box" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <p style="margin:0;font-size:12px;color:#475569;line-height:1.45;">
+                    Images &amp; route pages seedha <strong>GitHub <code>assets/img/</code> + <code>routes/*.html</code></strong> me save hote hain (<strong>&#8377;0 unlimited bandwidth</strong>, zero Supabase storage used, fresh WhatsApp preview). Token sirf <strong>aapke phone</strong> me save hota hai.
+                  </p>
+                  <div style="font-size:11.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;line-height:1.5;">
+                    1. GitHub &rarr; Settings &rarr; Developer settings &rarr; <strong>Fine-grained tokens</strong><br />
+                    2. Repo: <strong><code>bandikuitaxi/Bandikui-Taxi</code></strong> &bull; Permission: <strong>Contents (Read &amp; Write)</strong><br />
+                    3. Token paste karke <strong>Save &amp; Test</strong> dabayein.
+                  </div>
+                  <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                    <input id="adm-gh-token-inp" type="password" placeholder="github_pat_... ya ghp_..." autocomplete="off" style="flex:1;min-width:190px;padding:9px 11px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:13px;" />
+                    <button type="button" id="adm-gh-save-btn" class="adm-btn-sm adm-btn-volt" style="padding:9px 13px;">Save &amp; Test</button>
+                    <button type="button" id="adm-gh-clear-btn" class="adm-btn-sm adm-btn-del" style="padding:9px 11px;">Clear</button>
+                  </div>
+                  <div id="adm-gh-status" style="font-size:11.5px;font-weight:700;color:#64748b;"></div>
+                </div>
+              </details>
+
+              <div class="adm-ov-card" id="adm-rp-editor-card" style="display:none;border:2px solid #eab308;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                  <h3 id="adm-rp-ed-title" style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0;">Edit Route Page</h3>
+                  <div style="display:flex;gap:6px;">
+                    <a id="adm-rp-live-link" href="#" target="_blank" rel="noopener" class="adm-btn-sm adm-btn-call" style="display:none;">Live Page &nearr;</a>
+                    <button type="button" id="adm-rp-close-btn" class="adm-btn-sm adm-btn-del">Close &times;</button>
+                  </div>
+                </div>
+
+                <form id="adm-rp-form" class="adm-ov-grid">
+                  <div class="adm-full" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;">
+                    <img id="adm-rp-img-prev" src="../assets/img/dest-village.jpg" alt="Route thumbnail preview" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px;background:#e2e8f0;margin-bottom:8px;display:block;" />
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                      <label class="adm-btn-sm adm-btn-cobalt" style="cursor:pointer;flex-direction:row;color:#fff;padding:7px 12px;">
+                        <input id="adm-rp-img-file" type="file" accept="image/*" style="display:none;" />
+                        <span>Choose Thumbnail</span>
+                      </label>
+                      <span id="adm-rp-img-meta" style="font-size:11px;font-weight:700;color:#475569;">Current: dest-village.jpg</span>
+                    </div>
+                    <label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;">
+                      <input id="adm-rp-keep-orig" type="checkbox" style="width:15px;height:15px;accent-color:#2563eb;flex-shrink:0;" />
+                      <span>Use my already-compressed image as-is (skip 960&times;540 auto-resize, max 300 KB)</span>
+                    </label>
+                  </div>
+
+                  <label class="adm-full">Route / Place Name *
+                    <input id="adm-rp-name" type="text" placeholder="e.g. Mehndipur Balaji Temple" class="adm-sel" required />
+                  </label>
+                  <label>URL Slug *
+                    <input id="adm-rp-slug" type="text" placeholder="auto-from-name" class="adm-sel" required />
+                  </label>
+                  <label>Distance (km) *
+                    <input id="adm-rp-km" type="number" min="1" max="2000" placeholder="e.g. 35" class="adm-sel" required />
+                  </label>
+                  <label>Travel Time *
+                    <input id="adm-rp-time" type="text" placeholder="e.g. 45 mins" class="adm-sel" required />
+                  </label>
+                  <label>Category *
+                    <select id="adm-rp-cat" class="adm-sel">
+                      <option value="Temple Darshan">Temple Darshan</option>
+                      <option value="Tourist Heritage">Tourist Heritage</option>
+                      <option value="Nearby Town">Nearby Town</option>
+                      <option value="Nearby Village">Nearby Village</option>
+                      <option value="District HQ">District HQ</option>
+                      <option value="City &amp; Outstation">City &amp; Outstation</option>
+                      <option value="Airport Transfer">Airport Transfer</option>
+                      <option value="Hospital &amp; Medical">Hospital &amp; Medical</option>
+                      <option value="Wildlife &amp; Safari">Wildlife &amp; Safari</option>
+                    </select>
+                  </label>
+                  <label class="adm-full">SEO Keywords
+                    <input id="adm-rp-keywords" type="text" placeholder="Bandikui to ... taxi, ..." class="adm-sel" />
+                  </label>
+                  <label class="adm-full">Hero Subtitle
+                    <input id="adm-rp-hero-desc" type="text" placeholder="Auto-generated if left blank" class="adm-sel" />
+                  </label>
+                  <label class="adm-full">Pickup Points Text
+                    <input id="adm-rp-pickup" type="text" value="Pickup points: Bandikui Railway Station Exit Gate PF 1, Bus Stand, Agra Phatak, Baswa Road, Sikandra Road, nearby hotels &amp; marriage gardens." class="adm-sel" />
+                  </label>
+                  <label class="adm-full">Local Guide Heading (Optional)
+                    <input id="adm-rp-guide-title" type="text" placeholder="e.g. Bandikui to Balaji Taxi Guide: Timings &amp; Tips" class="adm-sel" />
+                  </label>
+                  <label class="adm-full">Local Guide Content (Optional &mdash; plain lines, start with <code>- </code> for bullets)
+                    <textarea id="adm-rp-guide-body" rows="4" placeholder="Write helpful route tips, best timings, or parking notes..." class="adm-sel" style="width:100%;font-family:inherit;line-height:1.45;resize:vertical;"></textarea>
+                  </label>
+
+                  <div class="adm-full" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="submit" id="adm-rp-publish-btn" class="adm-btn-sm adm-btn-volt" style="flex:1;padding:11px 15px;font-size:13px;">Save &amp; Publish Live &rarr;</button>
+                  </div>
+                  <div id="adm-rp-status" class="adm-full" style="font-size:12px;font-weight:700;color:#475569;line-height:1.4;"></div>
+                </form>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+                <div class="adm-search-wrap" style="flex:1;min-width:160px;">
+                  <i data-lucide="search"></i>
+                  <input id="adm-rp-search" type="search" placeholder="Search 63+ route pages..." style="width:100%;padding:10px 14px 10px 38px;border-radius:13px;border:1.5px solid var(--adm-line);background:#fff;font-size:13.5px;font-weight:600;outline:none;" />
+                </div>
+                <button type="button" id="adm-rp-new-btn" class="adm-btn-sm adm-btn-volt" style="padding:10px 13px;font-size:12.5px;">+ New Route</button>
+              </div>
+              <div id="adm-rp-list" class="adm-grid-cards"></div>
+            </div>
           </section>
 
           <section id="pane-reviews" class="adm-pane" style="display:none;">
@@ -1462,7 +1574,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=19.5"></script>
+  <script src="../assets/js/admin.js?v=19.6"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

@@ -1228,7 +1228,7 @@
     "bhadrawati": { staleKm: 15, realKm: 35 }
   };
   function switchPlacesSubtab(tab) {
-    var next = (tab === "formula" || tab === "catalog" || tab === "packages") ? tab : "overrides";
+    var next = (tab === "formula" || tab === "catalog" || tab === "packages" || tab === "pages") ? tab : "overrides";
     document.querySelectorAll("[data-p-subtab]").forEach(function (b) {
       var on = b.getAttribute("data-p-subtab") === next;
       b.classList.toggle("active", on);
@@ -1237,6 +1237,7 @@
     document.querySelectorAll("[data-p-subpane]").forEach(function (p) {
       p.classList.toggle("active", p.getAttribute("data-p-subpane") === next);
     });
+    if (next === "pages" && window._initRoutePagesTab) window._initRoutePagesTab();
   }
   function getStaleRealKm(name, km) {
     var n = normKey(name);
@@ -2957,6 +2958,644 @@
         }
       });
     }
+
+    // --- GitHub Static Route Page CMS (assets/img + routes/*.html + routes-list.json + sitemap.xml) ---
+    (function initRoutePagesCms() {
+      var GH_OWNER = "bandikuitaxi";
+      var GH_REPO = "Bandikui-Taxi";
+      var GH_BRANCH = "main";
+      var GH_TOKEN_KEY = "bt_gh_token_v1";
+      var BASE_SITE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi";
+      var LIVE_CSS_VER = "19.8";
+      var LIVE_DATA_VER = "12.5";
+      var LIVE_JS_VER = "20.8";
+      var DEFAULT_PICKUP_LINE = "Pickup points: Bandikui Railway Station Exit Gate PF 1, Bus Stand, Agra Phatak, Baswa Road, Sikandra Road, nearby hotels & marriage gardens.";
+
+      var rpCatalog = [];
+      var rpLoaded = false;
+      var rpEditingSlug = "";
+      var rpPendingImg = null;
+      var rpCurrentImg = "dest-village.jpg";
+      var rpSearchTerm = "";
+
+      function getGhToken() {
+        try { return String(localStorage.getItem(GH_TOKEN_KEY) || "").trim(); } catch (e) { return ""; }
+      }
+      function utf8ToB64(str) {
+        var bytes = new TextEncoder().encode(String(str || ""));
+        var bin = "";
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function b64ToUtf8(b64) {
+        var bin = atob(String(b64 || "").replace(/\s/g, ""));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+      function slugifyRoute(s) {
+        return String(s || "").toLowerCase().trim()
+          .replace(/&/g, " and ")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 60);
+      }
+      function fmtInrRange(lo, hi) {
+        lo = Math.round(Number(lo) || 0);
+        hi = Math.round(Number(hi) || lo);
+        if (lo === hi) return "\u20B9" + hi.toLocaleString("en-IN");
+        return "\u20B9" + lo.toLocaleString("en-IN") + " \u2013 \u20B9" + hi.toLocaleString("en-IN");
+      }
+      function renderGhPill() {
+        var pill = document.getElementById("adm-gh-pill");
+        var tokInp = document.getElementById("adm-gh-token-inp");
+        var hasTok = Boolean(getGhToken());
+        if (pill) {
+          pill.textContent = hasTok ? "Ready \u2713" : "Not Set";
+          pill.style.background = hasTok ? "#dcfce7" : "#fef3c7";
+          pill.style.color = hasTok ? "#166534" : "#92400e";
+          pill.style.borderColor = hasTok ? "#86efac" : "#fcd34d";
+        }
+        if (tokInp && hasTok && !tokInp.value) tokInp.placeholder = "Token saved on this device (paste to replace)";
+      }
+      async function ghGetFile(path) {
+        var tok = getGhToken();
+        if (!tok) return { ok: false, status: 0, err: "GitHub token not set" };
+        var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(GH_BRANCH);
+        var r = await fetch(url, {
+          headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (r.status === 404) return { ok: true, missing: true, sha: null, content: "" };
+        if (!r.ok) {
+          var em = "HTTP " + r.status;
+          try { var j = await r.json(); if (j && j.message) em = j.message; } catch (e) {}
+          return { ok: false, status: r.status, err: em };
+        }
+        var data = await r.json();
+        return { ok: true, missing: false, sha: data.sha || null, b64: data.content || "", text: data.content ? b64ToUtf8(data.content) : "" };
+      }
+      async function ghPutFile(path, b64Content, message, existingSha) {
+        var tok = getGhToken();
+        if (!tok) return { ok: false, err: "GitHub token not set" };
+        var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
+        var body = { message: message, content: String(b64Content).replace(/\s/g, ""), branch: GH_BRANCH };
+        if (existingSha) body.sha = existingSha;
+        var r = await fetch(url, {
+          method: "PUT",
+          headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!r.ok) {
+          var em = "HTTP " + r.status;
+          try { var j = await r.json(); if (j && j.message) em = j.message; } catch (e) {}
+          return { ok: false, err: em };
+        }
+        return { ok: true, data: await r.json() };
+      }
+      function parseRouteHtmlMeta(html) {
+        var out = { heroDesc: "", pickup: DEFAULT_PICKUP_LINE, guideTitle: "", guideBody: "" };
+        try {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var heroP = doc.querySelector(".bc-page-hero p");
+          if (heroP) out.heroDesc = heroP.textContent.trim();
+          var cards = doc.querySelectorAll("main .bc-card");
+          if (cards[1]) {
+            var ps = cards[1].querySelectorAll("p");
+            if (ps[0]) out.pickup = ps[0].textContent.trim();
+          }
+          var guide = doc.querySelector(".bc-route-guide-card");
+          if (guide) {
+            var gh = guide.querySelector("h2");
+            if (gh) out.guideTitle = gh.textContent.trim();
+            var gb = guide.querySelector(".bc-route-guide-body");
+            if (gb) {
+              var lines = [];
+              gb.childNodes.forEach(function (node) {
+                if (node.nodeType !== 1) return;
+                if (node.tagName === "P") {
+                  var t = node.textContent.trim();
+                  if (t) lines.push(t);
+                } else if (node.tagName === "UL") {
+                  node.querySelectorAll("li").forEach(function (li) {
+                    var lt = li.textContent.trim();
+                    if (lt) lines.push("- " + lt);
+                  });
+                }
+              });
+              out.guideBody = lines.join("\n\n");
+            }
+          }
+        } catch (e) {}
+        return out;
+      }
+      function guideTextToHtml(raw) {
+        var lines = String(raw || "").split(/\r?\n/);
+        var out = [];
+        var inList = false;
+        lines.forEach(function (line) {
+          var t = line.trim();
+          if (!t) {
+            if (inList) { out.push("</ul>"); inList = false; }
+            return;
+          }
+          if (/^[-*•]\s+/.test(t)) {
+            if (!inList) { out.push("<ul>"); inList = true; }
+            out.push("<li>" + esc(t.replace(/^[-*•]\s+/, "")) + "</li>");
+          } else {
+            if (inList) { out.push("</ul>"); inList = false; }
+            out.push("<p>" + esc(t) + "</p>");
+          }
+        });
+        if (inList) out.push("</ul>");
+        return out.join("");
+      }
+      function buildRoutePageHtml(r) {
+        var cfg = loadFareConfig();
+        var km = Math.max(1, Math.round(Number(r.km) || 1));
+        var ovHit = findOvEntry(cfg.route_overrides || {}, r.name);
+        var ov = ovHit ? ovHit.ov : null;
+        var minRt = Math.max(cfg.min_fare, Math.round(km * cfg.min_rate)) + cfg.return_buf;
+        var maxRt = Math.max(cfg.min_fare, Math.round(km * cfg.max_rate)) + cfg.return_buf;
+        var loOw = (ov && ov.ow_min > 0) ? ov.ow_min : Math.max(cfg.min_fare, minRt - cfg.return_buf);
+        var hiOw = (ov && ov.ow_max > 0) ? ov.ow_max : Math.max(cfg.min_fare, maxRt - cfg.return_buf);
+        var loRt = (ov && ov.rt_min > 0) ? ov.rt_min : minRt;
+        var hiRt = (ov && ov.rt_max > 0) ? ov.rt_max : maxRt;
+        var ow = fmtInrRange(loOw, hiOw);
+        var rt = fmtInrRange(loRt, hiRt);
+        var heroDesc = r.heroDesc || ("Direct " + r.cat + " taxi from Bandikui Junction to " + r.name + " (" + km + " km, ~" + r.time + ") — estimated fares, verified drivers & zero advance.");
+        var pickupText = r.pickup || DEFAULT_PICKUP_LINE;
+        var destQ = encodeURIComponent(r.name);
+        var mapQ = encodeURIComponent(r.name + ", Rajasthan").replace(/%20/g, "+");
+        var waText = encodeURIComponent("Namaste Bandikui Taxi! Mujhe Bandikui se " + r.name + " (" + km + " km) ke liye taxi chahiye.");
+        var faqLd = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is the taxi fare from Bandikui to " + r.name + "?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Estimated taxi fare from Bandikui to " + r.name + " (" + km + " km, ~" + r.time + ") is approximately " + ow + " one-way and " + rt + " return. Actual fare may vary based on toll tax, parking, waiting time, halts, and exact route; final fare is confirmed directly with the driver on Call or WhatsApp before trip start." }
+            },
+            {
+              "@type": "Question",
+              "name": "How long does it take to reach " + r.name + " from Bandikui Junction?",
+              "acceptedAnswer": { "@type": "Answer", "text": "By private taxi, Bandikui to " + r.name + " is approximately " + km + " km and takes around " + r.time + " depending on traffic." }
+            },
+            {
+              "@type": "Question",
+              "name": "How can I book a Bandikui Taxi?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Book online directly through Bandikui Taxi with zero advance, or contact 24/7 dispatch on WhatsApp at +91 80940 06019." }
+            }
+          ]
+        });
+        var taxiLd = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "TaxiService",
+          "name": "Bandikui to " + r.name + " Taxi - Bandikui Taxi",
+          "provider": {
+            "@type": "LocalBusiness",
+            "name": "Bandikui Taxi",
+            "telephone": "+91-8094006019",
+            "address": "Bandikui Railway Station, Dausa, Rajasthan 303313"
+          },
+          "areaServed": ["Bandikui", r.name, "Dausa", "Rajasthan"],
+          "url": BASE_SITE_URL + "/routes/bandikui-to-" + r.slug + "-taxi.html"
+        });
+        var guideHtml = "";
+        var gBodyHtml = guideTextToHtml(r.guideBody);
+        if (r.guideTitle || gBodyHtml) {
+          guideHtml =
+            '\n  <section class="bc-card bc-route-guide-card" aria-label="Trip Tips and Travel Guide">\n' +
+            '    <span class="bc-eyebrow" style="margin-bottom:8px;">Trip Tips &amp; Local Guide</span>\n' +
+            '    <h2>' + esc(r.guideTitle || ("Bandikui to " + r.name + " Taxi Guide")) + '</h2>\n' +
+            '    <div class="bc-route-guide-body">' + gBodyHtml + '</div>\n' +
+            '  </section>\n';
+        }
+        return (
+          '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
+          '  <meta charset="UTF-8" />\n' +
+          '  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />\n' +
+          '  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\' https://unpkg.com https://cdn.jsdelivr.net; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; img-src \'self\' data: blob:; frame-src https://www.google.com https://maps.google.com; connect-src \'self\' https://nzoylzpbmrskhmrkgwxp.supabase.co; base-uri \'self\';" />\n' +
+          '  <meta name="referrer" content="strict-origin-when-cross-origin" />\n' +
+          '  <title>Bandikui to ' + esc(r.name) + ' Taxi Service | Fare, Distance (' + km + ' km) &amp; Online Booking | Bandikui Taxi</title>\n' +
+          '  <meta name="description" content="Book Bandikui to ' + esc(r.name) + ' taxi (' + km + ' km, ' + esc(r.time) + ') for ' + esc(r.cat) + '. ' + esc(r.keywords) + '. Verified AC/Non-AC taxis, estimated fare ' + esc(ow) + ' one-way / ' + esc(rt) + ' return." />\n' +
+          '  <meta name="keywords" content="' + esc(r.keywords) + ', Bandikui Taxi, Bandikui Junction taxi, 8094006019" />\n' +
+          '  <link rel="canonical" href="' + BASE_SITE_URL + '/routes/bandikui-to-' + esc(r.slug) + '-taxi.html" />\n' +
+          '  <meta property="og:title" content="Bandikui to ' + esc(r.name) + ' Taxi (' + km + ' km) | Bandikui Taxi" />\n' +
+          '  <meta property="og:description" content="Direct taxi from Bandikui Junction to ' + esc(r.name) + '. Estimated fare ' + esc(ow) + '. Zero advance, verified drivers." />\n' +
+          '  <meta property="og:type" content="website" />\n' +
+          '  <meta property="og:url" content="' + BASE_SITE_URL + '/routes/bandikui-to-' + esc(r.slug) + '-taxi.html" />\n' +
+          '  <meta property="og:image" content="' + BASE_SITE_URL + '/assets/img/' + esc(r.img) + '" />\n' +
+          '  <meta name="twitter:card" content="summary_large_image" />\n' +
+          '  <meta name="twitter:image" content="' + BASE_SITE_URL + '/assets/img/' + esc(r.img) + '" />\n' +
+          '  <meta name="theme-color" content="#ffffff" />\n' +
+          '  <meta name="color-scheme" content="light" />\n' +
+          '  <link rel="icon" href="../favicon.ico" />\n' +
+          '  <link rel="apple-touch-icon" href="../assets/img/icon-192.png" />\n' +
+          '  <link rel="manifest" href="../manifest.json" />\n' +
+          '  <link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
+          '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
+          '  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />\n' +
+          '  <link rel="stylesheet" href="../assets/css/global.css?v=' + LIVE_CSS_VER + '" />\n' +
+          '  <script type="application/ld+json">' + taxiLd + '</script>\n' +
+          '  <script type="application/ld+json">' + faqLd + '</script>\n' +
+          '</head>\n<body>\n' +
+          '<header class="bc-nav">\n  <div class="bc-nav-inner">\n' +
+          '    <a class="bc-brand" href="../index.html"><img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" /><span class="bc-brand-name">Bandikui<span>Taxi</span></span></a>\n' +
+          '    <nav class="bc-nav-links" aria-label="Main navigation">\n' +
+          '      <a class="bc-nav-link" href="../index.html">Home</a>\n' +
+          '      <a class="bc-nav-link" href="../p/book-taxi.html">Book Taxi</a>\n' +
+          '      <a class="bc-nav-link" href="../p/track.html">Track Ride</a>\n' +
+          '      <a class="bc-nav-link active" href="../p/destinations.html">Routes</a>\n' +
+          '    </nav>\n' +
+          '    <div class="bc-nav-actions">\n' +
+          '      <a class="bc-btn bc-btn-wa bc-nav-wa bc-nav-support-pill" href="../p/support.html"><span class="bc-btn-text">Help &amp; Support</span></a>\n' +
+          '      <button class="bc-menu-btn" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button>\n' +
+          '    </div>\n  </div>\n</header>\n' +
+          '<div class="bc-mobile-drawer" id="bc-mobile-drawer">\n' +
+          '  <a href="../index.html">Home</a>\n  <a href="../p/book-taxi.html">Book Taxi</a>\n  <a href="../p/track.html">Track Ride</a>\n  <a class="active" href="../p/destinations.html">Routes</a>\n  <a href="../p/fare-calculator.html">Fare Calculator</a>\n  <a href="../p/better-alternative-to-ola-uber-in.html">Why Us</a>\n  <a href="../p/about.html">About &amp; Vision</a>\n  <a href="../p/join-driver.html">Join as Driver</a>\n  <a href="../p/support.html">Support &amp; Help</a>\n  <a class="bc-mobile-cta" href="../p/support.html">Need Help? Support Desk</a>\n</div>\n\n' +
+          '<section class="bc-page-hero">\n' +
+          '  <span class="bc-tag" style="background:#fefce8;color:#92400e;border-color:#fde047;">' + esc(r.cat) + ' &bull; ' + km + ' km &bull; ~' + esc(r.time) + '</span>\n' +
+          '  <h1>Bandikui to ' + esc(r.name) + ' Taxi</h1>\n' +
+          '  <p>' + esc(heroDesc) + '</p>\n' +
+          '</section>\n\n' +
+          '<main class="bc-container bc-section" style="max-width:980px;padding:20px 16px 36px;">\n' +
+          '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:stretch;">\n' +
+          '    <div class="bc-card" style="padding:20px;border-radius:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">\n' +
+          '      <div>\n' +
+          '        <img src="../assets/img/' + esc(r.img) + '" alt="Bandikui to ' + esc(r.name) + ' Taxi" style="width:100%;height:210px;object-fit:cover;border-radius:14px;margin-bottom:14px;" loading="lazy" />\n' +
+          '        <h2 style="font-size:20px;margin-bottom:8px;">Estimated Route &amp; Fare</h2>\n' +
+          '        <p style="font-size:14px;color:#334155;margin-bottom:12px;"><b>Distance (Google Maps):</b> ~' + km + ' km (' + esc(r.time) + ')</p>\n' +
+          '        <div class="bc-route-fare-box" style="background:#fefce8;border:1px solid #fde047;border-radius:12px;padding:12px;">\n' +
+          '          <div class="bc-route-fare-line" style="font-size:14px;font-weight:800;color:#0f172a;">Estimated One-Way: ' + esc(ow) + ' &bull; Return: ' + esc(rt) + '</div>\n' +
+          '          <div class="bc-fare-disclaimer" style="margin:8px 0 0;background:#fffbeb;">\n' +
+          '            <p><strong>Estimated Fare Only:</strong> This fare range is indicative and not final. Actual fare may be slightly lower or higher depending on toll tax, parking, waiting time, halts, and exact route. Please confirm the final fare directly with your driver on Call or WhatsApp before starting the trip.</p>\n' +
+          '            <p><strong>नोट:</strong> यह केवल अनुमानित किराया है, अंतिम नहीं। टोल टैक्स, पार्किंग, वेटिंग, रुकने के समय और रास्ते के अनुसार किराया कम या ज्यादा हो सकता है। कृपया ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर अंतिम किराया तय कर लें।</p>\n' +
+          '          </div>\n' +
+          '        </div>\n' +
+          '      </div>\n' +
+          '      <div style="display:flex;flex-wrap:wrap;gap:10px;">\n' +
+          '        <a class="bc-btn bc-btn-volt bc-btn-shine" href="../p/book-taxi.html?dest=' + destQ + '&km=' + km + '" style="flex:1;min-width:170px;justify-content:center;border-radius:9999px;">Book Taxi to ' + esc(r.name) + ' &rarr;</a>\n' +
+          '        <a class="bc-btn bc-btn-wa" href="https://wa.me/918094006019?text=' + waText + '" target="_blank" rel="noopener noreferrer" style="justify-content:center;border-radius:9999px;">WhatsApp</a>\n' +
+          '      </div>\n' +
+          '    </div>\n\n' +
+          '    <div class="bc-card" style="padding:20px;border-radius:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">\n' +
+          '      <div>\n' +
+          '        <h2 style="font-size:20px;margin-bottom:12px;">Google Maps Route</h2>\n' +
+          '        <iframe title="Bandikui to ' + esc(r.name) + ' Map" src="https://maps.google.com/maps?saddr=Bandikui+Railway+Station,+Rajasthan&amp;daddr=' + mapQ + '&amp;output=embed" style="width:100%;height:320px;border:0;border-radius:14px;background:#f1f5f9;" loading="lazy"></iframe>\n' +
+          '        <p style="font-size:13px;color:#475569;margin-top:12px;line-height:1.5;">' + esc(pickupText) + '</p>\n' +
+          '      </div>\n' +
+          '      <a class="bc-btn bc-btn-outline" href="https://maps.google.com/maps?saddr=Bandikui+Railway+Station,+Rajasthan&amp;daddr=' + mapQ + '" target="_blank" rel="noopener noreferrer" style="width:100%;justify-content:center;border-radius:9999px;">Open Route in Google Maps &rarr;</a>\n' +
+          '    </div>\n' +
+          '  </div>\n' +
+          guideHtml +
+          '</main>\n' +
+          '<script defer src="https://unpkg.com/lucide@latest"></script>\n' +
+          '<script defer src="../assets/js/data.js?v=' + LIVE_DATA_VER + '"></script>\n' +
+          '<script defer src="../assets/js/global.js?v=' + LIVE_JS_VER + '"></script>\n' +
+          '</body>\n</html>\n'
+        );
+      }
+
+      function renderRoutePagesList() {
+        var box = document.getElementById("adm-rp-list");
+        if (!box) return;
+        var q = rpSearchTerm.trim().toLowerCase();
+        var filtered = rpCatalog.filter(function (r) {
+          if (!q) return true;
+          return [r.name, r.slug, r.cat, r.keywords].join(" ").toLowerCase().indexOf(q) !== -1;
+        });
+        if (!filtered.length) {
+          box.innerHTML = '<div class="adm-empty">Koi route page nahi mila.</div>';
+          return;
+        }
+        box.innerHTML = filtered.map(function (r) {
+          var imgFile = String(r.img || "dest-village.jpg").replace(/^(\.\.\/)?(assets\/img\/)?/, "");
+          return (
+            '<div class="adm-card" style="padding:11px;display:flex;flex-direction:column;gap:8px;">' +
+              '<div style="display:flex;gap:10px;align-items:center;">' +
+                '<img src="../assets/img/' + esc(imgFile) + '" alt="' + esc(r.name) + '" loading="lazy" style="width:74px;height:52px;object-fit:cover;border-radius:10px;background:#e2e8f0;flex-shrink:0;" />' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<strong style="font-size:13.5px;color:#0f172a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(r.name) + '</strong>' +
+                  '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(r.km) + ' km &bull; ' + esc(r.time) + '</div>' +
+                  '<div style="font-size:10.5px;font-weight:700;color:#2563eb;margin-top:2px;">' + esc(r.cat) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="adm-btn-sm adm-btn-volt" data-rp-edit="' + esc(r.slug) + '" style="flex:1;padding:7px 10px;">Edit Page &amp; Photo</button>' +
+                '<a href="../routes/bandikui-to-' + esc(r.slug) + '-taxi.html" target="_blank" rel="noopener" class="adm-btn-sm" style="padding:7px 10px;">View &nearr;</a>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      async function loadRoutesCatalog() {
+        var box = document.getElementById("adm-rp-list");
+        if (box && !rpCatalog.length) box.innerHTML = '<div class="adm-empty">Loading 63+ route pages...</div>';
+        try {
+          if (getGhToken()) {
+            var gh = await ghGetFile("routes-list.json");
+            if (gh.ok && !gh.missing && gh.text) {
+              rpCatalog = JSON.parse(gh.text);
+              rpLoaded = true;
+              renderRoutePagesList();
+              return;
+            }
+          }
+          var r = await fetch("../routes-list.json?t=" + Date.now(), { cache: "no-store" });
+          if (r.ok) {
+            rpCatalog = await r.json();
+            rpLoaded = true;
+          }
+        } catch (e) {}
+        renderRoutePagesList();
+      }
+
+      async function openRouteEditor(routeObj) {
+        var card = document.getElementById("adm-rp-editor-card");
+        var edTitle = document.getElementById("adm-rp-ed-title");
+        var liveLink = document.getElementById("adm-rp-live-link");
+        var slugInp = document.getElementById("adm-rp-slug");
+        var imgPrev = document.getElementById("adm-rp-img-prev");
+        var imgMeta = document.getElementById("adm-rp-img-meta");
+        var stEl = document.getElementById("adm-rp-status");
+        var fileInp = document.getElementById("adm-rp-img-file");
+        if (!card) return;
+        rpPendingImg = null;
+        if (fileInp) fileInp.value = "";
+        if (stEl) stEl.textContent = "";
+
+        var isNew = !routeObj;
+        rpEditingSlug = isNew ? "" : String(routeObj.slug);
+        rpCurrentImg = isNew ? "dest-village.jpg" : String(routeObj.img || "dest-village.jpg").replace(/^(\.\.\/)?(assets\/img\/)?/, "");
+        if (edTitle) edTitle.textContent = isNew ? "+ Add New Route Page" : ("Edit: " + routeObj.name);
+        if (liveLink) {
+          liveLink.style.display = isNew ? "none" : "inline-flex";
+          if (!isNew) liveLink.href = "../routes/bandikui-to-" + routeObj.slug + "-taxi.html";
+        }
+        var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = val == null ? "" : String(val); };
+        sv("adm-rp-name", isNew ? "" : routeObj.name);
+        sv("adm-rp-slug", isNew ? "" : routeObj.slug);
+        if (slugInp) slugInp.readOnly = !isNew;
+        sv("adm-rp-km", isNew ? "" : routeObj.km);
+        sv("adm-rp-time", isNew ? "" : routeObj.time);
+        sv("adm-rp-cat", isNew ? "Nearby Village" : routeObj.cat);
+        sv("adm-rp-keywords", isNew ? "" : (routeObj.keywords || ""));
+        sv("adm-rp-hero-desc", "");
+        sv("adm-rp-pickup", DEFAULT_PICKUP_LINE);
+        sv("adm-rp-guide-title", "");
+        sv("adm-rp-guide-body", "");
+        if (imgPrev) imgPrev.src = "../assets/img/" + rpCurrentImg;
+        if (imgMeta) imgMeta.textContent = "Current: " + rpCurrentImg;
+        card.style.display = "block";
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+
+        if (!isNew) {
+          if (stEl) stEl.textContent = "Loading existing page content...";
+          try {
+            var htmlTxt = "";
+            if (getGhToken()) {
+              var ghH = await ghGetFile("routes/bandikui-to-" + routeObj.slug + "-taxi.html");
+              if (ghH.ok && !ghH.missing) htmlTxt = ghH.text;
+            }
+            if (!htmlTxt) {
+              var fr = await fetch("../routes/bandikui-to-" + encodeURIComponent(routeObj.slug) + "-taxi.html?t=" + Date.now(), { cache: "no-store" });
+              if (fr.ok) htmlTxt = await fr.text();
+            }
+            if (htmlTxt) {
+              var meta = parseRouteHtmlMeta(htmlTxt);
+              sv("adm-rp-hero-desc", meta.heroDesc);
+              sv("adm-rp-pickup", meta.pickup || DEFAULT_PICKUP_LINE);
+              sv("adm-rp-guide-title", meta.guideTitle);
+              sv("adm-rp-guide-body", meta.guideBody);
+            }
+            if (stEl) stEl.textContent = "";
+          } catch (e) {
+            if (stEl) stEl.textContent = "";
+          }
+        }
+      }
+
+      window._initRoutePagesTab = function () {
+        renderGhPill();
+        if (!rpLoaded) loadRoutesCatalog();
+        else renderRoutePagesList();
+      };
+
+      var ghSaveBtn = document.getElementById("adm-gh-save-btn");
+      var ghClearBtn = document.getElementById("adm-gh-clear-btn");
+      var ghStatus = document.getElementById("adm-gh-status");
+      if (ghSaveBtn) {
+        ghSaveBtn.addEventListener("click", async function () {
+          var inp = document.getElementById("adm-gh-token-inp");
+          var tok = String((inp && inp.value) || getGhToken()).trim();
+          if (!tok) return toast("GitHub token paste karein!", true);
+          try { localStorage.setItem(GH_TOKEN_KEY, tok); } catch (e) {}
+          if (ghStatus) ghStatus.textContent = "Testing connection...";
+          ghSaveBtn.disabled = true;
+          try {
+            var test = await ghGetFile("routes-list.json");
+            if (!test.ok) {
+              if (ghStatus) ghStatus.textContent = "Failed: " + test.err;
+              return toast("Token check failed: " + test.err, true);
+            }
+            if (inp) inp.value = "";
+            if (ghStatus) ghStatus.textContent = "Connected to " + GH_OWNER + "/" + GH_REPO + " \u2713";
+            renderGhPill();
+            if (test.text) { rpCatalog = JSON.parse(test.text); rpLoaded = true; renderRoutePagesList(); }
+            toast("GitHub Publish ready \u2713");
+          } finally {
+            ghSaveBtn.disabled = false;
+          }
+        });
+      }
+      if (ghClearBtn) {
+        ghClearBtn.addEventListener("click", function () {
+          try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {}
+          var inp = document.getElementById("adm-gh-token-inp");
+          if (inp) inp.value = "";
+          if (ghStatus) ghStatus.textContent = "Token removed from this device.";
+          renderGhPill();
+          toast("GitHub token cleared");
+        });
+      }
+
+      var rpSearch = document.getElementById("adm-rp-search");
+      if (rpSearch) rpSearch.addEventListener("input", function () { rpSearchTerm = rpSearch.value; renderRoutePagesList(); });
+      var rpNewBtn = document.getElementById("adm-rp-new-btn");
+      if (rpNewBtn) rpNewBtn.addEventListener("click", function () { openRouteEditor(null); });
+      var rpCloseBtn = document.getElementById("adm-rp-close-btn");
+      if (rpCloseBtn) rpCloseBtn.addEventListener("click", function () {
+        var c = document.getElementById("adm-rp-editor-card");
+        if (c) c.style.display = "none";
+      });
+      var rpListBox = document.getElementById("adm-rp-list");
+      if (rpListBox) {
+        rpListBox.addEventListener("click", function (ev) {
+          var b = ev.target && ev.target.closest ? ev.target.closest("[data-rp-edit]") : null;
+          if (!b) return;
+          var sl = b.getAttribute("data-rp-edit");
+          var found = rpCatalog.find(function (x) { return String(x.slug) === sl; });
+          if (found) openRouteEditor(found);
+        });
+      }
+      var rpNameInp = document.getElementById("adm-rp-name");
+      if (rpNameInp) {
+        rpNameInp.addEventListener("input", function () {
+          if (rpEditingSlug) return;
+          var sl = document.getElementById("adm-rp-slug");
+          if (sl) sl.value = slugifyRoute(rpNameInp.value);
+        });
+      }
+
+      var rpFileInp = document.getElementById("adm-rp-img-file");
+      if (rpFileInp) {
+        rpFileInp.addEventListener("change", function () {
+          var file = rpFileInp.files && rpFileInp.files[0];
+          if (!file) return;
+          var keepOrig = Boolean((document.getElementById("adm-rp-keep-orig") || {}).checked);
+          var imgPrev = document.getElementById("adm-rp-img-prev");
+          var imgMeta = document.getElementById("adm-rp-img-meta");
+          if (keepOrig) {
+            if (file.size > 307200) {
+              rpFileInp.value = "";
+              return toast("Original image 300 KB se chhoti rakhein ya auto-resize tick hatayein!", true);
+            }
+            var ext = /webp/i.test(file.type) ? "webp" : (/png/i.test(file.type) ? "png" : "jpg");
+            var reader = new FileReader();
+            reader.onload = function () {
+              var du = String(reader.result || "");
+              var b64 = du.indexOf(",") !== -1 ? du.split(",")[1] : du;
+              rpPendingImg = { b64: b64, ext: ext, kb: Math.round(file.size / 1024), previewUrl: du };
+              if (imgPrev) imgPrev.src = du;
+              if (imgMeta) imgMeta.textContent = "Ready: " + rpPendingImg.kb + " KB (." + ext + " original)";
+            };
+            reader.readAsDataURL(file);
+            return;
+          }
+          var objU = URL.createObjectURL(file);
+          var im = new Image();
+          im.onload = function () {
+            try {
+              var tw = 960, th = 540;
+              var cv = document.createElement("canvas");
+              cv.width = tw; cv.height = th;
+              var cx = cv.getContext("2d");
+              var sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+              var scale = Math.max(tw / sw, th / sh);
+              var cw = tw / scale, ch = th / scale;
+              var sx = Math.max(0, (sw - cw) / 2), sy = Math.max(0, (sh - ch) / 2);
+              cx.drawImage(im, sx, sy, cw, ch, 0, 0, tw, th);
+              URL.revokeObjectURL(objU);
+              var du = cv.toDataURL("image/jpeg", 0.80);
+              var b64 = du.split(",")[1];
+              var kb = Math.round((b64.length * 3) / 4 / 1024);
+              rpPendingImg = { b64: b64, ext: "jpg", kb: kb, previewUrl: du };
+              if (imgPrev) imgPrev.src = du;
+              if (imgMeta) imgMeta.textContent = "Ready: 960\u00D7540 JPEG (~" + kb + " KB)";
+            } catch (err) {
+              URL.revokeObjectURL(objU);
+              toast("Image process failed", true);
+            }
+          };
+          im.src = objU;
+        });
+      }
+
+      var rpForm = document.getElementById("adm-rp-form");
+      if (rpForm) {
+        rpForm.addEventListener("submit", async function (ev) {
+          ev.preventDefault();
+          var stEl = document.getElementById("adm-rp-status");
+          var pubBtn = document.getElementById("adm-rp-publish-btn");
+          if (!getGhToken()) {
+            var cfgBox = document.getElementById("adm-gh-cfg-box");
+            if (cfgBox) { cfgBox.open = true; cfgBox.scrollIntoView({ behavior: "smooth", block: "start" }); }
+            return toast("Pehle GitHub Publish Setup me token save karein!", true);
+          }
+          var name = (document.getElementById("adm-rp-name").value || "").trim();
+          var slug = slugifyRoute(rpEditingSlug || document.getElementById("adm-rp-slug").value || name);
+          var km = Math.round(Number(document.getElementById("adm-rp-km").value) || 0);
+          var time = (document.getElementById("adm-rp-time").value || "").trim();
+          var cat = (document.getElementById("adm-rp-cat").value || "Nearby Village").trim();
+          var keywords = (document.getElementById("adm-rp-keywords").value || "").trim() || ("Bandikui to " + name + " taxi, " + name + " taxi booking");
+          var heroDesc = (document.getElementById("adm-rp-hero-desc").value || "").trim();
+          var pickup = (document.getElementById("adm-rp-pickup").value || "").trim() || DEFAULT_PICKUP_LINE;
+          var guideTitle = (document.getElementById("adm-rp-guide-title").value || "").trim();
+          var guideBody = (document.getElementById("adm-rp-guide-body").value || "").trim();
+          if (!name || !slug || !(km > 0) || !time) return toast("Name, slug, km aur travel time bharna zaroori hai!", true);
+
+          var isNew = !rpEditingSlug;
+          var finalImg = rpPendingImg ? ("route-" + slug + "." + rpPendingImg.ext) : rpCurrentImg;
+          if (pubBtn) { pubBtn.disabled = true; pubBtn.textContent = "Publishing..."; }
+          try {
+            if (rpPendingImg) {
+              if (stEl) stEl.textContent = "1/4 Uploading thumbnail assets/img/" + finalImg + "...";
+              var existingImg = await ghGetFile("assets/img/" + finalImg);
+              if (!existingImg.ok) throw new Error("Image check failed: " + existingImg.err);
+              var upImg = await ghPutFile("assets/img/" + finalImg, rpPendingImg.b64, "route-cms: update thumbnail for " + name, existingImg.sha);
+              if (!upImg.ok) throw new Error("Image upload failed: " + upImg.err);
+            }
+
+            if (stEl) stEl.textContent = "2/4 Updating routes-list.json...";
+            var rlFile = await ghGetFile("routes-list.json");
+            if (!rlFile.ok || rlFile.missing) throw new Error("routes-list.json read failed: " + (rlFile.err || "missing"));
+            var freshList = JSON.parse(rlFile.text);
+            var entry = { name: name, slug: slug, km: km, time: time, cat: cat, img: finalImg, keywords: keywords };
+            var eIdx = freshList.findIndex(function (x) { return x && x.slug === slug; });
+            if (eIdx !== -1) freshList[eIdx] = entry;
+            else freshList.push(entry);
+            var putList = await ghPutFile("routes-list.json", utf8ToB64(JSON.stringify(freshList, null, 2) + "\n"), "route-cms: " + (isNew ? "add " : "update ") + name + " in routes-list.json", rlFile.sha);
+            if (!putList.ok) throw new Error("routes-list.json save failed: " + putList.err);
+
+            if (stEl) stEl.textContent = "3/4 Publishing routes/bandikui-to-" + slug + "-taxi.html...";
+            var pagePath = "routes/bandikui-to-" + slug + "-taxi.html";
+            var existingPage = await ghGetFile(pagePath);
+            if (!existingPage.ok) throw new Error("Route page check failed: " + existingPage.err);
+            var pageHtml = buildRoutePageHtml({
+              name: name, slug: slug, km: km, time: time, cat: cat, img: finalImg,
+              keywords: keywords, heroDesc: heroDesc, pickup: pickup, guideTitle: guideTitle, guideBody: guideBody
+            });
+            var putPage = await ghPutFile(pagePath, utf8ToB64(pageHtml), "route-cms: publish " + name + " page", existingPage.sha);
+            if (!putPage.ok) throw new Error("Route page publish failed: " + putPage.err);
+
+            if (isNew) {
+              if (stEl) stEl.textContent = "4/4 Adding URL to sitemap.xml...";
+              var smFile = await ghGetFile("sitemap.xml");
+              if (smFile.ok && !smFile.missing) {
+                var locUrl = BASE_SITE_URL + "/routes/bandikui-to-" + slug + "-taxi.html";
+                if (smFile.text.indexOf(locUrl) === -1) {
+                  var today = new Date().toISOString().slice(0, 10);
+                  var newSm = smFile.text.replace("</urlset>", "  <url><loc>" + locUrl + "</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq></url>\n</urlset>");
+                  await ghPutFile("sitemap.xml", utf8ToB64(newSm), "route-cms: add " + slug + " to sitemap.xml", smFile.sha);
+                }
+              }
+            }
+
+            rpCatalog = freshList;
+            rpEditingSlug = slug;
+            rpCurrentImg = finalImg;
+            rpPendingImg = null;
+            var imgMeta = document.getElementById("adm-rp-img-meta");
+            if (imgMeta) imgMeta.textContent = "Current: " + finalImg;
+            var liveLink = document.getElementById("adm-rp-live-link");
+            if (liveLink) { liveLink.style.display = "inline-flex"; liveLink.href = "../" + pagePath; }
+            var slInp = document.getElementById("adm-rp-slug");
+            if (slInp) slInp.readOnly = true;
+            renderRoutePagesList();
+            if (stEl) stEl.textContent = "Published live \u2713 — ~30\u201360 sec me GitHub Pages & Cloudflare Pages par dikhega.";
+            toast("Route page published live \u2713");
+          } catch (err) {
+            if (stEl) stEl.textContent = "Error: " + (err && err.message ? err.message : "unknown");
+            toast("Publish failed: " + (err && err.message ? err.message : "error"), true);
+          } finally {
+            if (pubBtn) { pubBtn.disabled = false; pubBtn.textContent = "Save & Publish Live \u2192"; }
+          }
+        });
+      }
+    })();
 
     checkAuth();
   });
