@@ -933,6 +933,36 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   margin-bottom: 12px;
 }
 
+/* Home Quick Book balanced flush chip grids (zero orphan trailing space) */
+.bc-qb-chips-pickup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.bc-qb-chips-dest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.bc-qb-chips-pickup .bc-preset-pill,
+.bc-qb-chips-dest .bc-loc-tag {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 6px 8px;
+}
+@media (min-width: 641px) {
+  .bc-qb-chips-pickup { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bc-qb-chips-dest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .bc-loc-tag {
   display: inline-flex;
   align-items: center;
@@ -2184,11 +2214,18 @@ body.bc-app-book #bc-pwa-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   font-weight: 700;
   color: #e2e8f0;
 }
-.bc-photo-price { color: var(--volt); font-family: 'Space Grotesk', sans-serif; font-size: 17px; }
+.bc-photo-price {
+  color: var(--volt);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 /* ---------- Unified Interactive Fleet Garage & Live Drivers Hub ---------- */
 .bc-garage-hub {

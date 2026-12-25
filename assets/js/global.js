@@ -436,15 +436,24 @@
 
   function bindPickupSuggest(inputEl, suggEl, onSelect) {
     if (!inputEl || !suggEl || !Array.isArray(DATA.pickups)) return;
-    function render() {
+    function isExactPickup(q) {
+      return DATA.pickups.some(function (item) { return normText(item.name) === q; });
+    }
+    function render(showIfValid) {
       var q = normText(inputEl.value);
+      if (!q || isExactPickup(q)) {
+        suggEl.innerHTML = "";
+        suggEl.classList.remove("show");
+        return;
+      }
       var qClean = q.replace(/\bbandikui\b/g, "").trim();
       var matches = DATA.pickups.filter(function (item) {
-        if (!q || !qClean || normText(item.name) === q) return true;
         var hay = normText(item.name + " " + (item.alias || "") + " " + (item.tag || ""));
+        if (hay.indexOf(q) !== -1) return true;
+        if (!qClean) return false;
         return qClean.split(" ").some(function (w) { return w.length >= 2 && hay.indexOf(w) !== -1; });
       });
-      var html = matches.slice(0, 8).map(function (item) {
+      var html = matches.slice(0, 6).map(function (item) {
         return (
           '<button type="button" class="bc-sugg-item" data-pickup-pick="' + escapeHtml(item.name) + '">' +
             '<span>' + escapeHtml(item.name) + '</span>' +
@@ -452,21 +461,24 @@
           '</button>'
         );
       }).join("");
-      if (!matches.length && inputEl.value.trim()) {
+      if (!matches.length && q.length >= 2) {
         html = '<div style="padding:12px 14px;font-size:13px;color:#64748b;">Using custom pickup: <strong>' + escapeHtml(inputEl.value.trim()) + '</strong></div>';
       }
       suggEl.innerHTML = html;
       suggEl.querySelectorAll("[data-pickup-pick]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           inputEl.value = btn.getAttribute("data-pickup-pick");
+          suggEl.innerHTML = "";
           suggEl.classList.remove("show");
           if (typeof onSelect === "function") onSelect(inputEl.value);
         });
       });
+      if (showIfValid && html) suggEl.classList.add("show");
+      else suggEl.classList.remove("show");
     }
-    inputEl.addEventListener("focus", function () { render(); suggEl.classList.add("show"); });
-    inputEl.addEventListener("click", function () { render(); suggEl.classList.add("show"); });
-    inputEl.addEventListener("input", function () { render(); suggEl.classList.add("show"); });
+    inputEl.addEventListener("focus", function () { render(true); });
+    inputEl.addEventListener("click", function () { render(true); });
+    inputEl.addEventListener("input", function () { render(true); });
     document.addEventListener("click", function (e) {
       var wrap = inputEl.closest(".bc-dest-wrap") || inputEl.parentNode;
       if (wrap && !wrap.contains(e.target)) suggEl.classList.remove("show");
@@ -793,12 +805,17 @@
       if (!destSuggEl) return;
       var q = normText(destInput.value);
       var exact = matchPlace(livePlaces, destInput.value);
-      var showAll = !q || (exact && normText(exact.name) === q);
+      if (!q || (exact && normText(exact.name) === q)) {
+        destSuggEl.innerHTML = "";
+        destSuggEl.classList.remove("show");
+        return;
+      }
       var matches = livePlaces.filter(function (p) {
-        if (showAll) return true;
-        return normText(p.name).indexOf(q) !== -1 || q.split(" ").some(function (w) { return w.length >= 3 && normText(p.name).indexOf(w) !== -1; });
+        var pn = normText(p.name);
+        if (pn.indexOf(q) !== -1) return true;
+        return q.split(" ").some(function (w) { return w.length >= 2 && pn.indexOf(w) !== -1; });
       });
-      var html = matches.slice(0, 10).map(function (p) {
+      var html = matches.slice(0, 6).map(function (p) {
         return (
           '<button type="button" class="bc-sugg-item" data-qdest-pick="' + escapeHtml(p.name) + '">' +
             '<span>' + escapeHtml(p.name) + '</span>' +
@@ -806,24 +823,27 @@
           '</button>'
         );
       }).join("");
-      if (!html && destInput.value.trim()) {
+      if (!html && q.length >= 2) {
         html = '<div style="padding:12px 14px;font-size:13px;color:#64748b;">Custom destination: <strong>' + escapeHtml(destInput.value.trim()) + '</strong> (Quote on WhatsApp / Next step)</div>';
       }
       destSuggEl.innerHTML = html;
       destSuggEl.querySelectorAll("[data-qdest-pick]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           destInput.value = btn.getAttribute("data-qdest-pick");
+          destSuggEl.innerHTML = "";
           destSuggEl.classList.remove("show");
           syncHeroLocTags();
           updateQuickFare();
         });
       });
+      if (html) destSuggEl.classList.add("show");
+      else destSuggEl.classList.remove("show");
     }
 
     function fillHeroDestination(placeQuery) {
       var match = matchPlace(livePlaces, placeQuery);
       destInput.value = match ? match.name : String(placeQuery || "").trim();
-      if (destSuggEl) destSuggEl.classList.remove("show");
+      if (destSuggEl) { destSuggEl.innerHTML = ""; destSuggEl.classList.remove("show"); }
       syncHeroLocTags();
       updateQuickFare();
     }
@@ -833,11 +853,10 @@
       updateQuickFare();
     });
 
-    destInput.addEventListener("focus", function () { renderHeroDestSuggestions(); if (destSuggEl) destSuggEl.classList.add("show"); });
-    destInput.addEventListener("click", function () { renderHeroDestSuggestions(); if (destSuggEl) destSuggEl.classList.add("show"); });
+    destInput.addEventListener("focus", function () { renderHeroDestSuggestions(); });
+    destInput.addEventListener("click", function () { renderHeroDestSuggestions(); });
     destInput.addEventListener("input", function () {
       renderHeroDestSuggestions();
-      if (destSuggEl) destSuggEl.classList.add("show");
       syncHeroLocTags();
       updateQuickFare();
     });
@@ -5197,7 +5216,7 @@
 
   function applyPublicCeoUi(prof) {
     if (!prof || typeof prof !== "object") return;
-    var name = String(prof.name || "Nirmal Sharma").trim();
+    var name = String(prof.name || "Nitin Sharma").trim();
     var role = String(prof.role || "Founder & CEO").trim();
     var avatar = String(prof.avatar || "");
     var initials = name.split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ""; }).join("").toUpperCase() || "NS";
@@ -5242,12 +5261,15 @@
     syncPublicFareConfig(false);
   });
 
-  function syncPublicCeoProfile() {
+  var ceoProfileSyncedAt = 0;
+  function syncPublicCeoProfile(force) {
     try {
       var cached = JSON.parse(localStorage.getItem("bt_ceo_profile_v1") || "null");
       if (cached && typeof cached === "object") applyPublicCeoUi(cached);
     } catch (e) {}
     if (!window.BC_SB) return;
+    if (!force && ceoProfileSyncedAt && Date.now() - ceoProfileSyncedAt < 10000) return;
+    ceoProfileSyncedAt = Date.now();
     window.BC_SB.from("app_settings").select("val").eq("key", "ceo_profile").then(function (res) {
       if (res && !res.error && Array.isArray(res.data) && res.data[0] && res.data[0].val) {
         var prof = res.data[0].val;
@@ -5256,6 +5278,17 @@
       }
     }).catch(function () {});
   }
+  window.addEventListener("storage", function (ev) {
+    if (ev && ev.key === "bt_ceo_profile_v1" && ev.newValue) {
+      try { applyPublicCeoUi(JSON.parse(ev.newValue)); } catch (e) {}
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) syncPublicCeoProfile(false);
+  });
+  window.addEventListener("focus", function () {
+    syncPublicCeoProfile(false);
+  });
 
   function checkActiveRideBadge() {
     if (isBookingAppPage() || !window.BC_SB || typeof window.BC_SB.rpc !== "function") return;
