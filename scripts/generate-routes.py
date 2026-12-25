@@ -180,7 +180,7 @@ for r in routes:
             },
             {
                 "@type": "Question",
-                "name": "How can I book a Bandikui Taxi taxi?",
+                "name": "How can I book a Bandikui Taxi?",
                 "acceptedAnswer": {"@type": "Answer", "text": "Book online directly through Bandikui Taxi with zero advance, or contact 24/7 dispatch on WhatsApp at +91 80940 06019."}
             }
         ]

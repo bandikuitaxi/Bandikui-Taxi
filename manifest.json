@@ -1,6 +1,6 @@
 {
-  "id": "/Bandikui-Taxi/",
-  "name": "Bandikui Taxi \u2014 Smart Taxi & Taxi Booking",
+  "id": "./",
+  "name": "Bandikui Taxi — Local & Outstation Taxi Booking",
   "short_name": "Bandikui Taxi",
   "description": "Book verified Bandikui Railway Station taxis for Mehndipur Balaji, Abhaneri, Jaipur Airport, hospitals & local rides with zero surge.",
   "start_url": "./index.html",
