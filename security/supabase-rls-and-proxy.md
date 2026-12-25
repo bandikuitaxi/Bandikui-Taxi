@@ -405,3 +405,114 @@ GRANT EXECUTE ON FUNCTION public.driver_request_booking(bigint, text) TO anon, a
   - `is_verified_rider_phone(p_phone)`: used in `reviews` `INSERT` RLS check so verified riders can review without `anon` `SELECT` on `bookings`.
   - `trg_03_booking_complete_trips`: increments `vehicles.trips` by `+1` whenever a booking transitions to `completed`.
 - Admin write policies on all tables require `(auth.jwt() ->> 'email') = 'nkspandit063@gmail.com'`, and `admin.js` requires a live Supabase Auth CEO JWT session (no client-side `AUTH_HASH` fallback).
+
+## 9) Priority Serial-Number Auto-Assign Queue (`app_settings.auto_assign.queue` + Auto-Reassign on Reject/Cancel)
+
+Admin Panel → **Drivers → Auto Queue** stores ordered vehicle IDs inside `app_settings` (`key = 'auto_assign'`):
+
+```json
+{ "enabled": true, "queue": ["12", "5", "19"], "fallback_to_others": true }
+```
+
+Run once in **Supabase → SQL Editor** (also available via the **Copy Supabase SQL** button inside Admin → Drivers → Auto Queue):
+
+```sql
+CREATE OR REPLACE FUNCTION public.pick_next_queue_driver(p_exclude_phones text[] DEFAULT ARRAY[]::text[])
+RETURNS TABLE(id bigint, driver text, clean_ph text, model text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE
+  v_cfg jsonb := '{}'::jsonb;
+  v_fallback boolean := true;
+BEGIN
+  SELECT coalesce(val, '{}'::jsonb) INTO v_cfg FROM public.app_settings WHERE key = 'auto_assign';
+  v_fallback := coalesce((v_cfg->>'fallback_to_others')::boolean, true);
+
+  RETURN QUERY
+  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10) AS clean_ph, v.model
+  FROM jsonb_array_elements_text(coalesce(v_cfg->'queue', '[]'::jsonb)) WITH ORDINALITY AS q(vid_txt, ord)
+  JOIN public.vehicles v ON v.id::text = q.vid_txt
+  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'
+    AND (v.available IS TRUE)
+    AND length(right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10)) = 10
+    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))
+    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)
+  ORDER BY q.ord ASC
+  LIMIT 1;
+  IF FOUND THEN RETURN; END IF;
+
+  IF NOT v_fallback THEN RETURN; END IF;
+  RETURN QUERY
+  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10) AS clean_ph, v.model
+  FROM public.vehicles v
+  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'
+    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'
+    AND (v.available IS TRUE)
+    AND length(right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10)) = 10
+    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))
+    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)
+  ORDER BY (v.badge IS TRUE) DESC, COALESCE(v.trips, 0) DESC, COALESCE(v.rating, 5.0) DESC, v.id ASC
+  LIMIT 1;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.handle_booking_auto_dispatch()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE v_enabled boolean := false; v_pick record;
+BEGIN
+  IF length(right(regexp_replace(coalesce(NEW.driver_phone,''), '\D', '', 'g'), 10)) = 10
+     AND right(regexp_replace(coalesce(NEW.driver_phone,''), '\D', '', 'g'), 10) <> '8094006019' THEN
+    RETURN NEW;
+  END IF;
+  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';
+  IF NOT coalesce(v_enabled, false) THEN
+    NEW.driver_name := ''; NEW.driver_phone := ''; RETURN NEW;
+  END IF;
+  SELECT * INTO v_pick FROM public.pick_next_queue_driver(ARRAY[]::text[]);
+  IF FOUND THEN
+    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model;
+  ELSE
+    NEW.driver_name := ''; NEW.driver_phone := '';
+  END IF;
+  RETURN NEW;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.handle_booking_auto_reassign()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE
+  v_enabled boolean := false;
+  v_old_ph text := right(regexp_replace(coalesce(OLD.driver_phone,''), '\D', '', 'g'), 10);
+  v_hist jsonb := coalesce(NEW.dispatch_history, '[]'::jsonb);
+  v_last jsonb := NULL;
+  v_is_rej boolean := false;
+  v_excl text[] := ARRAY[]::text[];
+  v_pick record;
+BEGIN
+  IF length(v_old_ph) <> 10 THEN RETURN NEW; END IF;
+  IF lower(coalesce(NEW.status,'')) IN ('confirmed','completed','cancelled') THEN RETURN NEW; END IF;
+  IF coalesce(NEW.driver_phone,'') <> '' AND lower(coalesce(NEW.status,'')) <> 'rejected' THEN RETURN NEW; END IF;
+  IF jsonb_typeof(v_hist) = 'array' AND jsonb_array_length(v_hist) > 0 THEN
+    v_last := v_hist -> (jsonb_array_length(v_hist) - 1);
+  END IF;
+  v_is_rej := (lower(coalesce(NEW.status,'')) = 'rejected')
+    OR (v_last IS NOT NULL AND coalesce(v_last->>'action','') IN ('rejected','cancelled') AND right(regexp_replace(coalesce(v_last->>'phone',''), '\D', '', 'g'), 10) = v_old_ph);
+  IF NOT v_is_rej THEN RETURN NEW; END IF;
+  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';
+  IF NOT coalesce(v_enabled, false) THEN RETURN NEW; END IF;
+  SELECT coalesce(array_agg(DISTINCT right(regexp_replace(coalesce(el->>'phone',''), '\D', '', 'g'), 10)), ARRAY[]::text[])
+    INTO v_excl FROM jsonb_array_elements(v_hist) AS el WHERE coalesce(el->>'action','') IN ('rejected','cancelled');
+  v_excl := array_append(v_excl, v_old_ph);
+  SELECT * INTO v_pick FROM public.pick_next_queue_driver(v_excl);
+  IF FOUND THEN
+    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model; NEW.status := 'pending';
+    NEW.dispatch_history := v_hist || jsonb_build_array(jsonb_build_object('phone', v_pick.clean_ph, 'name', v_pick.driver, 'action', 'allotted', 'source', 'auto_queue', 'at', now()));
+  ELSE
+    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.status := 'pending';
+  END IF;
+  RETURN NEW;
+END; $$;
+
+DROP TRIGGER IF EXISTS trg_03_booking_auto_reassign ON public.bookings;
+CREATE TRIGGER trg_03_booking_auto_reassign
+  BEFORE UPDATE ON public.bookings
+  FOR EACH ROW EXECUTE FUNCTION public.handle_booking_auto_reassign();
+```

@@ -42,23 +42,236 @@
     sbAuthErr: "",
     soundOn: true,
     sessionPins: {},
-    autoAssign: false
+    autoAssign: false,
+    autoQueue: [],
+    autoFallback: true
   };
 
+  var AUTO_QUEUE_SQL = [
+    "-- One-time setup: Sr. No. Queue Auto-Dispatch + Auto-Reassign on Driver Reject/Cancel",
+    "CREATE OR REPLACE FUNCTION public.pick_next_queue_driver(p_exclude_phones text[] DEFAULT ARRAY[]::text[])",
+    "RETURNS TABLE(id bigint, driver text, clean_ph text, model text)",
+    "LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
+    "DECLARE",
+    "  v_cfg jsonb := '{}'::jsonb;",
+    "  v_fallback boolean := true;",
+    "BEGIN",
+    "  SELECT coalesce(val, '{}'::jsonb) INTO v_cfg FROM public.app_settings WHERE key = 'auto_assign';",
+    "  v_fallback := coalesce((v_cfg->>'fallback_to_others')::boolean, true);",
+    "",
+    "  -- 1) First try ordered Sr. No. queue (skip offline, off-duty, and already-rejected phones)",
+    "  RETURN QUERY",
+    "  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) AS clean_ph, v.model",
+    "  FROM jsonb_array_elements_text(coalesce(v_cfg->'queue', '[]'::jsonb)) WITH ORDINALITY AS q(vid_txt, ord)",
+    "  JOIN public.vehicles v ON v.id::text = q.vid_txt",
+    "  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'",
+    "    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'",
+    "    AND (v.available IS TRUE)",
+    "    AND length(right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10)) = 10",
+    "    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))",
+    "    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)",
+    "  ORDER BY q.ord ASC",
+    "  LIMIT 1;",
+    "  IF FOUND THEN RETURN; END IF;",
+    "",
+    "  -- 2) Optional fallback to remaining ON-Duty online drivers",
+    "  IF NOT v_fallback THEN RETURN; END IF;",
+    "  RETURN QUERY",
+    "  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) AS clean_ph, v.model",
+    "  FROM public.vehicles v",
+    "  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'",
+    "    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'",
+    "    AND (v.available IS TRUE)",
+    "    AND length(right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10)) = 10",
+    "    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))",
+    "    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)",
+    "  ORDER BY (v.badge IS TRUE) DESC, COALESCE(v.trips, 0) DESC, COALESCE(v.rating, 5.0) DESC, v.id ASC",
+    "  LIMIT 1;",
+    "END; $$;",
+    "",
+    "CREATE OR REPLACE FUNCTION public.handle_booking_auto_dispatch()",
+    "RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
+    "DECLARE v_enabled boolean := false; v_pick record;",
+    "BEGIN",
+    "  IF length(right(regexp_replace(coalesce(NEW.driver_phone,''), '\\D', '', 'g'), 10)) = 10",
+    "     AND right(regexp_replace(coalesce(NEW.driver_phone,''), '\\D', '', 'g'), 10) <> '8094006019' THEN",
+    "    RETURN NEW;",
+    "  END IF;",
+    "  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';",
+    "  IF NOT coalesce(v_enabled, false) THEN",
+    "    NEW.driver_name := ''; NEW.driver_phone := ''; RETURN NEW;",
+    "  END IF;",
+    "  SELECT * INTO v_pick FROM public.pick_next_queue_driver(ARRAY[]::text[]);",
+    "  IF FOUND THEN",
+    "    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model;",
+    "  ELSE",
+    "    NEW.driver_name := ''; NEW.driver_phone := '';",
+    "  END IF;",
+    "  RETURN NEW;",
+    "END; $$;",
+    "",
+    "CREATE OR REPLACE FUNCTION public.handle_booking_auto_reassign()",
+    "RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
+    "DECLARE",
+    "  v_enabled boolean := false;",
+    "  v_old_ph text := right(regexp_replace(coalesce(OLD.driver_phone,''), '\\D', '', 'g'), 10);",
+    "  v_hist jsonb := coalesce(NEW.dispatch_history, '[]'::jsonb);",
+    "  v_last jsonb := NULL;",
+    "  v_is_rej boolean := false;",
+    "  v_excl text[] := ARRAY[]::text[];",
+    "  v_pick record;",
+    "BEGIN",
+    "  IF length(v_old_ph) <> 10 THEN RETURN NEW; END IF;",
+    "  IF lower(coalesce(NEW.status,'')) IN ('confirmed','completed','cancelled') THEN RETURN NEW; END IF;",
+    "  IF coalesce(NEW.driver_phone,'') <> '' AND lower(coalesce(NEW.status,'')) <> 'rejected' THEN RETURN NEW; END IF;",
+    "  IF jsonb_typeof(v_hist) = 'array' AND jsonb_array_length(v_hist) > 0 THEN",
+    "    v_last := v_hist -> (jsonb_array_length(v_hist) - 1);",
+    "  END IF;",
+    "  v_is_rej := (lower(coalesce(NEW.status,'')) = 'rejected')",
+    "    OR (v_last IS NOT NULL AND coalesce(v_last->>'action','') IN ('rejected','cancelled') AND right(regexp_replace(coalesce(v_last->>'phone',''), '\\D', '', 'g'), 10) = v_old_ph);",
+    "  IF NOT v_is_rej THEN RETURN NEW; END IF;",
+    "  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';",
+    "  IF NOT coalesce(v_enabled, false) THEN RETURN NEW; END IF;",
+    "  SELECT coalesce(array_agg(DISTINCT right(regexp_replace(coalesce(el->>'phone',''), '\\D', '', 'g'), 10)), ARRAY[]::text[])",
+    "    INTO v_excl FROM jsonb_array_elements(v_hist) AS el WHERE coalesce(el->>'action','') IN ('rejected','cancelled');",
+    "  v_excl := array_append(v_excl, v_old_ph);",
+    "  SELECT * INTO v_pick FROM public.pick_next_queue_driver(v_excl);",
+    "  IF FOUND THEN",
+    "    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model; NEW.status := 'pending';",
+    "    NEW.dispatch_history := v_hist || jsonb_build_array(jsonb_build_object('phone', v_pick.clean_ph, 'name', v_pick.driver, 'action', 'allotted', 'source', 'auto_queue', 'at', now()));",
+    "  ELSE",
+    "    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.status := 'pending';",
+    "  END IF;",
+    "  RETURN NEW;",
+    "END; $$;",
+    "",
+    "DROP TRIGGER IF EXISTS trg_03_booking_auto_reassign ON public.bookings;",
+    "CREATE TRIGGER trg_03_booking_auto_reassign",
+    "  BEFORE UPDATE ON public.bookings",
+    "  FOR EACH ROW EXECUTE FUNCTION public.handle_booking_auto_reassign();"
+  ].join("\n");
+
   function renderAutoAssignBtn() {
-    var btn = document.getElementById("adm-auto-assign-btn");
-    if (!btn) return;
-    if (state.autoAssign) {
-      btn.textContent = "Auto-Assign: ON (Verified+Rides)";
-      btn.style.background = "#16a34a";
-      btn.style.color = "#fff";
-      btn.style.borderColor = "#15803d";
-    } else {
-      btn.textContent = "Auto-Assign: OFF (Manual)";
-      btn.style.background = "#fff";
-      btn.style.color = "#1e293b";
-      btn.style.borderColor = "#cbd5e1";
+    var btns = [document.getElementById("adm-auto-assign-btn"), document.getElementById("adm-aq-toggle-btn")].filter(Boolean);
+    var qLen = Array.isArray(state.autoQueue) ? state.autoQueue.length : 0;
+    btns.forEach(function (btn) {
+      if (state.autoAssign) {
+        btn.textContent = qLen > 0 ? ("Auto-Assign: ON (Queue: " + qLen + ")") : "Auto-Assign: ON (Sr. Queue)";
+        btn.style.background = "#16a34a";
+        btn.style.color = "#fff";
+        btn.style.borderColor = "#15803d";
+      } else {
+        btn.textContent = "Auto-Assign: OFF (Manual)";
+        btn.style.background = "#fff";
+        btn.style.color = "#1e293b";
+        btn.style.borderColor = "#cbd5e1";
+      }
+    });
+  }
+
+  function buildAutoAssignPayload(enabledOverride) {
+    return {
+      enabled: typeof enabledOverride === "boolean" ? enabledOverride : Boolean(state.autoAssign),
+      queue: (Array.isArray(state.autoQueue) ? state.autoQueue : []).map(function (id) { return String(id); }),
+      fallback_to_others: state.autoFallback !== false
+    };
+  }
+
+  function switchDriversSubtab(tab) {
+    var next = tab === "queue" ? "queue" : "fleet";
+    document.querySelectorAll("[data-v-subtab]").forEach(function (b) {
+      var on = b.getAttribute("data-v-subtab") === next;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    document.querySelectorAll("[data-v-subpane]").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-v-subpane") === next);
+    });
+    if (next === "queue") renderAutoQueue();
+  }
+
+  function getApprovedDriversForQueue() {
+    return (state.vehicles || []).filter(function (v) {
+      var l = String((v && v.langs) || "");
+      return l.indexOf("REQ:") !== 0 && l.indexOf("PENDING") !== 0;
+    });
+  }
+
+  function isDriverQueueEligible(v) {
+    var meta = parseDriverMeta(v);
+    return Boolean(v && v.available && meta.duty !== "off" && String(v.phone || "").replace(/\D/g, "").slice(-10).length === 10);
+  }
+
+  function renderAutoQueue() {
+    renderAutoAssignBtn();
+    var box = document.getElementById("adm-aq-list");
+    var prev = document.getElementById("adm-aq-preview");
+    var fbChk = document.getElementById("adm-aq-fallback");
+    if (fbChk) fbChk.checked = state.autoFallback !== false;
+    var approved = getApprovedDriversForQueue();
+    var byId = {};
+    approved.forEach(function (v) { byId[String(v.id)] = v; });
+    // Keep only still-approved IDs in queue order
+    var cleanQ = (Array.isArray(state.autoQueue) ? state.autoQueue : []).map(String).filter(function (id, idx, arr) {
+      return byId[id] && arr.indexOf(id) === idx;
+    });
+    state.autoQueue = cleanQ;
+
+    if (prev) {
+      var firstOnline = cleanQ.map(function (id) { return byId[id]; }).find(isDriverQueueEligible);
+      var fbOnline = state.autoFallback !== false ? approved.find(function (v) { return cleanQ.indexOf(String(v.id)) === -1 && isDriverQueueEligible(v); }) : null;
+      if (!state.autoAssign) {
+        prev.style.background = "#f8fafc"; prev.style.borderColor = "#cbd5e1"; prev.style.color = "#475569";
+        prev.innerHTML = "Manual Dispatch Mode ON. Turn <strong>Auto-Assign ON</strong> to route new bookings by Sr. No.";
+      } else if (firstOnline) {
+        prev.style.background = "#f0fdf4"; prev.style.borderColor = "#86efac"; prev.style.color = "#166534";
+        prev.innerHTML = "Next booking &rarr; <strong>Sr. #" + (cleanQ.indexOf(String(firstOnline.id)) + 1) + ": " + esc(firstOnline.driver) + "</strong> (offline / off-duty drivers skipped automatically)";
+      } else if (fbOnline) {
+        prev.style.background = "#fffbeb"; prev.style.borderColor = "#fcd34d"; prev.style.color = "#92400e";
+        prev.innerHTML = "Queue drivers offline &mdash; fallback &rarr; <strong>" + esc(fbOnline.driver) + "</strong> (ON Duty)";
+      } else {
+        prev.style.background = "#fef2f2"; prev.style.borderColor = "#fca5a5"; prev.style.color = "#991b1b";
+        prev.innerHTML = "No driver currently Online &amp; ON Duty &mdash; bookings stay Pending for manual allotment.";
+      }
     }
+    if (!box) return;
+    if (!approved.length) {
+      box.innerHTML = '<div class="adm-empty">No approved drivers yet.</div>';
+      return;
+    }
+    var ordered = cleanQ.map(function (id) { return byId[id]; }).concat(
+      approved.filter(function (v) { return cleanQ.indexOf(String(v.id)) === -1; })
+    );
+    box.innerHTML = ordered.map(function (v) {
+      var idStr = String(v.id);
+      var qIdx = cleanQ.indexOf(idStr);
+      var srVal = qIdx !== -1 ? String(qIdx + 1) : "";
+      var meta = parseDriverMeta(v);
+      var isOffDuty = meta.duty === "off";
+      var isOnline = Boolean(v.available);
+      var stBadge = isOnline && !isOffDuty
+        ? '<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:9999px;padding:2px 7px;">ON DUTY</span>'
+        : isOffDuty
+          ? '<span style="font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:9999px;padding:2px 7px;">OFF DUTY</span>'
+          : '<span style="font-size:10px;font-weight:800;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;border-radius:9999px;padding:2px 7px;">OFFLINE</span>';
+      return (
+        '<div style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid ' + (qIdx !== -1 ? '#facc15' : '#e2e8f0') + ';border-radius:13px;padding:9px 10px;">' +
+          '<input type="number" min="1" max="99" inputmode="numeric" data-aq-sr="' + esc(idStr) + '" value="' + esc(srVal) + '" placeholder="—" aria-label="Serial number for ' + esc(v.driver) + '" style="width:46px;text-align:center;padding:7px 4px;border-radius:10px;border:1.5px solid ' + (qIdx !== -1 ? '#eab308' : '#cbd5e1') + ';background:' + (qIdx !== -1 ? '#fefce8' : '#f8fafc') + ';font-size:15px;font-weight:800;color:#0f172a;" />' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+              '<strong style="font-size:13.5px;color:#0f172a;">' + esc(v.driver) + '</strong>' +
+              (v.badge ? '<span style="font-size:10px;color:#2563eb;font-weight:800;">&#10003;</span>' : '') +
+              stBadge +
+            '</div>' +
+            '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(v.model || "") + ' &bull; ' + esc(v.trips || 0) + ' trips</div>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;">' +
+            '<button type="button" class="adm-btn-sm" data-aq-move="up" data-aq-id="' + esc(idStr) + '" style="padding:3px 7px;min-height:24px;font-size:11px;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">&#9650;</button>' +
+            '<button type="button" class="adm-btn-sm" data-aq-move="down" data-aq-id="' + esc(idStr) + '" style="padding:3px 7px;min-height:24px;font-size:11px;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">&#9660;</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
   }
 
   var VERIFIED_TICK_SVG = '<svg style="width:15px;height:15px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
@@ -678,7 +891,11 @@
       }
       if (sRes && !sRes.error && Array.isArray(sRes.data)) {
         var autoRow = sRes.data.find(function (x) { return x && x.key === "auto_assign"; });
-        if (autoRow && autoRow.val) state.autoAssign = autoRow.val.enabled === true;
+        if (autoRow && autoRow.val) {
+          state.autoAssign = autoRow.val.enabled === true;
+          state.autoQueue = Array.isArray(autoRow.val.queue) ? autoRow.val.queue.map(String) : [];
+          state.autoFallback = autoRow.val.fallback_to_others !== false;
+        }
         var ceoRow = sRes.data.find(function (x) { return x && x.key === "ceo_profile"; });
         if (ceoRow && ceoRow.val) {
           saveCeoProfile({
@@ -767,7 +984,7 @@
       });
     });
     if (state.tab === "bookings") renderBookings();
-    else if (state.tab === "vehicles") renderVehicles();
+    else if (state.tab === "vehicles") { renderVehicles(); renderAutoQueue(); }
     else if (state.tab === "places") { renderPlaces(); renderPackages(); }
     else if (state.tab === "reviews") renderReviews();
     if (window.lucide) lucide.createIcons();
@@ -1413,23 +1630,132 @@
     if (refBtn) refBtn.addEventListener("click", loadAll);
     var sbRefBtn = document.getElementById("adm-sb-refresh");
     if (sbRefBtn) sbRefBtn.addEventListener("click", loadAll);
-    var autoBtn = document.getElementById("adm-auto-assign-btn");
-    if (autoBtn) autoBtn.addEventListener("click", async function () {
+    async function toggleAutoAssignMaster(triggerBtn) {
       var nextVal = !state.autoAssign;
-      autoBtn.disabled = true;
+      if (triggerBtn) triggerBtn.disabled = true;
       try {
         var client = sb();
         if (!client) return toast("Supabase client not ready", true);
-        var res = await client.from("app_settings").update({ val: { enabled: nextVal } }).eq("key", "auto_assign").select();
+        var payloadVal = buildAutoAssignPayload(nextVal);
+        var res = await client.from("app_settings").update({ val: payloadVal }).eq("key", "auto_assign").select();
         if (res.error) return toast("Auto-Assign update failed: " + res.error.message, true);
         if (!res.data || !res.data.length) return toast("Admin Supabase login required", true);
         state.autoAssign = nextVal;
-        renderAutoAssignBtn();
-        toast(nextVal ? "Auto-Assign ON (Verified + Highest Rides priority)" : "Auto-Assign OFF (Manual Dispatch mode)");
+        renderAutoQueue();
+        toast(nextVal ? "Auto-Assign ON (Sr. No. Queue priority)" : "Auto-Assign OFF (Manual Dispatch mode)");
       } finally {
-        autoBtn.disabled = false;
+        if (triggerBtn) triggerBtn.disabled = false;
       }
+    }
+    var autoBtn = document.getElementById("adm-auto-assign-btn");
+    if (autoBtn) autoBtn.addEventListener("click", function () { toggleAutoAssignMaster(autoBtn); });
+    var aqToggleBtn = document.getElementById("adm-aq-toggle-btn");
+    if (aqToggleBtn) aqToggleBtn.addEventListener("click", function () { toggleAutoAssignMaster(aqToggleBtn); });
+
+    document.querySelectorAll("[data-v-subtab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        switchDriversSubtab(btn.getAttribute("data-v-subtab"));
+      });
     });
+
+    var aqList = document.getElementById("adm-aq-list");
+    if (aqList) {
+      aqList.addEventListener("change", function (ev) {
+        var inp = ev.target && ev.target.closest ? ev.target.closest("[data-aq-sr]") : null;
+        if (!inp) return;
+        var pairs = [];
+        aqList.querySelectorAll("[data-aq-sr]").forEach(function (el) {
+          var sr = Math.round(Number(el.value) || 0);
+          if (sr >= 1) pairs.push({ id: el.getAttribute("data-aq-sr"), sr: sr });
+        });
+        pairs.sort(function (a, b) { return a.sr - b.sr; });
+        state.autoQueue = pairs.map(function (x) { return x.id; });
+        renderAutoQueue();
+      });
+      aqList.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("[data-aq-move]") : null;
+        if (!btn) return;
+        var dir = btn.getAttribute("data-aq-move");
+        var id = btn.getAttribute("data-aq-id");
+        var q = (state.autoQueue || []).slice();
+        var idx = q.indexOf(id);
+        if (idx === -1) {
+          q.push(id);
+          idx = q.length - 1;
+        } else if (dir === "up" && idx > 0) {
+          var tmpU = q[idx - 1]; q[idx - 1] = q[idx]; q[idx] = tmpU;
+        } else if (dir === "down" && idx < q.length - 1) {
+          var tmpD = q[idx + 1]; q[idx + 1] = q[idx]; q[idx] = tmpD;
+        }
+        state.autoQueue = q;
+        renderAutoQueue();
+      });
+    }
+    var aqFallback = document.getElementById("adm-aq-fallback");
+    if (aqFallback) {
+      aqFallback.addEventListener("change", function () {
+        state.autoFallback = Boolean(aqFallback.checked);
+        renderAutoQueue();
+      });
+    }
+    var aqAutoNum = document.getElementById("adm-aq-auto-num");
+    if (aqAutoNum) {
+      aqAutoNum.addEventListener("click", function () {
+        state.autoQueue = getApprovedDriversForQueue()
+          .slice()
+          .sort(function (a, b) {
+            if (Boolean(a.badge) !== Boolean(b.badge)) return a.badge ? -1 : 1;
+            return (b.trips || 0) - (a.trips || 0);
+          })
+          .map(function (v) { return String(v.id); });
+        renderAutoQueue();
+      });
+    }
+    var aqClear = document.getElementById("adm-aq-clear");
+    if (aqClear) {
+      aqClear.addEventListener("click", function () {
+        state.autoQueue = [];
+        renderAutoQueue();
+      });
+    }
+    var aqSaveBtn = document.getElementById("adm-aq-save-btn");
+    if (aqSaveBtn) {
+      aqSaveBtn.addEventListener("click", async function () {
+        var client = sb();
+        if (!client) return toast("Supabase client not ready", true);
+        var payloadVal = buildAutoAssignPayload(state.autoAssign);
+        aqSaveBtn.disabled = true;
+        aqSaveBtn.textContent = "Saving...";
+        var res = await client.from("app_settings")
+          .update({ val: payloadVal, updated_at: new Date().toISOString() })
+          .eq("key", "auto_assign")
+          .select();
+        aqSaveBtn.disabled = false;
+        aqSaveBtn.textContent = "Save Queue & Push Live \u2192";
+        var stEl = document.getElementById("adm-aq-status");
+        if (res.error || !res.data || !res.data.length) {
+          if (stEl) stEl.textContent = "Save failed — check Admin login / Supabase connection";
+          return toast("Queue save failed: " + ((res.error && res.error.message) || "Admin login required"), true);
+        }
+        if (stEl) stEl.textContent = "Saved live ✓ (" + payloadVal.queue.length + " drivers in Sr. No. queue)";
+        renderAutoQueue();
+        toast("Auto-Assign Sr. No. Queue saved live ✓");
+      });
+    }
+    var aqCopySql = document.getElementById("adm-aq-copy-sql");
+    if (aqCopySql) {
+      aqCopySql.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(AUTO_QUEUE_SQL).then(function () {
+            toast("Supabase SQL copied ✓ — paste in SQL Editor & Run!");
+          }).catch(function () {
+            toast("Copy blocked — SQL is also in security/supabase-rls-and-proxy.md", true);
+          });
+        } else {
+          toast("SQL saved in security/supabase-rls-and-proxy.md", false);
+        }
+      });
+    }
 
     var soundBtn = document.getElementById("adm-sound-btn");
     function updateSoundBtn() {
