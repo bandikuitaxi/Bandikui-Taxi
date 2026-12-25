@@ -512,18 +512,18 @@
       right: 0;
       bottom: 0;
       width: 100%;
-      height: calc(64px + env(safe-area-inset-bottom, 0px));
-      min-height: 64px;
-      max-height: calc(64px + env(safe-area-inset-bottom, 0px));
+      height: calc(68px + env(safe-area-inset-bottom, 0px));
+      min-height: 68px;
+      max-height: calc(68px + env(safe-area-inset-bottom, 0px));
       z-index: 90;
       background: #ffffff;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      border-top: 1px solid rgba(226, 232, 240, 0.95);
-      padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+      border-top: 1.5px solid #e2e8f0;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       grid-template-columns: repeat(5, minmax(0, 1fr));
       align-items: center;
-      gap: 2px;
+      gap: 3px;
       box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
       transform: translate3d(0, 0, 0);
       -webkit-transform: translate3d(0, 0, 0);
@@ -540,23 +540,23 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
       height: 54px;
       min-height: 54px;
       max-height: 54px;
       min-width: 0;
-      padding: 4px 2px;
+      padding: 6px 2px;
       border: 0;
       background: transparent;
-      border-radius: 12px;
+      border-radius: 14px;
       color: #64748b;
-      font-size: 10.5px;
+      font-size: 11px;
       line-height: 1.1;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       cursor: pointer;
-      transition: color 0.15s ease, background-color 0.15s ease;
+      transition: color 0.14s ease, background-color 0.14s ease;
     }
     .adm-bnav-btn svg { flex-shrink: 0; }
     .adm-bnav-btn span:not(.adm-bnav-badge) {
@@ -567,18 +567,29 @@
       text-overflow: ellipsis;
       line-height: 1.1;
     }
-    .adm-bnav-btn.active { background: #fef9c3; color: #0f172a; font-weight: 700; }
+    .adm-bnav-btn.active { background: #f1f5f9; color: #0f172a; font-weight: 800; }
+    .adm-bnav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 3.5px;
+      border-radius: 0 0 4px 4px;
+      background: #f59e0b;
+    }
     .adm-bnav-badge {
       position: absolute;
-      top: 2px;
-      right: 12%;
-      min-width: 16px;
-      height: 16px;
-      padding: 0 4px;
+      top: 3px;
+      right: calc(50% - 22px);
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
       border-radius: 9999px;
       background: #ef4444;
       color: #ffffff;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 800;
       display: none;
       align-items: center;
@@ -744,7 +755,7 @@
         left: 0;
         right: 0;
         top: calc(56px + env(safe-area-inset-top, 0px));
-        bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
@@ -763,7 +774,8 @@
       }
       .adm-top-title { font-size: 15px; }
       .adm-hide-xs { display: none !important; }
-      .adm-top-actions .adm-btn-sm { padding: 7px 9px; }
+      .adm-top-actions .adm-btn-sm { padding: 8px 9px; min-height: 36px; border-radius: 11px; }
+      .adm-top-actions .adm-btn-sm svg { width: 16px; height: 16px; }
       .adm-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
@@ -1288,25 +1300,25 @@
 
     <nav class="adm-bottom-nav" aria-label="Admin sections">
       <button type="button" class="adm-bnav-btn active" data-adm-tab="bookings">
-        <i data-lucide="calendar-check" style="width:18px;height:18px;"></i>
+        <i data-lucide="calendar-check" style="width:21px;height:21px;"></i>
         <span>Bookings</span>
         <span class="adm-bnav-badge" id="adm-mob-b-badge">0</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="vehicles">
-        <i data-lucide="car" style="width:18px;height:18px;"></i>
+        <i data-lucide="car" style="width:21px;height:21px;"></i>
         <span>Drivers</span>
         <span class="adm-bnav-badge" id="adm-mob-v-badge">0</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="places">
-        <i data-lucide="map-pin" style="width:18px;height:18px;"></i>
+        <i data-lucide="map-pin" style="width:21px;height:21px;"></i>
         <span>Places</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="packages">
-        <i data-lucide="package" style="width:18px;height:18px;"></i>
+        <i data-lucide="package" style="width:21px;height:21px;"></i>
         <span>Packages</span>
       </button>
       <button type="button" class="adm-bnav-btn" data-adm-tab="reviews">
-        <i data-lucide="star" style="width:18px;height:18px;"></i>
+        <i data-lucide="star" style="width:21px;height:21px;"></i>
         <span>Reviews</span>
       </button>
     </nav>
