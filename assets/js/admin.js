@@ -554,14 +554,11 @@
       ? "Jaipur City & Airport JAI"
       : "Jaipur";
     prev.innerHTML =
-      '<strong>Customer Preview:</strong> ' +
-      'Balaji (35 km) 1-Way <b>' + fmtAdminRange(35, true, cfg, 1, "Mehndipur Balaji Temple") + '</b> / RT <b>' + fmtAdminRange(35, false, cfg, 1, "Mehndipur Balaji Temple") + '</b> &bull; ' +
-      'Abhaneri (7 km) 1-Way <b>' + fmtAdminRange(7, true, cfg, 1, "Abhaneri Chand Baori") + '</b><br/>' +
-      '<strong>Jaipur (90 km) 1-Way:</strong> ' +
-      'Base <b>' + fmtAdminRange(90, true, cfg, 1, jaipurKey) + '</b> &bull; ' +
-      'Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.sedan, jaipurKey) + '</b> &bull; ' +
-      'SUV <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.suv, jaipurKey) + '</b> &bull; ' +
-      'Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.tempo, jaipurKey) + '</b>';
+      '<div class="adm-prev-grid">' +
+        '<div class="adm-prev-item"><strong>Balaji (35 km)</strong>1-Way <b>' + fmtAdminRange(35, true, cfg, 1, "Mehndipur Balaji Temple") + '</b><br/>RT <b>' + fmtAdminRange(35, false, cfg, 1, "Mehndipur Balaji Temple") + '</b></div>' +
+        '<div class="adm-prev-item"><strong>Abhaneri (7 km)</strong>1-Way <b>' + fmtAdminRange(7, true, cfg, 1, "Abhaneri Chand Baori") + '</b><br/>RT <b>' + fmtAdminRange(7, false, cfg, 1, "Abhaneri Chand Baori") + '</b></div>' +
+        '<div class="adm-prev-item"><strong>Jaipur (90 km) 1-Way</strong>Base <b>' + fmtAdminRange(90, true, cfg, 1, jaipurKey) + '</b> &bull; Sedan <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.sedan, jaipurKey) + '</b><br/>SUV <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.suv, jaipurKey) + '</b> &bull; Tempo <b>' + fmtAdminRange(90, true, cfg, cfg.taxi_mults.tempo, jaipurKey) + '</b></div>' +
+      '</div>';
   }
   function populateRoutesDatalist() {
     var dl = document.getElementById("adm-all-routes-dl");
@@ -1103,6 +1100,43 @@
     }).join("");
   }
 
+  var STALE_DB_KM = {
+    "bhangarh fort": { staleKm: 90, realKm: 34 },
+    "mehndipur balaji": { staleKm: 55, realKm: 35 },
+    "abhaneri chand baori": { staleKm: 20, realKm: 7 },
+    "harshat mata": { staleKm: 22, realKm: 7 },
+    "sariska tiger reserve": { staleKm: 95, realKm: 62 },
+    "pandupol hanuman": { staleKm: 95, realKm: 58 },
+    "dausa fort": { staleKm: 35, realKm: 38 },
+    "bhandarej": { staleKm: 15, realKm: 28 },
+    "geejgarh": { staleKm: 30, realKm: 22 },
+    "neelkanth": { staleKm: 70, realKm: 76 },
+    "jhajhirampura": { staleKm: 45, realKm: 19 },
+    "kankwari": { staleKm: 100, realKm: 88 },
+    "siliserh": { staleKm: 110, realKm: 74 },
+    "bhadrawati": { staleKm: 15, realKm: 35 }
+  };
+  function switchPlacesSubtab(tab) {
+    var next = (tab === "formula" || tab === "catalog") ? tab : "overrides";
+    document.querySelectorAll("[data-p-subtab]").forEach(function (b) {
+      var on = b.getAttribute("data-p-subtab") === next;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    document.querySelectorAll("[data-p-subpane]").forEach(function (p) {
+      p.classList.toggle("active", p.getAttribute("data-p-subpane") === next);
+    });
+  }
+  function getStaleRealKm(name, km) {
+    var n = normKey(name);
+    var kNum = Number(km) || 0;
+    var keys = Object.keys(STALE_DB_KM);
+    for (var i = 0; i < keys.length; i++) {
+      if (n.indexOf(keys[i]) !== -1 && kNum === STALE_DB_KM[keys[i]].staleKm) return STALE_DB_KM[keys[i]].realKm;
+    }
+    return 0;
+  }
+
   function renderPlaces() {
     populateRoutesDatalist();
     var list = document.getElementById("adm-places-list");
@@ -1121,39 +1155,41 @@
       var pid = p.id || p.name;
       var pName = String(p.name || "");
       var pKm = Number(p.km || p.distance_km || 0);
-      var ov = ovMap[normKey(pName)] || {};
+      var ovHit = findOvEntry(ovMap, pName);
+      var ov = ovHit ? ovHit.ov : {};
       var curCat = ov.cat || "";
       var curDur = ov.dur || "";
-      var hasPriceOv = Boolean(ov.ow_min || ov.rt_min);
-      var owPrev = pKm > 0 || ov.ow_min ? fmtAdminRange(pKm, true, cfg, 1, pName) : "—";
-      var rtPrev = pKm > 0 || ov.rt_min ? fmtAdminRange(pKm, false, cfg, 1, pName) : "—";
+      var effKm = ov.km > 0 ? ov.km : pKm;
+      var realKm = getStaleRealKm(pName, pKm);
+      var hasAnyOv = Boolean(ov.km > 0 || ov.ow_min || ov.rt_min || curCat || curDur);
+      var owPrev = effKm > 0 || ov.ow_min ? fmtAdminRange(effKm, true, cfg, 1, pName) : "—";
+      var rtPrev = effKm > 0 || ov.rt_min ? fmtAdminRange(effKm, false, cfg, 1, pName) : "—";
       var catOpts = ['<option value="">Auto</option>'].concat(ALLOWED_ROUTE_CATS.map(function (c) {
         return '<option value="' + c + '"' + (curCat === c ? ' selected' : '') + '>' + (c === "Town" ? "Town / Village" : c) + '</option>';
       })).join("");
       return (
-        '<div class="adm-card" data-old-name="' + esc(pName) + '">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#475569;margin-bottom:4px;">' +
-            '<span>1-Way: <strong style="color:#0f172a;">' + esc(owPrev) + '</strong> &bull; RT: <strong style="color:#0f172a;">' + esc(rtPrev) + '</strong></span>' +
-            (hasPriceOv ? '<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:9999px;padding:1px 7px;">CUSTOM</span>' : '') +
+        '<div class="adm-card" data-old-name="' + esc(pName) + '" style="padding:12px 13px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+            '<strong style="font-size:13.5px;color:#0f172a;">' + esc(pName) + '</strong>' +
+            (hasAnyOv ? '<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:9999px;padding:1px 7px;">CUSTOM</span>' : '') +
           '</div>' +
+          '<div style="font-size:11.5px;color:#475569;margin-bottom:' + (realKm ? '6' : '4') + 'px;">Live 1-Way: <strong style="color:#0f172a;">' + esc(owPrev) + '</strong> &bull; RT: <strong style="color:#0f172a;">' + esc(rtPrev) + '</strong></div>' +
+          (realKm
+            ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<span class="adm-stale-pill">Old DB: ' + pKm + ' km (Site shows ' + realKm + ' km)</span>' +
+                '<button type="button" class="adm-stale-fix" data-p-fix-km="' + esc(pid) + '" data-real-km="' + realKm + '">Use ' + realKm + ' km</button>' +
+              '</div>'
+            : '') +
           '<div class="adm-edit-grid">' +
             '<input type="text" data-pe-name="' + esc(pid) + '" value="' + esc(pName) + '" placeholder="Place Name" />' +
             '<input type="number" data-pe-km="' + esc(pid) + '" value="' + esc(pKm) + '" placeholder="Km" />' +
             '<input type="text" maxlength="32" data-pe-dur="' + esc(pid) + '" value="' + esc(curDur) + '" placeholder="Time (e.g. 45 mins)" />' +
             '<select data-pe-cat="' + esc(pid) + '">' + catOpts + '</select>' +
           '</div>' +
-          '<details style="margin:4px 0 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:7px 9px;"' + (hasPriceOv ? ' open' : '') + '>' +
-            '<summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:#475569;">Custom Fare Override (optional)</summary>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px;">' +
-              '<input type="number" min="0" max="200000" step="50" data-pe-ow-min="' + esc(pid) + '" value="' + (ov.ow_min || "") + '" placeholder="1-Way Min \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
-              '<input type="number" min="0" max="200000" step="50" data-pe-ow-max="' + esc(pid) + '" value="' + (ov.ow_max || "") + '" placeholder="1-Way Max \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
-              '<input type="number" min="0" max="200000" step="50" data-pe-rt-min="' + esc(pid) + '" value="' + (ov.rt_min || "") + '" placeholder="Round Min \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
-              '<input type="number" min="0" max="200000" step="50" data-pe-rt-max="' + esc(pid) + '" value="' + (ov.rt_max || "") + '" placeholder="Round Max \u20B9" class="adm-sel" style="width:100%;padding:6px 8px;background:#fff;font-size:12px;" />' +
-            '</div>' +
-          '</details>' +
-          '<div class="adm-actions" style="flex-direction:row;flex-wrap:wrap;gap:6px;">' +
-            '<button type="button" class="adm-btn-sm adm-btn-save" data-p-save="' + esc(pid) + '">Save Place</button>' +
-            ((hasPriceOv || curCat || curDur) ? '<button type="button" class="adm-btn-sm" data-p-clear-ov="' + esc(pName) + '" style="background:#fff;border:1px solid #cbd5e1;color:#334155;">Clear Custom</button>' : '') +
+          '<div class="adm-actions" style="flex-direction:row;flex-wrap:wrap;gap:6px;margin-top:6px;">' +
+            '<button type="button" class="adm-btn-sm adm-btn-save" style="flex:1;" data-p-save="' + esc(pid) + '">Save DB</button>' +
+            '<button type="button" class="adm-btn-sm" data-p-set-fare="' + esc(pName) + '" style="background:#fefce8;border:1px solid #facc15;color:#713f12;">Set &#8377;</button>' +
+            (hasAnyOv ? '<button type="button" class="adm-btn-sm" data-p-clear-ov="' + esc(pName) + '" style="background:#fff;border:1px solid #cbd5e1;color:#334155;">Reset</button>' : '') +
             '<button type="button" class="adm-btn-sm adm-btn-del" data-p-del="' + esc(pid) + '">Delete</button>' +
           '</div>' +
         '</div>'
@@ -1639,7 +1675,7 @@
     document.addEventListener("click", async function (e) {
       var rawTarget = e.target;
       if (!rawTarget || !rawTarget.closest) return;
-      var t = rawTarget.closest("[data-b-chip],[data-b-quick-allot],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-ov-edit],[data-ov-del],[data-p-clear-ov],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
+      var t = rawTarget.closest("[data-b-chip],[data-b-quick-allot],[data-b-quick],[data-b-fare-save],[data-b-del],[data-v-filter],[data-v-copylink],[data-v-setpin],[data-v-viewdoc],[data-v-viewall],[data-v-reqsave],[data-v-approve],[data-v-verify],[data-v-toggle],[data-v-save],[data-v-del],[data-ov-edit],[data-ov-del],[data-p-set-fare],[data-p-fix-km],[data-p-clear-ov],[data-p-save],[data-p-del],[data-k-save],[data-k-del],[data-r-save],[data-r-del]");
       if (!t) return;
 
       var qAllotBid = t.getAttribute("data-b-quick-allot");
@@ -2031,12 +2067,41 @@
         return renderVehicles();
       }
 
+      var pFixKm = t.getAttribute("data-p-fix-km");
+      if (pFixKm) {
+        var rKm = t.getAttribute("data-real-km") || "";
+        var kmInp = document.querySelector('[data-pe-km="' + pFixKm + '"]');
+        if (kmInp && rKm) {
+          kmInp.value = rKm;
+          toast("Set to " + rKm + " km — tap 'Save DB' to update Supabase", false);
+        }
+        return;
+      }
+
+      var pSetFare = t.getAttribute("data-p-set-fare");
+      if (pSetFare) {
+        switchPlacesSubtab("overrides");
+        var hit = findOvEntry(loadFareConfig().route_overrides || {}, pSetFare);
+        var sv = function (id, val) { var el = document.getElementById(id); if (el) el.value = val === undefined || val === null ? "" : String(val); };
+        sv("adm-ov-name", (hit && hit.ov.label) || pSetFare);
+        sv("adm-ov-cat", hit ? (hit.ov.cat || "") : "");
+        sv("adm-ov-km", hit && hit.ov.km ? hit.ov.km : "");
+        sv("adm-ov-dur", hit ? (hit.ov.dur || "") : "");
+        sv("adm-ov-ow-min", hit && hit.ov.ow_min ? hit.ov.ow_min : "");
+        sv("adm-ov-ow-max", hit && hit.ov.ow_max && hit.ov.ow_max !== hit.ov.ow_min ? hit.ov.ow_max : "");
+        sv("adm-ov-rt-min", hit && hit.ov.rt_min ? hit.ov.rt_min : "");
+        sv("adm-ov-rt-max", hit && hit.ov.rt_max && hit.ov.rt_max !== hit.ov.rt_min ? hit.ov.rt_max : "");
+        updateOvLivePreview();
+        var nmFocus = document.getElementById("adm-ov-ow-min") || document.getElementById("adm-ov-name");
+        if (nmFocus) { nmFocus.scrollIntoView({ behavior: "smooth", block: "center" }); nmFocus.focus(); }
+        return;
+      }
+
       var ovEdit = t.getAttribute("data-ov-edit");
       if (ovEdit) {
         var curOv = (loadFareConfig().route_overrides || {})[ovEdit];
         if (!curOv) return;
-        var det = document.getElementById("adm-ov-details");
-        if (det) det.open = true;
+        switchPlacesSubtab("overrides");
         var f = function (id, val) { var el = document.getElementById(id); if (el) el.value = val || ""; };
         f("adm-ov-name", curOv.label || ovEdit);
         f("adm-ov-cat", curOv.cat || "");
@@ -2101,17 +2166,20 @@
         if (p) Object.assign(p, pPayload);
 
         var cfgP = loadFareConfig();
-        var oldKey = normKey(oldName);
-        var newKey = normKey(pPayload.name);
-        var hadOld = Boolean(oldKey && cfgP.route_overrides && cfgP.route_overrides[oldKey]);
+        var prevHit = findOvEntry(cfgP.route_overrides || {}, oldName || pPayload.name);
+        var prevOv = prevHit ? prevHit.ov : {};
+        var oldKey = prevHit ? prevHit.key : normKey(oldName);
+        var newKey = ROUTE_ALIAS_TO_CANON[normKey(pPayload.name)] || normKey(pPayload.name);
+        var hadOld = Boolean(prevHit);
         var nextOv = sanitizeOverrideObj({
           label: pPayload.name,
-          cat: catInput ? catInput.value : "",
-          dur: durInput ? durInput.value : "",
-          ow_min: owMinIn ? owMinIn.value : 0,
-          ow_max: owMaxIn ? owMaxIn.value : 0,
-          rt_min: rtMinIn ? rtMinIn.value : 0,
-          rt_max: rtMaxIn ? rtMaxIn.value : 0
+          cat: catInput ? catInput.value : (prevOv.cat || ""),
+          dur: durInput ? durInput.value : (prevOv.dur || ""),
+          km: prevOv.km || 0,
+          ow_min: owMinIn ? owMinIn.value : (prevOv.ow_min || 0),
+          ow_max: owMaxIn ? owMaxIn.value : (prevOv.ow_max || 0),
+          rt_min: rtMinIn ? rtMinIn.value : (prevOv.rt_min || 0),
+          rt_max: rtMaxIn ? rtMaxIn.value : (prevOv.rt_max || 0)
         }, pPayload.name);
         var ovChanged = Boolean(nextOv || hadOld);
         if (ovChanged) {
@@ -2432,6 +2500,11 @@
     ["adm-ov-name", "adm-ov-km", "adm-ov-ow-min", "adm-ov-ow-max", "adm-ov-rt-min", "adm-ov-rt-max"].forEach(function (fid) {
       var el = document.getElementById(fid);
       if (el) el.addEventListener("input", updateOvLivePreview);
+    });
+    document.querySelectorAll("[data-p-subtab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        switchPlacesSubtab(btn.getAttribute("data-p-subtab"));
+      });
     });
     document.querySelectorAll("[data-ov-pick]").forEach(function (chip) {
       chip.addEventListener("click", function () {

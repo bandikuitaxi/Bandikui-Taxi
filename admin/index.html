@@ -789,6 +789,127 @@
       .adm-grid-cards { grid-template-columns: 1fr; }
       .adm-newb-grid { grid-template-columns: 1fr; }
     }
+    .adm-subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 14px;
+      margin: 0 0 14px;
+    }
+    .adm-subtab {
+      border: 0;
+      background: transparent;
+      color: #334155;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 10px 6px;
+      min-height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.15s ease;
+    }
+    .adm-subtab.active {
+      background: #0f172a;
+      color: #facc15;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+    }
+    .adm-subpane { display: none; }
+    .adm-subpane.active { display: block; }
+    .adm-ov-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.12);
+    }
+    .adm-ov-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 6px;
+      margin: 0 0 10px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .adm-ov-chips::-webkit-scrollbar { display: none; }
+    .adm-ov-chips .adm-btn-sm {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      border-radius: 9999px;
+      min-height: 32px;
+    }
+    .adm-ov-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      align-items: end;
+    }
+    .adm-ov-grid .adm-full { grid-column: 1 / -1; }
+    .adm-ov-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      min-width: 0;
+    }
+    .adm-ov-grid input,
+    .adm-ov-grid select {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 10px;
+      background: #fff;
+      font-size: 14px;
+    }
+    .adm-prev-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 6px;
+    }
+    .adm-prev-item {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      color: #334155;
+      line-height: 1.4;
+    }
+    .adm-prev-item strong { display: block; color: #0f172a; font-size: 11.5px; }
+    .adm-stale-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 9999px;
+      padding: 2px 8px;
+    }
+    .adm-stale-fix {
+      border: 1px solid #f59e0b;
+      background: #fef3c7;
+      color: #78350f;
+      font-size: 10.5px;
+      font-weight: 800;
+      border-radius: 9999px;
+      padding: 2px 8px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body class="adm-body">
@@ -950,97 +1071,73 @@
           </section>
 
           <section id="pane-places" class="adm-pane" style="display:none;">
-            <div class="adm-sec-head"><h2>Places &amp; Routes</h2></div>
-            <div id="adm-fare-card" style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 4px 14px -8px rgba(15,23,42,0.12);">
-              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-                <div>
-                  <h3 style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0 0 2px;">Fare Range Settings (1-Click Live)</h3>
-                  <p style="font-size:12px;color:#64748b;margin:0;">Private admin rule &mdash; customers only see the <strong>&#8377;Min &ndash; &#8377;Max</strong> range, never these numbers.</p>
+            <div class="adm-sec-head" style="margin-bottom:10px;">
+              <h2>Places &amp; Fares</h2>
+            </div>
+
+            <!-- Clean 3-Tab Switcher (Zero Clutter!) -->
+            <div class="adm-subtabs" role="tablist" aria-label="Places and fares sections">
+              <button type="button" class="adm-subtab active" data-p-subtab="overrides" role="tab" aria-selected="true">Route Fares</button>
+              <button type="button" class="adm-subtab" data-p-subtab="formula" role="tab" aria-selected="false">Auto Formula</button>
+              <button type="button" class="adm-subtab" data-p-subtab="catalog" role="tab" aria-selected="false">All Places</button>
+            </div>
+
+            <!-- SUB-TAB 1: MANUAL ROUTE FARES (DEFAULT — CLEAN & DAILY USE) -->
+            <div class="adm-subpane active" data-p-subpane="overrides">
+              <div class="adm-ov-card" id="adm-ov-details">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <h3 style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0;">Manual Route Fare</h3>
+                  <span id="adm-ov-count" style="font-size:11px;font-weight:800;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:9999px;padding:3px 9px;">0 active</span>
                 </div>
-                <span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:9999px;background:#fefce8;color:#854d0e;border:1px solid #fde047;">Synced via Supabase</span>
-              </div>
-              <form id="adm-fare-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;align-items:end;">
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
-                  Min Rate (&#8377;/km)
-                  <input id="adm-fare-min" type="number" step="0.5" min="1" max="500" value="35" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
-                </label>
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
-                  Max Rate (&#8377;/km)
-                  <input id="adm-fare-max" type="number" step="0.5" min="1" max="500" value="40" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
-                </label>
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
-                  Return Buffer (&#8377;)
-                  <input id="adm-fare-buf" type="number" step="10" min="0" max="10000" value="100" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
-                </label>
-                <label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#475569;">
-                  Min Fare Floor (&#8377;)
-                  <input id="adm-fare-floor" type="number" step="50" min="0" max="50000" value="400" class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
-                </label>
-                <details style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;">
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#0f172a;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <span>Taxi Class Multipliers (Eeco / Hatchback / Sedan / SUV / Tempo)</span>
-                    <span style="font-size:11px;font-weight:700;color:#64748b;">Edit &darr;</span>
-                  </summary>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:10px;">
-                    <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                      Eeco / Van (&times;)
-                      <input id="adm-cm-other" type="number" step="0.01" min="0.5" max="5" value="1" class="adm-sel" style="width:100%;padding:8px 10px;background:#fff;" />
-                    </label>
-                    <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                      Hatchback (&times;)
-                      <input id="adm-cm-hatchback" type="number" step="0.01" min="0.5" max="5" value="1" class="adm-sel" style="width:100%;padding:8px 10px;background:#fff;" />
-                    </label>
-                    <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                      Sedan (&times;)
-                      <input id="adm-cm-sedan" type="number" step="0.01" min="0.5" max="5" value="1.17" class="adm-sel" style="width:100%;padding:8px 10px;background:#fff;" />
-                    </label>
-                    <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                      SUV (&times;)
-                      <input id="adm-cm-suv" type="number" step="0.01" min="0.5" max="5" value="1.42" class="adm-sel" style="width:100%;padding:8px 10px;background:#fff;" />
-                    </label>
-                    <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                      Tempo (&times;)
-                      <input id="adm-cm-tempo" type="number" step="0.01" min="0.5" max="5" value="2" class="adm-sel" style="width:100%;padding:8px 10px;background:#fff;" />
-                    </label>
-                  </div>
-                </details>
-                <div style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:9px 12px;font-size:12px;color:#334155;" id="adm-fare-preview">
-                  Live preview calculating...
+                <p style="font-size:12px;color:#64748b;margin:0 0 10px;line-height:1.45;">Kisi bhi route ka <strong>km, time ya fixed &#8377;</strong> badlein &mdash; 1 click me poori site par live.</p>
+
+                <div class="adm-ov-chips" id="adm-ov-quick-chips" aria-label="Quick route chips">
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Mehndipur Balaji Temple">Balaji</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Abhaneri Chand Baori">Abhaneri</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Dausa">Dausa</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Bhangarh Fort">Bhangarh</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Jaipur City &amp; Airport JAI">Jaipur &amp; JAI</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Sariska Tiger Reserve">Sariska</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Khatu Shyam Ji Temple">Khatu Shyam</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Salasar Balaji Temple">Salasar</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Agra Taj Mahal">Agra</button>
+                  <button type="button" class="adm-btn-sm" data-ov-pick="Delhi IGI Airport T3">Delhi Airport</button>
                 </div>
-                <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                  <button type="submit" id="adm-fare-save" class="adm-btn-sm adm-btn-volt" style="padding:10px 18px;">Save &amp; Push Live &rarr;</button>
-                  <button type="button" id="adm-fare-reset" class="adm-btn-sm" style="padding:10px 14px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Reset Default (35&ndash;40)</button>
-                  <span id="adm-fare-status" style="font-size:11.5px;color:#64748b;font-weight:600;"></span>
-                </div>
-              </form>
-              <details id="adm-ov-details" open style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
-                <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0f172a;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span>Manual Route Fare Manager (Custom &#8377; Override) <span id="adm-ov-count" style="font-size:11px;font-weight:700;color:#854d0e;background:#fefce8;border:1px solid #fde047;border-radius:9999px;padding:2px 8px;margin-left:4px;">0 active</span></span>
-                  <span style="font-size:11px;font-weight:700;color:#64748b;">Show / Hide &darr;</span>
-                </summary>
-                <p style="font-size:11.5px;color:#475569;margin:8px 0 8px;line-height:1.45;">Pick any route below (or search all 63+ routes) to manually set a custom <strong>fixed price</strong> (fill only Min) or <strong>Min&ndash;Max range</strong>. Updates <strong>Home Quick Form, Hero Cards, Radar, Fare Calculator, Destinations, Book Taxi &amp; Route Pages</strong> in 1 click. Other routes keep using the auto formula.</p>
-                <div id="adm-ov-quick-chips" style="display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px;">
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Mehndipur Balaji Temple" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Balaji</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Abhaneri Chand Baori" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Abhaneri</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Dausa" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Dausa</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Bhangarh Fort" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Bhangarh</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Jaipur City &amp; Airport JAI" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Jaipur &amp; JAI</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Sariska Tiger Reserve" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Sariska</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Khatu Shyam Ji Temple" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Khatu Shyam</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Salasar Balaji Temple" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Salasar</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Agra Taj Mahal" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Agra</button>
-                  <button type="button" class="adm-btn-sm" data-ov-pick="Delhi IGI Airport T3" style="padding:4px 9px;font-size:11px;background:#fff;border:1px solid #cbd5e1;color:#0f172a;border-radius:9999px;">Delhi Airport</button>
-                </div>
-                <form id="adm-ov-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
-                  <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Route / Destination Name *
-                    <input id="adm-ov-name" type="text" list="adm-all-routes-dl" placeholder="Type or pick route (e.g. Jaipur, Mehndipur Balaji Temple)..." class="adm-sel" style="width:100%;padding:9px 11px;background:#fff;" required />
+
+                <form id="adm-ov-form" class="adm-ov-grid" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:13px;padding:12px;">
+                  <label class="adm-full">
+                    Route / Destination *
+                    <input id="adm-ov-name" type="text" list="adm-all-routes-dl" placeholder="Chip tap karein ya naam search karein..." class="adm-sel" required />
                   </label>
-                  <div id="adm-ov-live-preview" style="grid-column:1/-1;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 11px;font-size:11.5px;color:#1e3a8a;line-height:1.45;display:none;"></div>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Category
-                    <select id="adm-ov-cat" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;">
-                      <option value="">Auto / Keep</option>
+                  <div id="adm-ov-live-preview" class="adm-full" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:9px 11px;font-size:12px;color:#1e3a8a;line-height:1.45;display:none;"></div>
+                  <label>
+                    Distance (km)
+                    <input id="adm-ov-km" type="number" min="0" max="2000" step="1" placeholder="Auto" class="adm-sel" />
+                  </label>
+                  <label>
+                    Travel Time
+                    <input id="adm-ov-dur" type="text" maxlength="32" placeholder="e.g. 50 mins" class="adm-sel" />
+                  </label>
+                  <label>
+                    1-Way &#8377; (Fixed / Min)
+                    <input id="adm-ov-ow-min" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" />
+                  </label>
+                  <label>
+                    1-Way Max (Optional)
+                    <input id="adm-ov-ow-max" type="number" min="0" max="200000" step="50" placeholder="Same as Min" class="adm-sel" />
+                  </label>
+                  <label>
+                    Round &#8377; (Fixed / Min)
+                    <input id="adm-ov-rt-min" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" />
+                  </label>
+                  <label>
+                    Round Max (Optional)
+                    <input id="adm-ov-rt-max" type="number" min="0" max="200000" step="50" placeholder="Same as Min" class="adm-sel" />
+                  </label>
+                  <label class="adm-full">
+                    Category (Optional)
+                    <select id="adm-ov-cat" class="adm-sel">
+                      <option value="">Auto / Keep Existing</option>
                       <option value="City">City</option>
                       <option value="Temple">Temple</option>
                       <option value="Heritage">Heritage</option>
@@ -1049,73 +1146,108 @@
                       <option value="Town">Town / Village</option>
                     </select>
                   </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Distance (km)
-                    <input id="adm-ov-km" type="number" min="0" max="2000" step="1" placeholder="Auto" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Travel Time
-                    <input id="adm-ov-dur" type="text" maxlength="32" placeholder="e.g. 50 mins" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    1-Way Fixed / Min (&#8377;)
-                    <input id="adm-ov-ow-min" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    1-Way Max (&#8377;)
-                    <input id="adm-ov-ow-max" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Round Fixed / Min (&#8377;)
-                    <input id="adm-ov-rt-min" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#475569;">
-                    Round Max (&#8377;)
-                    <input id="adm-ov-rt-max" type="number" min="0" max="200000" step="50" placeholder="Auto" class="adm-sel" style="width:100%;padding:9px 10px;background:#fff;" />
-                  </label>
-                  <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                    <button type="submit" id="adm-ov-save" class="adm-btn-sm adm-btn-volt" style="padding:9px 15px;">Save &amp; Push Live Everywhere &rarr;</button>
-                    <button type="button" id="adm-ov-clear" class="adm-btn-sm" style="padding:9px 12px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Clear Form</button>
+                  <div class="adm-full" style="display:flex;gap:8px;align-items:center;margin-top:2px;">
+                    <button type="submit" id="adm-ov-save" class="adm-btn-sm adm-btn-volt" style="flex:1;padding:11px 14px;font-size:13px;">Save &amp; Push Live &rarr;</button>
+                    <button type="button" id="adm-ov-clear" class="adm-btn-sm" style="padding:11px 14px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Clear</button>
                   </div>
                 </form>
                 <datalist id="adm-all-routes-dl"></datalist>
-                <div id="adm-ov-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;margin-top:10px;"></div>
-              </details>
+              </div>
+
+              <div style="margin:0 0 8px;font-size:12px;font-weight:800;color:#475569;letter-spacing:0.04em;text-transform:uppercase;">Active Custom Overrides</div>
+              <div id="adm-ov-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:9px;"></div>
             </div>
-            <div class="adm-toolbar">
-              <div class="adm-search-wrap">
-                <i data-lucide="search"></i>
-                <input id="adm-p-search" type="search" placeholder="Search temple, city or route..." />
+
+            <!-- SUB-TAB 2: GLOBAL AUTO FORMULA (CLEAN & FOCUSED) -->
+            <div class="adm-subpane" data-p-subpane="formula">
+              <div id="adm-fare-card" class="adm-ov-card">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                  <div>
+                    <h3 style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0 0 2px;">Global Auto Formula</h3>
+                    <p style="font-size:12px;color:#64748b;margin:0;">Baaki saare routes is rule se auto-calculate honge (private rule).</p>
+                  </div>
+                  <span style="font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:9999px;background:#fefce8;color:#854d0e;border:1px solid #fde047;">Supabase Live</span>
+                </div>
+                <form id="adm-fare-form" class="adm-ov-grid">
+                  <label>
+                    Min Rate (&#8377;/km)
+                    <input id="adm-fare-min" type="number" step="0.5" min="1" max="500" value="35" class="adm-sel" required />
+                  </label>
+                  <label>
+                    Max Rate (&#8377;/km)
+                    <input id="adm-fare-max" type="number" step="0.5" min="1" max="500" value="40" class="adm-sel" required />
+                  </label>
+                  <label>
+                    Return Buffer (&#8377;)
+                    <input id="adm-fare-buf" type="number" step="10" min="0" max="10000" value="100" class="adm-sel" required />
+                  </label>
+                  <label>
+                    Min Fare Floor (&#8377;)
+                    <input id="adm-fare-floor" type="number" step="50" min="0" max="50000" value="400" class="adm-sel" required />
+                  </label>
+                  <details class="adm-full" open style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;">
+                    <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#0f172a;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span>Taxi Class Multipliers</span>
+                      <span style="font-size:11px;font-weight:700;color:#64748b;">Show / Hide &darr;</span>
+                    </summary>
+                    <div class="adm-ov-grid" style="margin-top:10px;">
+                      <label>Eeco / Van (&times;)
+                        <input id="adm-cm-other" type="number" step="0.01" min="0.5" max="5" value="1" class="adm-sel" />
+                      </label>
+                      <label>Hatchback (&times;)
+                        <input id="adm-cm-hatchback" type="number" step="0.01" min="0.5" max="5" value="1" class="adm-sel" />
+                      </label>
+                      <label>Sedan (&times;)
+                        <input id="adm-cm-sedan" type="number" step="0.01" min="0.5" max="5" value="1.17" class="adm-sel" />
+                      </label>
+                      <label>SUV (&times;)
+                        <input id="adm-cm-suv" type="number" step="0.01" min="0.5" max="5" value="1.42" class="adm-sel" />
+                      </label>
+                      <label class="adm-full">Tempo Traveller (&times;)
+                        <input id="adm-cm-tempo" type="number" step="0.01" min="0.5" max="5" value="2" class="adm-sel" />
+                      </label>
+                    </div>
+                  </details>
+                  <div class="adm-full" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;" id="adm-fare-preview">
+                    Live preview calculating...
+                  </div>
+                  <div class="adm-full" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <button type="submit" id="adm-fare-save" class="adm-btn-sm adm-btn-volt" style="flex:1;padding:11px 16px;font-size:13px;">Save &amp; Push Live &rarr;</button>
+                    <button type="button" id="adm-fare-reset" class="adm-btn-sm" style="padding:11px 13px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Reset (35&ndash;40)</button>
+                  </div>
+                  <span id="adm-fare-status" class="adm-full" style="font-size:11.5px;color:#64748b;font-weight:600;"></span>
+                </form>
               </div>
             </div>
-            <details class="adm-accordion">
-              <summary><span>+ Add New Destination / Route</span><i data-lucide="chevron-down" style="width:16px;height:16px;"></i></summary>
-              <form class="adm-form-box" id="adm-add-place" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;align-items:end;">
-                <input id="p-name" type="text" placeholder="Place / Temple / City Name *" required style="grid-column:1/-1;" />
-                <input id="p-km" type="number" min="1" placeholder="Distance (km) *" required />
-                <input id="p-dur" type="text" maxlength="32" placeholder="Travel Time (e.g. 45 mins)" />
-                <select id="p-cat">
-                  <option value="">Category (Auto)</option>
-                  <option value="City">City</option>
-                  <option value="Temple">Temple</option>
-                  <option value="Heritage">Heritage</option>
-                  <option value="Hospital">Hospital</option>
-                  <option value="Wildlife">Wildlife</option>
-                  <option value="Town">Town / Village</option>
-                </select>
-                <details style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;">
-                  <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#475569;">Optional: Custom Fare Override (leave blank for formula)</summary>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin-top:8px;">
-                    <input id="p-ow-min" type="number" min="0" max="200000" step="50" placeholder="1-Way Min &#8377;" />
-                    <input id="p-ow-max" type="number" min="0" max="200000" step="50" placeholder="1-Way Max &#8377;" />
-                    <input id="p-rt-min" type="number" min="0" max="200000" step="50" placeholder="Round Min &#8377;" />
-                    <input id="p-rt-max" type="number" min="0" max="200000" step="50" placeholder="Round Max &#8377;" />
-                  </div>
-                </details>
-                <button type="submit" class="adm-btn-sm adm-btn-volt" style="grid-column:1/-1;padding:10px 16px;">+ Add Place &amp; Sync Live</button>
-              </form>
-            </details>
-            <div id="adm-places-list" class="adm-grid-cards"></div>
+
+            <!-- SUB-TAB 3: ALL PLACES (SUPABASE DB CATALOG — SINGLE CLEAN PLACE) -->
+            <div class="adm-subpane" data-p-subpane="catalog">
+              <div class="adm-toolbar" style="margin-bottom:10px;">
+                <div class="adm-search-wrap">
+                  <i data-lucide="search"></i>
+                  <input id="adm-p-search" type="search" placeholder="Search place or city..." />
+                </div>
+              </div>
+              <details class="adm-accordion" style="margin-bottom:12px;">
+                <summary><span>+ Add New Destination / Place</span><i data-lucide="chevron-down" style="width:16px;height:16px;"></i></summary>
+                <form class="adm-form-box adm-ov-grid" id="adm-add-place">
+                  <input id="p-name" type="text" placeholder="Place / Temple / City Name *" required class="adm-full" />
+                  <input id="p-km" type="number" min="1" placeholder="Distance (km) *" required />
+                  <input id="p-dur" type="text" maxlength="32" placeholder="Time (e.g. 45 mins)" />
+                  <select id="p-cat" class="adm-full">
+                    <option value="">Category (Auto)</option>
+                    <option value="City">City</option>
+                    <option value="Temple">Temple</option>
+                    <option value="Heritage">Heritage</option>
+                    <option value="Hospital">Hospital</option>
+                    <option value="Wildlife">Wildlife</option>
+                    <option value="Town">Town / Village</option>
+                  </select>
+                  <button type="submit" class="adm-btn-sm adm-btn-volt adm-full" style="padding:10px 16px;">+ Add Place &amp; Sync Live</button>
+                </form>
+              </details>
+              <div id="adm-places-list" class="adm-grid-cards"></div>
+            </div>
           </section>
 
           <section id="pane-packages" class="adm-pane" style="display:none;">
@@ -1305,7 +1437,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=18.7"></script>
+  <script src="../assets/js/admin.js?v=18.8"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
