@@ -1137,7 +1137,7 @@
             '<div class="bc-gd-top">' +
               '<div class="bc-gd-avatar" style="background:#fef08a;color:#0f172a;border:1px solid #eab308;">BC</div>' +
               '<div style="flex:1;min-width:0;">' +
-                '<div class="bc-gd-name">Instant Dispatch &bull; ' + escapeHtml(taxi.shortName) + ' ' + VERIFIED_TICK_SVG + '</div>' +
+                '<div class="bc-gd-name"><span class="bc-gd-name-txt">Instant Dispatch &bull; ' + escapeHtml(taxi.shortName) + '</span> ' + VERIFIED_TICK_SVG + '</div>' +
                 '<div class="bc-gd-model">Nearest verified ' + escapeHtml(taxi.shortName) + ' assigned within 10 mins of booking.</div>' +
               '</div>' +
               '<span class="bc-online-pill">10-Min Ready</span>' +
@@ -1188,7 +1188,7 @@
               '<div class="bc-gd-top">' +
                 avHtml +
                 '<div style="flex:1;min-width:0;">' +
-                  '<div class="bc-gd-name">' + escapeHtml(v.driver) + (v.badge ? ' ' + VERIFIED_TICK_SVG : '') + '</div>' +
+                  '<div class="bc-gd-name"><span class="bc-gd-name-txt">' + escapeHtml(v.driver) + '</span>' + (v.badge ? ' ' + VERIFIED_TICK_SVG : '') + '</div>' +
                   '<div class="bc-gd-model">' + escapeHtml(v.model) + (v.year ? ' (' + escapeHtml(v.year) + ')' : '') + '</div>' +
                 '</div>' +
                 '<span class="bc-online-pill" style="' + (v.available ? "" : "background:#fefce8;color:#a16207;border-color:#fde047;") + '">' + (v.available ? "\u25cf Online" : "Schedule") + '</span>' +
@@ -1231,30 +1231,77 @@
       });
     });
 
+    var FLEET_CACHE_KEY = "bt_fleet_cache_v1";
+    var fleetSyncDone = false;
+
+    function updateFleetBadge(fromLive) {
+      if (!liveCountBadge) return;
+      if (garageVehicles.length) {
+        var onlineCnt = garageVehicles.filter(function (v) { return v.available; }).length;
+        if (onlineCnt > 0) {
+          liveCountBadge.textContent = onlineCnt + " Driver" + (onlineCnt === 1 ? "" : "s") + " Online Now";
+        } else {
+          liveCountBadge.textContent = garageVehicles.length + " Verified Driver" + (garageVehicles.length === 1 ? "" : "s");
+        }
+      } else if (fromLive) {
+        liveCountBadge.textContent = "10-Min Dispatch Ready";
+      } else {
+        liveCountBadge.textContent = "24/7 Local Fleet";
+      }
+    }
+
+    function applyFleetRows(rows, persist) {
+      var cleaned = (Array.isArray(rows) ? rows : [])
+        .filter(function (v) {
+          var l = String((v && v.langs) || "");
+          return l.indexOf("REQ:") !== 0 && l.indexOf("PENDING") !== 0;
+        })
+        .sort(function (a, b) {
+          if (Boolean(a.available) !== Boolean(b.available)) return a.available ? -1 : 1;
+          return (b.rating || 0) - (a.rating || 0);
+        });
+      if (!cleaned.length) return false;
+      garageVehicles = cleaned;
+      if (persist) {
+        try { localStorage.setItem(FLEET_CACHE_KEY, JSON.stringify({ ts: Date.now(), rows: cleaned })); } catch (e) {}
+      }
+      updateFleetBadge(true);
+      renderGarageVehicles();
+      renderGarageDrivers();
+      return true;
+    }
+
+    try {
+      var rawFleet = localStorage.getItem(FLEET_CACHE_KEY);
+      if (rawFleet) {
+        var parsedFleet = JSON.parse(rawFleet);
+        if (parsedFleet && Array.isArray(parsedFleet.rows) && parsedFleet.rows.length) {
+          applyFleetRows(parsedFleet.rows, false);
+        }
+      }
+    } catch (e) {}
+
     renderGarageVehicles();
     setGarageMode("vehicle");
 
     if (sb && typeof sb.rpc === "function") {
+      var fleetTimer = setTimeout(function () {
+        if (!fleetSyncDone) updateFleetBadge(true);
+      }, 6000);
       sb.rpc("public_get_vehicles", {})
         .then(function (res) {
-          if (res.error || !res.data || !res.data.length) return;
-          garageVehicles = res.data
-            .filter(function (v) {
-              var l = String(v.langs || "");
-              return l.indexOf("REQ:") !== 0 && l.indexOf("PENDING") !== 0;
-            })
-            .sort(function (a, b) {
-              if (a.available !== b.available) return a.available ? -1 : 1;
-              return (b.rating || 0) - (a.rating || 0);
-            });
-          var onlineCnt = garageVehicles.filter(function (v) { return v.available; }).length;
-          if (liveCountBadge) {
-            liveCountBadge.textContent = onlineCnt + " Driver" + (onlineCnt === 1 ? "" : "s") + " Online Now";
-          }
-          renderGarageVehicles();
-          renderGarageDrivers();
+          fleetSyncDone = true;
+          clearTimeout(fleetTimer);
+          if (res && !res.error && res.data && applyFleetRows(res.data, true)) return;
+          updateFleetBadge(true);
         })
-        .catch(function () {});
+        .catch(function () {
+          fleetSyncDone = true;
+          clearTimeout(fleetTimer);
+          updateFleetBadge(true);
+        });
+    } else {
+      updateFleetBadge(true);
     }
   }
 

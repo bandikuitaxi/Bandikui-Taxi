@@ -2327,6 +2327,7 @@ body.bc-app-book #bc-pwa-banner {
   align-content: start;
   gap: 12px;
   max-height: 440px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -2339,6 +2340,10 @@ body.bc-app-book #bc-pwa-banner {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
   border-radius: 18px;
@@ -2436,7 +2441,9 @@ body.bc-app-book #bc-pwa-banner {
   display: flex;
   align-items: flex-start;
   gap: 11px;
+  min-width: 0;
 }
+.bc-gd-top .bc-online-pill { flex-shrink: 0; }
 .bc-gd-avatar {
   width: 42px;
   height: 42px;
@@ -2458,6 +2465,11 @@ body.bc-app-book #bc-pwa-banner {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.bc-gd-name-txt {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3778,17 +3790,25 @@ body.bc-app-book #bc-pwa-banner {
   .bc-gv-grid,
   .bc-gd-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 10px;
     max-height: 420px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     padding-right: 0;
   }
   .bc-gv-card,
-  .bc-gd-card { width: 100%; }
+  .bc-gd-card { width: 100%; min-width: 0; max-width: 100%; padding: 12px 13px; }
+  .bc-gd-top { gap: 9px; flex-wrap: nowrap; }
+  .bc-gd-avatar { width: 38px; height: 38px; font-size: 15px; }
+  .bc-gd-name { font-size: 13.5px; }
+  .bc-gd-model { font-size: 12px; }
+  .bc-gd-top .bc-online-pill { font-size: 10px; padding: 3px 7px; }
+  .bc-gd-foot { flex-wrap: wrap; row-gap: 6px; }
+  .bc-gd-rate { font-size: 12.5px; }
   .bc-gv-thumb { width: 86px; height: 64px; }
   .bc-radar-card { padding: 16px; }
   .bc-radar-map { min-height: 240px; }
