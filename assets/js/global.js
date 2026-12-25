@@ -90,6 +90,8 @@
       var catRaw = String(item.cat || "").trim();
       var cat = ALLOWED_ROUTE_CATS.find(function (c) { return c.toLowerCase() === catRaw.toLowerCase(); }) || "";
       var dur = String(item.dur || "").trim().slice(0, 32);
+      var kmRaw = Math.round(Number(item.km) || 0);
+      var ovKm = (isFinite(kmRaw) && kmRaw >= 1 && kmRaw <= 2000) ? kmRaw : 0;
       function posInt(x) {
         var n = Math.round(Number(x) || 0);
         return (isFinite(n) && n >= 50 && n <= 200000) ? n : 0;
@@ -104,8 +106,8 @@
       if (rtMin && !rtMax) rtMax = rtMin;
       if (rtMax && !rtMin) rtMin = rtMax;
       if (rtMax < rtMin) rtMax = rtMin;
-      if (!cat && !dur && !owMin && !rtMin) return;
-      out[k] = { label: label, cat: cat, dur: dur, ow_min: owMin, ow_max: owMax, rt_min: rtMin, rt_max: rtMax };
+      if (!cat && !dur && !ovKm && !owMin && !rtMin) return;
+      out[k] = { label: label, cat: cat, dur: dur, km: ovKm, ow_min: owMin, ow_max: owMax, rt_min: rtMin, rt_max: rtMax };
     });
     return out;
   }
@@ -196,6 +198,18 @@
     return null;
   }
 
+  function resolveRouteKm(routeName, fallbackKm) {
+    var ov = getRouteOverride(routeName);
+    if (ov && Number(ov.km) > 0) return Number(ov.km);
+    return Number(fallbackKm) || 0;
+  }
+
+  function resolveRouteDur(routeName, fallbackDur) {
+    var ov = getRouteOverride(routeName);
+    if (ov && ov.dur) return String(ov.dur);
+    return String(fallbackDur || "");
+  }
+
   function onFareConfigChange(fn) {
     if (typeof fn === "function" && fareConfigListeners.indexOf(fn) === -1) {
       fareConfigListeners.push(fn);
@@ -213,7 +227,7 @@
 
   function calcFareRange(oneWayKm, tripType, pkgKm, mult, routeName) {
     var pk = Number(pkgKm) || 0;
-    var km = Number(oneWayKm) || 0;
+    var km = pk <= 0 ? resolveRouteKm(routeName, oneWayKm) : (Number(oneWayKm) || 0);
     var m = Number(mult) > 0 ? Number(mult) : 1;
     var cfg = FARE_CFG;
     var isOw = tripType === "oneway" || tripType === "one-way" || tripType === "1-way";
@@ -263,8 +277,18 @@
       if (km <= 0) return;
       var trip = el.getAttribute("data-fare-trip") || "sameday";
       var rName = el.getAttribute("data-fare-name") || "";
-      var txt = formatFareRange(calcFareRange(km, trip, 0, 1, rName));
+      var effKm = resolveRouteKm(rName, km);
+      var txt = formatFareRange(calcFareRange(effKm, trip, 0, 1, rName));
       if (txt) el.textContent = txt + " \u2192";
+      var card = el.closest(".bc-photo-card");
+      var pill = card ? card.querySelector(".bc-photo-pill") : null;
+      if (pill) {
+        if (!pill.dataset.origPill) pill.dataset.origPill = pill.textContent.trim();
+        var orig = pill.dataset.origPill;
+        var durPart = orig.indexOf("\u2022") !== -1 ? orig.split("\u2022").slice(1).join("\u2022").trim() : "";
+        var effDur = resolveRouteDur(rName, durPart);
+        pill.textContent = effKm + " km" + (effDur ? (" \u2022 " + effDur) : "");
+      }
     });
   }
 
@@ -311,9 +335,10 @@
     base.forEach(function (d) {
       var n = normText(d.name);
       var ov = getRouteOverride(d.name);
-      if (ov && (ov.cat || ov.dur)) {
+      if (ov && (ov.cat || ov.dur || ov.km > 0)) {
         if (ov.cat) { d.category = ov.cat.toLowerCase(); d.type = ov.cat.toLowerCase(); }
         if (ov.dur) d.duration = ov.dur;
+        if (ov.km > 0) d.km = ov.km;
       }
       if (n) byNorm[n] = d;
       keys.forEach(function (k) { if (n.indexOf(k) !== -1) seenKeys[k] = true; });
@@ -333,6 +358,7 @@
         }
         if (ov && ov.cat) { byNorm[n].category = ov.cat.toLowerCase(); byNorm[n].type = ov.cat.toLowerCase(); }
         if (ov && ov.dur) byNorm[n].duration = ov.dur;
+        if (ov && ov.km > 0) byNorm[n].km = ov.km;
         return;
       }
       var hasDupKey = keys.some(function (k) { return n.indexOf(k) !== -1 && seenKeys[k]; });
@@ -346,6 +372,7 @@
       }
       if (ov && ov.cat) { copy.category = ov.cat.toLowerCase(); copy.type = ov.cat.toLowerCase(); }
       if (ov && ov.dur) copy.duration = ov.dur;
+      if (ov && ov.km > 0) copy.km = ov.km;
       byNorm[n] = copy;
       base.push(copy);
     });
@@ -454,6 +481,8 @@
     getFareConfig: getFareConfig,
     getTaxiMult: getTaxiMult,
     getRouteOverride: getRouteOverride,
+    resolveRouteKm: resolveRouteKm,
+    resolveRouteDur: resolveRouteDur,
     onFareConfigChange: onFareConfigChange,
     calcFareRange: calcFareRange,
     formatFareRange: formatFareRange,
@@ -743,11 +772,12 @@
       }
 
       var isRound = tripSel.value === "round";
-      var estRange = calcFareRange(destObj.km || 35, isRound ? "sameday" : "oneway", 0, getTaxiMult(taxiObj.id), destObj.name);
+      var effKm = resolveRouteKm(destObj.name, destObj.km || 35);
+      var estRange = calcFareRange(effKm, isRound ? "sameday" : "oneway", 0, getTaxiMult(taxiObj.id), destObj.name);
       var estText = formatFareRange(estRange);
       fareOut.textContent = estText;
-      metaOut.textContent = destObj.km + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + taxiObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";
-      return { destObj: destObj, estText: estText, estNum: estRange.max, estRange: estRange, taxiObj: taxiObj };
+      metaOut.textContent = effKm + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + taxiObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";
+      return { destObj: Object.assign({}, destObj, { km: effKm }), estText: estText, estNum: estRange.max, estRange: estRange, taxiObj: taxiObj };
     }
 
     function syncHeroLocTags() {
@@ -772,7 +802,7 @@
         return (
           '<button type="button" class="bc-sugg-item" data-qdest-pick="' + escapeHtml(p.name) + '">' +
             '<span>' + escapeHtml(p.name) + '</span>' +
-            '<span class="bc-sugg-km">' + escapeHtml(p.km) + ' km</span>' +
+            '<span class="bc-sugg-km">' + escapeHtml(resolveRouteKm(p.name, p.km)) + ' km</span>' +
           '</button>'
         );
       }).join("");
@@ -1372,12 +1402,22 @@
   var radarNodes = document.querySelectorAll(".bc-radar-node");
   if (radarNodes.length) {
     var activeRadarNode = radarNodes[0];
+    function refreshRadarNodeLabels() {
+      radarNodes.forEach(function (n) {
+        if (!n.dataset.origLabel) {
+          n.dataset.origLabel = (n.textContent || "").replace(/\s*\(\d+\s*km\)\s*$/i, "").trim();
+        }
+        var rn = n.getAttribute("data-rname");
+        var rkm = resolveRouteKm(rn, Number(n.getAttribute("data-rkm")) || 35);
+        if (n.dataset.origLabel) n.textContent = n.dataset.origLabel + " (" + rkm + " km)";
+      });
+    }
     function selectRadarNode(node) {
       activeRadarNode = node;
       radarNodes.forEach(function (n) { n.classList.toggle("active", n === node); });
       var name = node.getAttribute("data-rname");
-      var km = Number(node.getAttribute("data-rkm")) || 35;
-      var time = node.getAttribute("data-rtime") || "~45 mins";
+      var km = resolveRouteKm(name, Number(node.getAttribute("data-rkm")) || 35);
+      var time = resolveRouteDur(name, node.getAttribute("data-rtime") || "~45 mins");
       var trip = node.getAttribute("data-rtrip") || "sameday";
       var estRound = calcFareRange(km, "sameday", 0, 1, name);
       var estOneWay = calcFareRange(km, "oneway", 0, 1, name);
@@ -1392,8 +1432,10 @@
     radarNodes.forEach(function (n) {
       n.addEventListener("click", function () { selectRadarNode(n); });
     });
+    refreshRadarNodeLabels();
     selectRadarNode(radarNodes[0]);
     onFareConfigChange(function () {
+      refreshRadarNodeLabels();
       if (activeRadarNode && document.body.contains(activeRadarNode)) selectRadarNode(activeRadarNode);
     });
   }
@@ -2939,10 +2981,11 @@
     function render() {
       var list = placesList.map(function (d) {
         var ov = getRouteOverride(d.name);
-        if (!ov || (!ov.cat && !ov.dur)) return d;
+        if (!ov || (!ov.cat && !ov.dur && !(ov.km > 0))) return d;
         var clone = Object.assign({}, d);
         if (ov.cat) { clone.category = ov.cat.toLowerCase(); clone.type = ov.cat.toLowerCase(); }
         if (ov.dur) clone.duration = ov.dur;
+        if (ov.km > 0) clone.km = ov.km;
         return clone;
       }).filter(function (d) {
         var c = (d.category || d.type || "").toLowerCase();
@@ -3138,11 +3181,13 @@
       if (!ov) return item;
       var cat = ov.cat || item.cat;
       var dur = ov.dur || item.duration;
+      var effKm = ov.km > 0 ? Number(ov.km) : item.km;
       return Object.assign({}, item, {
+        km: effKm,
         cat: cat,
         catKey: fcCatKey(cat, item.name),
         duration: dur,
-        hasOverride: Boolean(ov.ow_min || ov.rt_min)
+        hasOverride: Boolean(ov.km > 0 || ov.ow_min || ov.rt_min)
       });
     });
   }
@@ -4849,9 +4894,10 @@
       }
 
       function syncRouteFare() {
+        var effKm = resolveRouteKm(destName, km);
         var taxiObj = TAXI_OPTS.find(function (c) { return c.id === selTaxi; }) || TAXI_OPTS[0];
-        var ow = taxiPriceRange(taxiObj.id, "oneway");
-        var rt = taxiPriceRange(taxiObj.id, "round");
+        var ow = calcFareRange(effKm, "oneway", 0, getTaxiMult(taxiObj.id), destName);
+        var rt = calcFareRange(effKm, "round", 0, getTaxiMult(taxiObj.id), destName);
         var primaryText = formatFareRange(selTrip === "oneway" ? ow : rt);
         var primaryLabel = selTrip === "oneway" ? "1-Way Drop" : "Round Trip";
         var altText = selTrip === "oneway"
@@ -4864,14 +4910,47 @@
           '</div>' +
           '<div class="bc-route-fare-alt">Alternate ' + escapeHtml(altText) + '</div>';
 
+        var distP = mainEl.querySelector("p");
+        mainEl.querySelectorAll("p").forEach(function (pEl) {
+          if (pEl.textContent && pEl.textContent.indexOf("Distance (Google Maps):") !== -1) distP = pEl;
+        });
+        if (distP && distP.textContent.indexOf("Distance (Google Maps):") !== -1) {
+          if (!distP.dataset.origDist) distP.dataset.origDist = distP.textContent.trim();
+          var dm = distP.dataset.origDist.match(/\(([^)]+)\)/);
+          var effDur = resolveRouteDur(destName, dm ? dm[1].trim() : "");
+          distP.innerHTML = "<b>Distance (Google Maps):</b> ~" + effKm + " km" + (effDur ? (" (" + escapeHtml(effDur) + ")") : "");
+        }
+        var heroTag = document.querySelector(".bc-page-hero .bc-tag");
+        if (heroTag) {
+          if (!heroTag.dataset.origTag) heroTag.dataset.origTag = heroTag.textContent.trim();
+          var parts = heroTag.dataset.origTag.split("\u2022").map(function (x) { return x.trim(); });
+          if (parts.length >= 2) {
+            parts[1] = effKm + " km";
+            var ov = getRouteOverride(destName);
+            if (ov && ov.cat) parts[0] = ov.cat;
+            if (parts.length >= 3 && ov && ov.dur) parts[2] = "~" + String(ov.dur).replace(/^~\s*/, "");
+            heroTag.textContent = parts.join(" \u2022 ");
+          }
+        }
+        var heroSub = document.querySelector(".bc-page-hero p");
+        if (heroSub && /\(\d+\s*km[^)]*\)/i.test(heroSub.dataset.origSub || heroSub.textContent)) {
+          if (!heroSub.dataset.origSub) heroSub.dataset.origSub = heroSub.textContent;
+          var ovSub = getRouteOverride(destName);
+          heroSub.textContent = heroSub.dataset.origSub.replace(/\(\d+\s*km([^)]*)\)/i, function (_m, rest) {
+            var dTxt = (ovSub && ovSub.dur) ? (", ~" + String(ovSub.dur).replace(/^~\s*/, "")) : rest;
+            return "(" + effKm + " km" + dTxt + ")";
+          });
+        }
+
         var nextUrl = new URL(bookLink.getAttribute("href"), window.location.href);
         nextUrl.searchParams.set("taxi", selTaxi);
+        nextUrl.searchParams.set("km", String(effKm));
         nextUrl.searchParams.set("trip", selTrip === "oneway" ? "oneway" : "sameday");
         bookLink.setAttribute("href", nextUrl.href);
 
         if (waBtn) {
           var tripLabel = selTrip === "oneway" ? "One-Way" : "Round Trip";
-          var msg = "Namaste Bandikui Taxi! Mujhe Bandikui se " + destName + " (" + km + " km, " + taxiObj.label + ", " + tripLabel + ") ke liye taxi chahiye.";
+          var msg = "Namaste Bandikui Taxi! Mujhe Bandikui se " + destName + " (" + effKm + " km, " + taxiObj.label + ", " + tripLabel + ") ke liye taxi chahiye.";
           waBtn.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
         }
       }

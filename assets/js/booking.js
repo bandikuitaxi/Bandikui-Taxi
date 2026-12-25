@@ -187,7 +187,12 @@
   function resolveDestinationKm(val) {
     if (state.pkgKm > 0) return state.pkgKm;
     var match = findPlaceMatch(val);
-    return match ? (match.km || 0) : 0;
+    var baseKm = match ? (match.km || 0) : 0;
+    var rName = match ? match.name : val;
+    if (window.BC_UTIL && window.BC_UTIL.resolveRouteKm) {
+      return window.BC_UTIL.resolveRouteKm(rName, baseKm);
+    }
+    return baseKm;
   }
 
   function syncActiveLocationTags() {

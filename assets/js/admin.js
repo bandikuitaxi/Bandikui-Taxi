@@ -398,7 +398,11 @@
     if (!nm) { box.style.display = "none"; return; }
     var cfg = loadFareConfig();
     var meta = resolveRouteMeta(nm);
-    var km = meta ? meta.km : 0;
+    var typedKm = Math.round(Number((document.getElementById("adm-ov-km") || {}).value) || 0);
+    var km = (isFinite(typedKm) && typedKm >= 1 && typedKm <= 2000) ? typedKm : (meta ? meta.km : 0);
+    var baseKmTxt = (typedKm >= 1 && meta && meta.km && typedKm !== meta.km)
+      ? (meta.km + " km \u2192 <b>" + km + " km</b>")
+      : (km > 0 ? (km + " km") : "custom distance");
     var fOw = km > 0 ? fmtAdminRange(km, true, Object.assign({}, cfg, { route_overrides: {} }), 1, "") : "—";
     var fRt = km > 0 ? fmtAdminRange(km, false, Object.assign({}, cfg, { route_overrides: {} }), 1, "") : "—";
     var owMin = Math.round(Number((document.getElementById("adm-ov-ow-min") || {}).value) || 0);
@@ -411,10 +415,10 @@
     };
     box.style.display = "block";
     box.innerHTML =
-      '<strong>' + esc(nm) + '</strong>' + (km > 0 ? (' (' + km + ' km)') : ' (custom distance)') + '<br/>' +
+      '<strong>' + esc(nm) + '</strong> (' + baseKmTxt + ')<br/>' +
       'Formula (Base): 1-Way <b>' + fOw + '</b> &bull; RT <b>' + fRt + '</b><br/>' +
       'After Save: 1-Way <b style="color:#15803d;">' + fmtPair(owMin, owMax, fOw) + '</b> &bull; RT <b style="color:#15803d;">' + fmtPair(rtMin, rtMax, fRt) + '</b>' +
-      '<div style="font-size:10.5px;color:#475569;margin-top:2px;">Sedan/SUV/Tempo scale automatically with your multipliers.</div>';
+      '<div style="font-size:10.5px;color:#475569;margin-top:2px;">Distance, time &amp; fare update live everywhere (Sedan/SUV/Tempo auto-scale).</div>';
   }
   function normKey(str) {
     return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -435,6 +439,8 @@
     var catRaw = String(item.cat || "").trim();
     var cat = ALLOWED_ROUTE_CATS.find(function (c) { return c.toLowerCase() === catRaw.toLowerCase(); }) || "";
     var dur = String(item.dur || "").trim().slice(0, 32);
+    var kmRaw = Math.round(Number(item.km) || 0);
+    var ovKm = (isFinite(kmRaw) && kmRaw >= 1 && kmRaw <= 2000) ? kmRaw : 0;
     function posInt(x) {
       var n = Math.round(Number(x) || 0);
       return (isFinite(n) && n >= 50 && n <= 200000) ? n : 0;
@@ -449,8 +455,8 @@
     if (rtMin && !rtMax) rtMax = rtMin;
     if (rtMax && !rtMin) rtMin = rtMax;
     if (rtMax < rtMin) rtMax = rtMin;
-    if (!cat && !dur && !owMin && !rtMin) return null;
-    return { label: label, cat: cat, dur: dur, ow_min: owMin, ow_max: owMax, rt_min: rtMin, rt_max: rtMax };
+    if (!cat && !dur && !ovKm && !owMin && !rtMin) return null;
+    return { label: label, cat: cat, dur: dur, km: ovKm, ow_min: owMin, ow_max: owMax, rt_min: rtMin, rt_max: rtMax };
   }
   function sanitizeRouteOverrides(raw) {
     var out = {};
@@ -593,6 +599,7 @@
       var hasPrice = Boolean(ov.ow_min || ov.rt_min);
       var badges = [];
       if (hasPrice) badges.push('<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #bbf7d0;border-radius:9999px;padding:1px 7px;">CUSTOM FARE</span>');
+      if (ov.km > 0) badges.push('<span style="font-size:10px;font-weight:800;background:#dbeafe;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:9999px;padding:1px 7px;">' + ov.km + ' km</span>');
       if (ov.cat) badges.push('<span style="font-size:10px;font-weight:700;background:#f1f5f9;color:#334155;border-radius:9999px;padding:1px 7px;">' + esc(ov.cat) + '</span>');
       if (ov.dur) badges.push('<span style="font-size:10px;font-weight:700;background:#f1f5f9;color:#475569;border-radius:9999px;padding:1px 7px;">' + esc(ov.dur) + '</span>');
       var owTxt = ov.ow_min ? ("\u20B9" + ov.ow_min.toLocaleString("en-IN") + (ov.ow_max > ov.ow_min ? " \u2013 \u20B9" + ov.ow_max.toLocaleString("en-IN") : "")) : "Auto";
@@ -2033,6 +2040,7 @@
         var f = function (id, val) { var el = document.getElementById(id); if (el) el.value = val || ""; };
         f("adm-ov-name", curOv.label || ovEdit);
         f("adm-ov-cat", curOv.cat || "");
+        f("adm-ov-km", curOv.km || "");
         f("adm-ov-dur", curOv.dur || "");
         f("adm-ov-ow-min", curOv.ow_min || "");
         f("adm-ov-ow-max", curOv.ow_max || "");
@@ -2421,7 +2429,7 @@
         updateOvLivePreview();
       }
     }).catch(function () {});
-    ["adm-ov-name", "adm-ov-ow-min", "adm-ov-ow-max", "adm-ov-rt-min", "adm-ov-rt-max"].forEach(function (fid) {
+    ["adm-ov-name", "adm-ov-km", "adm-ov-ow-min", "adm-ov-ow-max", "adm-ov-rt-min", "adm-ov-rt-max"].forEach(function (fid) {
       var el = document.getElementById(fid);
       if (el) el.addEventListener("input", updateOvLivePreview);
     });
@@ -2432,6 +2440,7 @@
         var setVal = function (id, val) { var el = document.getElementById(id); if (el) el.value = val === undefined || val === null ? "" : String(val); };
         setVal("adm-ov-name", (cur && cur.ov.label) || nm);
         setVal("adm-ov-cat", cur ? (cur.ov.cat || "") : "");
+        setVal("adm-ov-km", cur && cur.ov.km ? cur.ov.km : "");
         setVal("adm-ov-dur", cur ? (cur.ov.dur || "") : "");
         setVal("adm-ov-ow-min", cur && cur.ov.ow_min ? cur.ov.ow_min : "");
         setVal("adm-ov-ow-max", cur && cur.ov.ow_max && cur.ov.ow_max !== cur.ov.ow_min ? cur.ov.ow_max : "");
@@ -2499,13 +2508,14 @@
         var cleanOv = sanitizeOverrideObj({
           label: nm,
           cat: (document.getElementById("adm-ov-cat") || {}).value || "",
+          km: (document.getElementById("adm-ov-km") || {}).value || 0,
           dur: (document.getElementById("adm-ov-dur") || {}).value || "",
           ow_min: (document.getElementById("adm-ov-ow-min") || {}).value || 0,
           ow_max: (document.getElementById("adm-ov-ow-max") || {}).value || 0,
           rt_min: (document.getElementById("adm-ov-rt-min") || {}).value || 0,
           rt_max: (document.getElementById("adm-ov-rt-max") || {}).value || 0
         }, nm);
-        if (!cleanOv) return toast("Enter category, travel time, or at least one fare override (\u20B950+)", true);
+        if (!cleanOv) return toast("Enter distance (km), category, travel time, or at least one fare override (\u20B950+)", true);
         var cfgOv = loadFareConfig();
         if (!cfgOv.route_overrides) cfgOv.route_overrides = {};
         // Remove any old alias duplicate key under the same canonical group
