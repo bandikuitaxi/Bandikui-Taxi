@@ -1076,24 +1076,15 @@
               </form>
             </details>
 
-            <div id="adm-aq-bar" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:9px 12px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px -6px rgba(15,23,42,0.08);">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <div id="adm-aq-preview" style="font-size:12px;font-weight:700;color:#334155;line-height:1.35;flex:1;min-width:150px;">Auto-Assign: OFF (Manual)</div>
-                <button type="button" id="adm-aq-toggle-btn" class="adm-btn-sm" style="border-radius:9999px;font-weight:800;padding:6px 12px;flex-shrink:0;">Auto-Assign: OFF</button>
+            <div id="adm-aq-bar" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;flex-direction:column;gap:7px;box-shadow:0 3px 12px -6px rgba(15,23,42,0.08);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div id="adm-aq-preview" style="font-size:12.5px;font-weight:700;color:#334155;line-height:1.35;min-width:0;flex:1;">Manual Dispatch (OFF)</div>
+                <button type="button" id="adm-aq-toggle-btn" class="adm-btn-sm" style="border-radius:9999px;font-weight:800;padding:6px 12px;flex-shrink:0;">Auto: OFF</button>
               </div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:5px;border-top:1px solid #f1f5f9;">
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;">
-                  <input type="checkbox" id="adm-aq-fallback" checked style="width:15px;height:15px;accent-color:#16a34a;flex-shrink:0;" />
-                  <span>Offline/reject par baaki ON-Duty drivers ko</span>
-                </label>
-                <details style="font-size:11px;">
-                  <summary style="cursor:pointer;font-weight:800;color:#2563eb;list-style:none;">Backend SQL (1-time) &darr;</summary>
-                  <div style="margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                    <button type="button" id="adm-aq-copy-sql" class="adm-btn-sm adm-btn-cobalt" style="padding:5px 11px;font-size:11px;">Copy SQL</button>
-                    <span style="color:#64748b;font-weight:600;">Supabase SQL Editor me 1 baar Run karein</span>
-                  </div>
-                </details>
-              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#475569;padding-top:6px;border-top:1px solid #f1f5f9;cursor:pointer;">
+                <input type="checkbox" id="adm-aq-fallback" checked style="width:15px;height:15px;accent-color:#16a34a;flex-shrink:0;" />
+                <span>Offline/reject par baaki ON-Duty drivers ko</span>
+              </label>
             </div>
 
             <div id="adm-vehicles-list" class="adm-grid-cards"></div>
@@ -1471,7 +1462,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=19.3"></script>
+  <script src="../assets/js/admin.js?v=19.4"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>

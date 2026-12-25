@@ -47,133 +47,20 @@
     autoFallback: true
   };
 
-  var AUTO_QUEUE_SQL = [
-    "-- One-time setup: Sr. No. Queue Auto-Dispatch + Auto-Reassign on Driver Reject/Cancel",
-    "CREATE OR REPLACE FUNCTION public.pick_next_queue_driver(p_exclude_phones text[] DEFAULT ARRAY[]::text[])",
-    "RETURNS TABLE(id bigint, driver text, clean_ph text, model text)",
-    "LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
-    "DECLARE",
-    "  v_cfg jsonb := '{}'::jsonb;",
-    "  v_fallback boolean := true;",
-    "BEGIN",
-    "  SELECT coalesce(val, '{}'::jsonb) INTO v_cfg FROM public.app_settings WHERE key = 'auto_assign';",
-    "  v_fallback := coalesce((v_cfg->>'fallback_to_others')::boolean, true);",
-    "",
-    "  -- 1) First try ordered Sr. No. queue (skip offline, off-duty, and already-rejected phones)",
-    "  RETURN QUERY",
-    "  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) AS clean_ph, v.model",
-    "  FROM jsonb_array_elements_text(coalesce(v_cfg->'queue', '[]'::jsonb)) WITH ORDINALITY AS q(vid_txt, ord)",
-    "  JOIN public.vehicles v ON v.id::text = q.vid_txt",
-    "  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'",
-    "    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'",
-    "    AND (v.available IS TRUE)",
-    "    AND length(right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10)) = 10",
-    "    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))",
-    "    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)",
-    "  ORDER BY q.ord ASC",
-    "  LIMIT 1;",
-    "  IF FOUND THEN RETURN; END IF;",
-    "",
-    "  -- 2) Optional fallback to remaining ON-Duty online drivers",
-    "  IF NOT v_fallback THEN RETURN; END IF;",
-    "  RETURN QUERY",
-    "  SELECT v.id, v.driver, right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) AS clean_ph, v.model",
-    "  FROM public.vehicles v",
-    "  WHERE coalesce(v.langs, '') NOT LIKE 'REQ:%'",
-    "    AND coalesce(v.langs, '') NOT LIKE 'PENDING%'",
-    "    AND (v.available IS TRUE)",
-    "    AND length(right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10)) = 10",
-    "    AND NOT (right(regexp_replace(coalesce(v.phone,''), '\\D', '', 'g'), 10) = ANY(coalesce(p_exclude_phones, ARRAY[]::text[])))",
-    "    AND (CASE WHEN coalesce(v.langs,'') LIKE 'APPROVED:%' THEN coalesce(substring(v.langs FROM 10)::jsonb->>'duty', 'on') <> 'off' ELSE true END)",
-    "  ORDER BY (v.badge IS TRUE) DESC, COALESCE(v.trips, 0) DESC, COALESCE(v.rating, 5.0) DESC, v.id ASC",
-    "  LIMIT 1;",
-    "END; $$;",
-    "",
-    "REVOKE EXECUTE ON FUNCTION public.pick_next_queue_driver(text[]) FROM PUBLIC, anon, authenticated;",
-    "",
-    "CREATE OR REPLACE FUNCTION public.handle_booking_auto_dispatch()",
-    "RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
-    "DECLARE",
-    "  v_enabled boolean := false;",
-    "  v_pick record;",
-    "  v_req_clean text := trim(coalesce(NEW.requested_driver, ''));",
-    "BEGIN",
-    "  IF v_req_clean = '' AND coalesce(NEW.travel_datetime, '') ~ '\\| Req:\\s*' THEN",
-    "    v_req_clean := trim(regexp_replace(NEW.travel_datetime, '^.*\\|\\s*Req:\\s*', ''));",
-    "  END IF;",
-    "  NEW.requested_driver := v_req_clean;",
-    "  IF NEW.dispatch_history IS NULL OR jsonb_typeof(NEW.dispatch_history) <> 'array' THEN",
-    "    NEW.dispatch_history := '[]'::jsonb;",
-    "  END IF;",
-    "  IF length(right(regexp_replace(coalesce(NEW.driver_phone,''), '\\D', '', 'g'), 10)) = 10",
-    "     AND right(regexp_replace(coalesce(NEW.driver_phone,''), '\\D', '', 'g'), 10) <> '8094006019' THEN",
-    "    RETURN NEW;",
-    "  END IF;",
-    "  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';",
-    "  IF NOT coalesce(v_enabled, false) THEN",
-    "    NEW.driver_name := ''; NEW.driver_phone := ''; RETURN NEW;",
-    "  END IF;",
-    "  SELECT * INTO v_pick FROM public.pick_next_queue_driver(ARRAY[]::text[]);",
-    "  IF FOUND THEN",
-    "    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model;",
-    "  ELSE",
-    "    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.vehicle_id := NULL;",
-    "  END IF;",
-    "  RETURN NEW;",
-    "END; $$;",
-    "",
-    "CREATE OR REPLACE FUNCTION public.handle_booking_auto_reassign()",
-    "RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$",
-    "DECLARE",
-    "  v_enabled boolean := false;",
-    "  v_old_ph text := right(regexp_replace(coalesce(OLD.driver_phone,''), '\\D', '', 'g'), 10);",
-    "  v_hist jsonb := coalesce(NEW.dispatch_history, '[]'::jsonb);",
-    "  v_last jsonb := NULL;",
-    "  v_is_rej boolean := false;",
-    "  v_excl text[] := ARRAY[]::text[];",
-    "  v_pick record;",
-    "BEGIN",
-    "  IF length(v_old_ph) <> 10 THEN RETURN NEW; END IF;",
-    "  IF lower(coalesce(NEW.status,'')) IN ('confirmed','completed','cancelled') THEN RETURN NEW; END IF;",
-    "  IF coalesce(NEW.driver_phone,'') <> '' AND lower(coalesce(NEW.status,'')) <> 'rejected' THEN RETURN NEW; END IF;",
-    "  IF jsonb_typeof(v_hist) = 'array' AND jsonb_array_length(v_hist) > 0 THEN",
-    "    v_last := v_hist -> (jsonb_array_length(v_hist) - 1);",
-    "  END IF;",
-    "  v_is_rej := (lower(coalesce(NEW.status,'')) = 'rejected')",
-    "    OR (v_last IS NOT NULL AND coalesce(v_last->>'action','') IN ('rejected','cancelled') AND right(regexp_replace(coalesce(v_last->>'phone',''), '\\D', '', 'g'), 10) = v_old_ph);",
-    "  IF NOT v_is_rej THEN RETURN NEW; END IF;",
-    "  SELECT coalesce((val->>'enabled')::boolean, false) INTO v_enabled FROM public.app_settings WHERE key = 'auto_assign';",
-    "  IF NOT coalesce(v_enabled, false) THEN RETURN NEW; END IF;",
-    "  SELECT coalesce(array_agg(DISTINCT right(regexp_replace(coalesce(el->>'phone',''), '\\D', '', 'g'), 10)), ARRAY[]::text[])",
-    "    INTO v_excl FROM jsonb_array_elements(v_hist) AS el WHERE coalesce(el->>'action','') IN ('rejected','cancelled');",
-    "  v_excl := array_append(v_excl, v_old_ph);",
-    "  SELECT * INTO v_pick FROM public.pick_next_queue_driver(v_excl);",
-    "  IF FOUND THEN",
-    "    NEW.driver_name := v_pick.driver; NEW.driver_phone := v_pick.clean_ph; NEW.vehicle_id := v_pick.id; NEW.vehicle_model := v_pick.model; NEW.status := 'pending';",
-    "    NEW.dispatch_history := v_hist || jsonb_build_array(jsonb_build_object('phone', v_pick.clean_ph, 'name', v_pick.driver, 'action', 'allotted', 'source', 'auto_queue', 'at', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')));",
-    "  ELSE",
-    "    NEW.driver_name := ''; NEW.driver_phone := ''; NEW.vehicle_id := NULL; NEW.status := 'pending';",
-    "  END IF;",
-    "  RETURN NEW;",
-    "END; $$;",
-    "",
-    "DROP TRIGGER IF EXISTS trg_03_booking_auto_reassign ON public.bookings;",
-    "CREATE TRIGGER trg_03_booking_auto_reassign",
-    "  BEFORE UPDATE ON public.bookings",
-    "  FOR EACH ROW EXECUTE FUNCTION public.handle_booking_auto_reassign();"
-  ].join("\n");
-
   function renderAutoAssignBtn() {
     var btns = [document.getElementById("adm-auto-assign-btn"), document.getElementById("adm-aq-toggle-btn")].filter(Boolean);
     var qLen = Array.isArray(state.autoQueue) ? state.autoQueue.length : 0;
     btns.forEach(function (btn) {
+      var isCompact = btn.id === "adm-aq-toggle-btn";
       if (state.autoAssign) {
-        btn.textContent = qLen > 0 ? ("Auto-Assign: ON (Queue: " + qLen + ")") : "Auto-Assign: ON (Sr. Queue)";
+        btn.textContent = isCompact
+          ? (qLen > 0 ? ("Auto: ON (" + qLen + ")") : "Auto: ON")
+          : (qLen > 0 ? ("Auto-Assign: ON (Queue: " + qLen + ")") : "Auto-Assign: ON (Sr. Queue)");
         btn.style.background = "#16a34a";
         btn.style.color = "#fff";
         btn.style.borderColor = "#15803d";
       } else {
-        btn.textContent = "Auto-Assign: OFF (Manual)";
+        btn.textContent = isCompact ? "Auto: OFF" : "Auto-Assign: OFF (Manual)";
         btn.style.background = "#fff";
         btn.style.color = "#1e293b";
         btn.style.borderColor = "#cbd5e1";
@@ -224,16 +111,16 @@
       var fbOnline = state.autoFallback !== false ? approved.find(function (v) { return cleanQ.indexOf(String(v.id)) === -1 && isDriverQueueEligible(v); }) : null;
       if (!state.autoAssign) {
         prev.style.color = "#475569";
-        prev.innerHTML = 'Auto-Assign: <strong>OFF (Manual)</strong>' + (cleanQ.length ? (' &bull; ' + cleanQ.length + ' numbered') : '');
+        prev.innerHTML = 'Manual Dispatch (OFF)' + (cleanQ.length ? (' &bull; ' + cleanQ.length + ' numbered') : '');
       } else if (firstOnline) {
         prev.style.color = "#166534";
-        prev.innerHTML = 'Auto-Assign: <strong>ON</strong> &bull; Next &rarr; <strong>#' + (cleanQ.indexOf(String(firstOnline.id)) + 1) + ' ' + esc(firstOnline.driver) + '</strong>';
+        prev.innerHTML = 'Next &rarr; <strong>#' + (cleanQ.indexOf(String(firstOnline.id)) + 1) + ' ' + esc(firstOnline.driver) + '</strong>';
       } else if (fbOnline) {
         prev.style.color = "#92400e";
-        prev.innerHTML = 'Queue offline &bull; Fallback &rarr; <strong>' + esc(fbOnline.driver) + '</strong>';
+        prev.innerHTML = 'Fallback &rarr; <strong>' + esc(fbOnline.driver) + '</strong>';
       } else {
         prev.style.color = "#991b1b";
-        prev.innerHTML = 'Auto-Assign: <strong>ON</strong> &bull; No driver Online &amp; ON Duty';
+        prev.innerHTML = 'No driver Online &amp; ON Duty';
       }
     }
   }
@@ -1709,20 +1596,6 @@
           state.autoFallback ? "Fallback ON (baaki ON-Duty drivers)" : "Fallback OFF (sirf numbered drivers)",
           prevState
         );
-      });
-    }
-    var aqCopySql = document.getElementById("adm-aq-copy-sql");
-    if (aqCopySql) {
-      aqCopySql.addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(AUTO_QUEUE_SQL).then(function () {
-            toast("Supabase SQL copied ✓ — paste in SQL Editor & Run!");
-          }).catch(function () {
-            toast("Copy blocked — SQL is also in security/supabase-rls-and-proxy.md", true);
-          });
-        } else {
-          toast("SQL saved in security/supabase-rls-and-proxy.md", false);
-        }
       });
     }
     var vListEl = document.getElementById("adm-vehicles-list");
