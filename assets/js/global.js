@@ -3696,6 +3696,7 @@
       if (mRound) mRound.textContent = hi ? "राउंड ट्रिप" : "Round Trip";
       if (mOw) mOw.textContent = hi ? "वन-वे ड्रॉप" : "One-Way Drop";
       if (fLbl) fLbl.textContent = hi ? "कुल किराया चुनें:" : "Pick total fare:";
+      if (fareInp) fareInp.placeholder = hi ? "अन्य राशि लिखें" : "Custom fare";
 
       if (!journeyEl) return;
       var total = Math.max(200, Math.min(50000, Math.round(Number(curFare) || 1400)));
@@ -3784,11 +3785,14 @@
     });
     if (fareInp) {
       fareInp.addEventListener("input", function () {
-        var v = Number(fareInp.value);
-        if (isFinite(v) && v >= 100) {
-          curFare = v;
-          fareBtns.forEach(function (b) { b.classList.toggle("active", Number(b.getAttribute("data-pp-fare")) === v); });
+        var raw = String(fareInp.value || "").trim();
+        var v = Number(raw);
+        if (raw !== "" && isFinite(v) && v >= 200) {
+          curFare = Math.min(50000, v);
+          fareBtns.forEach(function (b) { b.classList.toggle("active", Number(b.getAttribute("data-pp-fare")) === curFare); });
           renderJourney();
+        } else if (raw !== "") {
+          fareBtns.forEach(function (b) { b.classList.remove("active"); });
         }
       });
     }
