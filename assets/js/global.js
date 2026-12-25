@@ -268,26 +268,50 @@
     });
   }
 
+  var STALE_SEED_PLACES = {
+    "bhangarh fort": { staleKm: 90, km: 34, duration: "50 mins" },
+    "mehndipur balaji": { staleKm: 55, km: 35, duration: "45 mins" },
+    "abhaneri chand baori": { staleKm: 20, km: 7, duration: "15 mins" },
+    "harshat mata": { staleKm: 22, km: 7, duration: "15 mins" },
+    "sariska tiger reserve": { staleKm: 95, km: 62, duration: "1 hr 25 mins" },
+    "pandupol hanuman": { staleKm: 95, km: 58, duration: "1 hr 20 mins" },
+    "dausa fort": { staleKm: 35, km: 38, duration: "45 mins" },
+    "bhandarej": { staleKm: 15, km: 28, duration: "38 mins" },
+    "geejgarh": { staleKm: 30, km: 22, duration: "32 mins" },
+    "neelkanth": { staleKm: 70, km: 76, duration: "1 hr 40 mins" },
+    "jhajhirampura": { staleKm: 45, km: 19, duration: "28 mins" },
+    "kankwari": { staleKm: 100, km: 88, duration: "2 hrs" },
+    "siliserh": { staleKm: 110, km: 74, duration: "1 hr 45 mins" },
+    "bhadrawati": { staleKm: 15, km: 35, duration: "45 mins" }
+  };
+
+  function getStaleSeedFix(name, remoteKm) {
+    var n = normText(name);
+    if (!n) return null;
+    var kmNum = Number(remoteKm) || 0;
+    var fKeys = Object.keys(STALE_SEED_PLACES);
+    for (var i = 0; i < fKeys.length; i++) {
+      var fk = fKeys[i];
+      if (n.indexOf(fk) !== -1) {
+        var fix = STALE_SEED_PLACES[fk];
+        if (kmNum === fix.staleKm) return fix;
+      }
+    }
+    return null;
+  }
+
   function mergePlaces(canonical, remote) {
-    var base = Array.isArray(canonical) ? canonical.slice() : [];
+    var base = (Array.isArray(canonical) ? canonical : []).map(function (item) {
+      return Object.assign({}, item);
+    });
     if (!Array.isArray(remote) || !remote.length) return base;
     var keys = ["abhaneri", "chand baori", "harshat", "balaji", "mehndipur", "mehandipur", "bhangarh", "dausa", "narayani", "sariska", "pandupol", "jaipur", "ranthambore", "agra", "taj", "khatu", "delhi", "igi", "ajmer", "pushkar", "salasar"];
-    var remoteFix = {
-      bhandarej: { km: 28, duration: "38 mins" },
-      geejgarh: { km: 22, duration: "32 mins" },
-      neelkanth: { km: 76, duration: "1 hr 40 mins" },
-      jhajhirampura: { km: 19, duration: "28 mins" },
-      kankwari: { km: 88, duration: "2 hrs" },
-      siliserh: { km: 74, duration: "1 hr 45 mins" },
-      bhadrawati: { km: 35, duration: "45 mins" }
-    };
     var byNorm = {};
     var seenKeys = {};
     base.forEach(function (d) {
       var n = normText(d.name);
       var ov = getRouteOverride(d.name);
       if (ov && (ov.cat || ov.dur)) {
-        d = Object.assign({}, d);
         if (ov.cat) { d.category = ov.cat.toLowerCase(); d.type = ov.cat.toLowerCase(); }
         if (ov.dur) d.duration = ov.dur;
       }
@@ -298,9 +322,15 @@
       var n = normText(p.name);
       if (!n) return;
       var remoteKm = Number(p.km || p.distance_km || 0);
+      var staleFix = getStaleSeedFix(p.name, remoteKm);
       var ov = getRouteOverride(p.name);
       if (byNorm[n]) {
-        if (remoteKm > 0) byNorm[n].km = remoteKm;
+        if (staleFix) {
+          byNorm[n].km = staleFix.km;
+          if (!ov || !ov.dur) byNorm[n].duration = staleFix.duration;
+        } else if (remoteKm > 0) {
+          byNorm[n].km = remoteKm;
+        }
         if (ov && ov.cat) { byNorm[n].category = ov.cat.toLowerCase(); byNorm[n].type = ov.cat.toLowerCase(); }
         if (ov && ov.dur) byNorm[n].duration = ov.dur;
         return;
@@ -308,13 +338,12 @@
       var hasDupKey = keys.some(function (k) { return n.indexOf(k) !== -1 && seenKeys[k]; });
       if (hasDupKey) return;
       var copy = Object.assign({}, p);
-      if (remoteKm > 0) copy.km = remoteKm;
-      Object.keys(remoteFix).forEach(function (fk) {
-        if (n.indexOf(fk) !== -1) {
-          copy.km = remoteFix[fk].km;
-          copy.duration = remoteFix[fk].duration;
-        }
-      });
+      if (staleFix) {
+        copy.km = staleFix.km;
+        copy.duration = staleFix.duration;
+      } else if (remoteKm > 0) {
+        copy.km = remoteKm;
+      }
       if (ov && ov.cat) { copy.category = ov.cat.toLowerCase(); copy.type = ov.cat.toLowerCase(); }
       if (ov && ov.dur) copy.duration = ov.dur;
       byNorm[n] = copy;
@@ -3196,17 +3225,18 @@
       if (Array.isArray(sbPlaces)) {
         sbPlaces.forEach(function (p) {
           var pKm = Number(p.km || p.distance_km || 0);
+          var staleFix = getStaleSeedFix(p.name, pKm);
           var rawCat = String(p.category || p.type || "").trim();
           addItem({
             name: String(p.name || ""),
-            km: pKm,
-            duration: String(p.duration || ""),
+            km: staleFix ? staleFix.km : pKm,
+            duration: staleFix ? staleFix.duration : String(p.duration || ""),
             cat: rawCat || "Custom Route",
             rawCat: rawCat,
             catKey: fcCatKey(rawCat, p.name),
             slug: "",
             routeUrl: ""
-          }, true);
+          }, !staleFix);
         });
       }
       merged.sort(function (a, b) {
