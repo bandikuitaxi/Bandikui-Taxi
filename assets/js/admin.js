@@ -177,19 +177,6 @@
     };
   }
 
-  function switchDriversSubtab(tab) {
-    var next = tab === "queue" ? "queue" : "fleet";
-    document.querySelectorAll("[data-v-subtab]").forEach(function (b) {
-      var on = b.getAttribute("data-v-subtab") === next;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-selected", String(on));
-    });
-    document.querySelectorAll("[data-v-subpane]").forEach(function (p) {
-      p.classList.toggle("active", p.getAttribute("data-v-subpane") === next);
-    });
-    if (next === "queue") renderAutoQueue();
-  }
-
   function getApprovedDriversForQueue() {
     return (state.vehicles || []).filter(function (v) {
       var l = String((v && v.langs) || "");
@@ -197,81 +184,46 @@
     });
   }
 
+  function syncCleanAutoQueue() {
+    var byId = {};
+    getApprovedDriversForQueue().forEach(function (v) { byId[String(v.id)] = v; });
+    state.autoQueue = (Array.isArray(state.autoQueue) ? state.autoQueue : []).map(String).filter(function (id, idx, arr) {
+      return byId[id] && arr.indexOf(id) === idx;
+    });
+    return byId;
+  }
+
   function isDriverQueueEligible(v) {
     var meta = parseReqMeta(v);
     return Boolean(v && v.available && meta.duty !== "off" && String(v.phone || "").replace(/\D/g, "").slice(-10).length === 10);
   }
 
-  function renderAutoQueue() {
+  function renderAutoBar() {
     renderAutoAssignBtn();
-    var box = document.getElementById("adm-aq-list");
     var prev = document.getElementById("adm-aq-preview");
     var fbChk = document.getElementById("adm-aq-fallback");
     if (fbChk) fbChk.checked = state.autoFallback !== false;
+    var byId = syncCleanAutoQueue();
+    var cleanQ = state.autoQueue;
     var approved = getApprovedDriversForQueue();
-    var byId = {};
-    approved.forEach(function (v) { byId[String(v.id)] = v; });
-    // Keep only still-approved IDs in queue order
-    var cleanQ = (Array.isArray(state.autoQueue) ? state.autoQueue : []).map(String).filter(function (id, idx, arr) {
-      return byId[id] && arr.indexOf(id) === idx;
-    });
-    state.autoQueue = cleanQ;
 
     if (prev) {
       var firstOnline = cleanQ.map(function (id) { return byId[id]; }).find(isDriverQueueEligible);
       var fbOnline = state.autoFallback !== false ? approved.find(function (v) { return cleanQ.indexOf(String(v.id)) === -1 && isDriverQueueEligible(v); }) : null;
       if (!state.autoAssign) {
-        prev.style.background = "#f8fafc"; prev.style.borderColor = "#cbd5e1"; prev.style.color = "#475569";
-        prev.innerHTML = "Manual Dispatch Mode ON. Turn <strong>Auto-Assign ON</strong> to route new bookings by Sr. No.";
+        prev.style.color = "#475569";
+        prev.innerHTML = 'Auto-Assign: <strong>OFF (Manual)</strong>' + (cleanQ.length ? (' &bull; ' + cleanQ.length + ' numbered') : '');
       } else if (firstOnline) {
-        prev.style.background = "#f0fdf4"; prev.style.borderColor = "#86efac"; prev.style.color = "#166534";
-        prev.innerHTML = "Next booking &rarr; <strong>Sr. #" + (cleanQ.indexOf(String(firstOnline.id)) + 1) + ": " + esc(firstOnline.driver) + "</strong> (offline / off-duty drivers skipped automatically)";
+        prev.style.color = "#166534";
+        prev.innerHTML = 'Auto-Assign: <strong>ON</strong> &bull; Next &rarr; <strong>#' + (cleanQ.indexOf(String(firstOnline.id)) + 1) + ' ' + esc(firstOnline.driver) + '</strong>';
       } else if (fbOnline) {
-        prev.style.background = "#fffbeb"; prev.style.borderColor = "#fcd34d"; prev.style.color = "#92400e";
-        prev.innerHTML = "Queue drivers offline &mdash; fallback &rarr; <strong>" + esc(fbOnline.driver) + "</strong> (ON Duty)";
+        prev.style.color = "#92400e";
+        prev.innerHTML = 'Queue offline &bull; Fallback &rarr; <strong>' + esc(fbOnline.driver) + '</strong>';
       } else {
-        prev.style.background = "#fef2f2"; prev.style.borderColor = "#fca5a5"; prev.style.color = "#991b1b";
-        prev.innerHTML = "No driver currently Online &amp; ON Duty &mdash; bookings stay Pending for manual allotment.";
+        prev.style.color = "#991b1b";
+        prev.innerHTML = 'Auto-Assign: <strong>ON</strong> &bull; No driver Online &amp; ON Duty';
       }
     }
-    if (!box) return;
-    if (!approved.length) {
-      box.innerHTML = '<div class="adm-empty">No approved drivers yet.</div>';
-      return;
-    }
-    var ordered = cleanQ.map(function (id) { return byId[id]; }).concat(
-      approved.filter(function (v) { return cleanQ.indexOf(String(v.id)) === -1; })
-    );
-    box.innerHTML = ordered.map(function (v) {
-      var idStr = String(v.id);
-      var qIdx = cleanQ.indexOf(idStr);
-      var srVal = qIdx !== -1 ? String(qIdx + 1) : "";
-      var meta = parseReqMeta(v);
-      var isOffDuty = meta.duty === "off";
-      var isOnline = Boolean(v.available);
-      var stBadge = isOnline && !isOffDuty
-        ? '<span style="font-size:10px;font-weight:800;background:#dcfce7;color:#15803d;border:1px solid #86efac;border-radius:9999px;padding:2px 7px;">ON DUTY</span>'
-        : isOffDuty
-          ? '<span style="font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:9999px;padding:2px 7px;">OFF DUTY</span>'
-          : '<span style="font-size:10px;font-weight:800;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;border-radius:9999px;padding:2px 7px;">OFFLINE</span>';
-      return (
-        '<div style="display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid ' + (qIdx !== -1 ? '#facc15' : '#e2e8f0') + ';border-radius:13px;padding:9px 10px;">' +
-          '<input type="number" min="1" max="99" inputmode="numeric" data-aq-sr="' + esc(idStr) + '" value="' + esc(srVal) + '" placeholder="—" aria-label="Serial number for ' + esc(v.driver) + '" style="width:46px;text-align:center;padding:7px 4px;border-radius:10px;border:1.5px solid ' + (qIdx !== -1 ? '#eab308' : '#cbd5e1') + ';background:' + (qIdx !== -1 ? '#fefce8' : '#f8fafc') + ';font-size:15px;font-weight:800;color:#0f172a;" />' +
-          '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
-              '<strong style="font-size:13.5px;color:#0f172a;">' + esc(v.driver) + '</strong>' +
-              (v.badge ? '<span style="font-size:10px;color:#2563eb;font-weight:800;">&#10003;</span>' : '') +
-              stBadge +
-            '</div>' +
-            '<div style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(v.model || "") + ' &bull; ' + esc(v.trips || 0) + ' trips</div>' +
-          '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;">' +
-            '<button type="button" class="adm-btn-sm" data-aq-move="up" data-aq-id="' + esc(idStr) + '" style="padding:3px 7px;min-height:24px;font-size:11px;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">&#9650;</button>' +
-            '<button type="button" class="adm-btn-sm" data-aq-move="down" data-aq-id="' + esc(idStr) + '" style="padding:3px 7px;min-height:24px;font-size:11px;background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;">&#9660;</button>' +
-          '</div>' +
-        '</div>'
-      );
-    }).join("");
   }
 
   var VERIFIED_TICK_SVG = '<svg style="width:15px;height:15px;flex-shrink:0;vertical-align:-2px;" viewBox="0 0 16 16" fill="none" aria-label="Verified"><path fill="#2563eb" d="M8 0l2 1.3 2.4-.1 1 2.2 2 1.3-.4 2.4 1 2.2-1.6 1.8-.3 2.4-2.3.7-1.5 1.8-2.3-.7-2.3.7-1.5-1.8-2.3-.7-.3-2.4L0 9.3l1-2.2-.4-2.4 2-1.3 1-2.2 2.4.1L8 0z"/><path fill="#fff" d="M10.4 5.2L7.2 8.6 6.1 7.5a.7.7 0 0 0-.9 1l1.5 1.6a.7.7 0 0 0 1 0l3.7-3.9a.7.7 0 0 0-1-1z"/></svg>';
@@ -984,7 +936,7 @@
       });
     });
     if (state.tab === "bookings") renderBookings();
-    else if (state.tab === "vehicles") { renderVehicles(); renderAutoQueue(); }
+    else if (state.tab === "vehicles") { renderAutoBar(); renderVehicles(); }
     else if (state.tab === "places") { renderPlaces(); renderPackages(); }
     else if (state.tab === "reviews") renderReviews();
     if (window.lucide) lucide.createIcons();
@@ -1010,7 +962,15 @@
       return;
     }
 
+    syncCleanAutoQueue();
     var liveDrivers = state.vehicles.filter(function (v) { return !parseReqMeta(v).isReq; }).slice().sort(function (a, b) {
+      var ai = state.autoQueue.indexOf(String(a.id));
+      var bi = state.autoQueue.indexOf(String(b.id));
+      if (ai !== -1 || bi !== -1) {
+        if (ai === -1) return 1;
+        if (bi === -1) return -1;
+        return ai - bi;
+      }
       var aVer = a.badge === true ? 1 : 0;
       var bVer = b.badge === true ? 1 : 0;
       if (bVer !== aVer) return bVer - aVer;
@@ -1041,11 +1001,13 @@
         var nm = d.driver || "Driver";
         var dMeta = parseReqMeta(d);
         var sel = (b.driver_name && b.driver_name === nm) ? " selected" : "";
+        var qPos = state.autoQueue.indexOf(String(d.id));
+        var srTag = qPos !== -1 ? ("#" + (qPos + 1) + " • ") : "";
         var verTag = d.badge === true ? "Verified ✓ • " : "";
         var ridesTag = (Number(d.trips) || 0) + " Rides • ";
         var appTag = (dMeta.duty === "off" ? "App OFF" : "App ON") + " • ";
         var siteTag = d.available !== false ? "Site ON" : "Site OFF";
-        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Taxi") + '</option>';
+        return '<option value="' + esc(nm) + '"' + sel + '>' + esc(srTag + nm) + ' [' + verTag + ridesTag + appTag + siteTag + '] - ' + esc(d.model || "Taxi") + '</option>';
       }).join("");
 
       var reqDrv = String(b.requested_driver || "").trim();
@@ -1168,16 +1130,36 @@
       list.innerHTML = '<div class="adm-empty">Is filter me koi driver/request nahi mila.</div>';
       return;
     }
+    syncCleanAutoQueue();
     var sorted = filtered.slice().sort(function (a, b) {
       var ap = parseReqMeta(a).isReq ? 1 : 0;
       var bp = parseReqMeta(b).isReq ? 1 : 0;
       if (ap !== bp) return bp - ap;
+      if (!ap && !bp) {
+        var ai = state.autoQueue.indexOf(String(a.id));
+        var bi = state.autoQueue.indexOf(String(b.id));
+        if (ai !== -1 || bi !== -1) {
+          if (ai === -1) return 1;
+          if (bi === -1) return -1;
+          return ai - bi;
+        }
+        var aOn = (a.available !== false && parseReqMeta(a).duty !== "off") ? 1 : 0;
+        var bOn = (b.available !== false && parseReqMeta(b).duty !== "off") ? 1 : 0;
+        if (bOn !== aOn) return bOn - aOn;
+        var aVer = a.badge === true ? 1 : 0;
+        var bVer = b.badge === true ? 1 : 0;
+        if (bVer !== aVer) return bVer - aVer;
+        var tDiff = (Number(b.trips) || 0) - (Number(a.trips) || 0);
+        if (tDiff !== 0) return tDiff;
+      }
       return (b.id || 0) - (a.id || 0);
     });
     list.innerHTML = sorted.map(function (v) {
       var avail = v.available !== false;
       var meta = parseReqMeta(v);
       var isReq = meta.isReq;
+      var qIdx = !isReq ? state.autoQueue.indexOf(String(v.id)) : -1;
+      var autoSrVal = qIdx !== -1 ? String(qIdx + 1) : "";
       var stLabel = {
         pending: "Pending Review",
         reviewing: "Under Verification",
@@ -1223,6 +1205,7 @@
                 avHtml +
                 '<div style="min-width:0;flex:1;">' +
                   '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                    (qIdx !== -1 ? '<span class="adm-badge" style="background:#fef9c3;color:#854d0e;border:1px solid #eab308;padding:2px 7px;font-size:10.5px;">#' + esc(autoSrVal) + '</span>' : '') +
                     '<strong style="font-size:15px;color:#0f172a;">' + esc(v.driver || "Driver") + '</strong>' +
                     (!isReq && isVerified ? VERIFIED_TICK_SVG : '') +
                     (isReq ? '<span class="adm-badge adm-b-warn">' + esc(stLabel) + '</span>' : '') +
@@ -1242,6 +1225,15 @@
                     '</button>') +
               '</div>' +
             '</div>' +
+            (!isReq
+              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 10px;border-radius:11px;background:' + (qIdx !== -1 ? '#fefce8' : '#f8fafc') + ';border:1px solid ' + (qIdx !== -1 ? '#fde047' : '#e2e8f0') + ';">' +
+                  '<span style="font-size:11.5px;font-weight:800;color:' + (qIdx !== -1 ? '#854d0e' : '#475569') + ';">Auto-Assign No.</span>' +
+                  '<div style="display:inline-flex;align-items:center;gap:5px;">' +
+                    '<input type="number" min="1" max="99" inputmode="numeric" data-v-auto-sr="' + esc(v.id) + '" value="' + esc(autoSrVal) + '" placeholder="—" aria-label="Auto assign number for ' + esc(v.driver || "driver") + '" style="width:52px;text-align:center;padding:5px 4px;border-radius:9px;border:1.5px solid ' + (qIdx !== -1 ? '#eab308' : '#cbd5e1') + ';background:#fff;font-size:14px;font-weight:800;color:#0f172a;" />' +
+                    '<button type="button" class="adm-btn-sm ' + (qIdx !== -1 ? 'adm-btn-volt' : '') + '" data-v-auto-save="' + esc(v.id) + '" style="padding:5px 10px;font-size:11.5px;">Save</button>' +
+                  '</div>' +
+                '</div>'
+              : '') +
             '<div class="adm-drv-row">' +
               (!isReq
                 ? '<button type="button" class="adm-btn-sm adm-btn-volt" data-v-setpin="' + esc(v.id) + '">' + (hasPass ? "Edit Pass" : "Set Pass") + '</button>'
@@ -1630,19 +1622,63 @@
     if (refBtn) refBtn.addEventListener("click", loadAll);
     var sbRefBtn = document.getElementById("adm-sb-refresh");
     if (sbRefBtn) sbRefBtn.addEventListener("click", loadAll);
+    async function saveAutoQueueToSupabase(okMsg, prevState) {
+      var client = sb();
+      if (!client) {
+        if (prevState) { state.autoAssign = prevState.autoAssign; state.autoQueue = prevState.autoQueue; state.autoFallback = prevState.autoFallback; }
+        renderAutoBar();
+        return toast("Supabase client not ready", true);
+      }
+      var payloadVal = buildAutoAssignPayload(state.autoAssign);
+      var res = await client.from("app_settings")
+        .update({ val: payloadVal, updated_at: new Date().toISOString() })
+        .eq("key", "auto_assign")
+        .select();
+      if (res.error || !res.data || !res.data.length) {
+        if (prevState) { state.autoAssign = prevState.autoAssign; state.autoQueue = prevState.autoQueue; state.autoFallback = prevState.autoFallback; }
+        renderAutoBar();
+        if (state.tab === "vehicles") renderVehicles();
+        return toast("Save failed: " + ((res.error && res.error.message) || "Admin Supabase login required"), true);
+      }
+      renderAutoBar();
+      if (state.tab === "vehicles") renderVehicles();
+      if (okMsg) toast(okMsg);
+    }
+    var lastAutoSrSaveAt = 0;
+    async function applyDriverAutoSr(vid, rawVal) {
+      syncCleanAutoQueue();
+      var idStr = String(vid);
+      var prevQ = state.autoQueue.slice();
+      var sr = Math.round(Number(rawVal) || 0);
+      var nextQ = prevQ.filter(function (x) { return x !== idStr; });
+      if (sr >= 1) {
+        var pos = Math.min(sr - 1, nextQ.length);
+        nextQ.splice(pos, 0, idStr);
+      }
+      if (JSON.stringify(nextQ) === JSON.stringify(prevQ)) return;
+      var now = Date.now();
+      if (now - lastAutoSrSaveAt < 120) return;
+      lastAutoSrSaveAt = now;
+      var prevState = { autoAssign: state.autoAssign, autoQueue: prevQ, autoFallback: state.autoFallback };
+      state.autoQueue = nextQ;
+      var finalPos = nextQ.indexOf(idStr);
+      var drvObj = state.vehicles.find(function (x) { return String(x.id) === idStr; });
+      var drvName = (drvObj && drvObj.driver) ? drvObj.driver : "Driver";
+      var msg = finalPos !== -1
+        ? (drvName + " set to Auto-Assign #" + (finalPos + 1) + " ✓")
+        : (drvName + " removed from Auto-Assign queue ✓");
+      await saveAutoQueueToSupabase(msg, prevState);
+    }
     async function toggleAutoAssignMaster(triggerBtn) {
       var nextVal = !state.autoAssign;
+      var prevState = { autoAssign: state.autoAssign, autoQueue: state.autoQueue.slice(), autoFallback: state.autoFallback };
       if (triggerBtn) triggerBtn.disabled = true;
       try {
-        var client = sb();
-        if (!client) return toast("Supabase client not ready", true);
-        var payloadVal = buildAutoAssignPayload(nextVal);
-        var res = await client.from("app_settings").update({ val: payloadVal }).eq("key", "auto_assign").select();
-        if (res.error) return toast("Auto-Assign update failed: " + res.error.message, true);
-        if (!res.data || !res.data.length) return toast("Admin Supabase login required", true);
         state.autoAssign = nextVal;
-        renderAutoQueue();
-        toast(nextVal ? "Auto-Assign ON (Sr. No. Queue priority)" : "Auto-Assign OFF (Manual Dispatch mode)");
+        await saveAutoQueueToSupabase(
+          nextVal ? "Auto-Assign ON (Sr. No. sequence priority)" : "Auto-Assign OFF (Manual Dispatch mode)",
+          prevState
+        );
       } finally {
         if (triggerBtn) triggerBtn.disabled = false;
       }
@@ -1652,94 +1688,15 @@
     var aqToggleBtn = document.getElementById("adm-aq-toggle-btn");
     if (aqToggleBtn) aqToggleBtn.addEventListener("click", function () { toggleAutoAssignMaster(aqToggleBtn); });
 
-    document.querySelectorAll("[data-v-subtab]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        switchDriversSubtab(btn.getAttribute("data-v-subtab"));
-      });
-    });
-
-    var aqList = document.getElementById("adm-aq-list");
-    if (aqList) {
-      aqList.addEventListener("change", function (ev) {
-        var inp = ev.target && ev.target.closest ? ev.target.closest("[data-aq-sr]") : null;
-        if (!inp) return;
-        var pairs = [];
-        aqList.querySelectorAll("[data-aq-sr]").forEach(function (el) {
-          var sr = Math.round(Number(el.value) || 0);
-          if (sr >= 1) pairs.push({ id: el.getAttribute("data-aq-sr"), sr: sr });
-        });
-        pairs.sort(function (a, b) { return a.sr - b.sr; });
-        state.autoQueue = pairs.map(function (x) { return x.id; });
-        renderAutoQueue();
-      });
-      aqList.addEventListener("click", function (ev) {
-        var btn = ev.target && ev.target.closest ? ev.target.closest("[data-aq-move]") : null;
-        if (!btn) return;
-        var dir = btn.getAttribute("data-aq-move");
-        var id = btn.getAttribute("data-aq-id");
-        var q = (state.autoQueue || []).slice();
-        var idx = q.indexOf(id);
-        if (idx === -1) {
-          q.push(id);
-          idx = q.length - 1;
-        } else if (dir === "up" && idx > 0) {
-          var tmpU = q[idx - 1]; q[idx - 1] = q[idx]; q[idx] = tmpU;
-        } else if (dir === "down" && idx < q.length - 1) {
-          var tmpD = q[idx + 1]; q[idx + 1] = q[idx]; q[idx] = tmpD;
-        }
-        state.autoQueue = q;
-        renderAutoQueue();
-      });
-    }
     var aqFallback = document.getElementById("adm-aq-fallback");
     if (aqFallback) {
       aqFallback.addEventListener("change", function () {
+        var prevState = { autoAssign: state.autoAssign, autoQueue: state.autoQueue.slice(), autoFallback: state.autoFallback };
         state.autoFallback = Boolean(aqFallback.checked);
-        renderAutoQueue();
-      });
-    }
-    var aqAutoNum = document.getElementById("adm-aq-auto-num");
-    if (aqAutoNum) {
-      aqAutoNum.addEventListener("click", function () {
-        state.autoQueue = getApprovedDriversForQueue()
-          .slice()
-          .sort(function (a, b) {
-            if (Boolean(a.badge) !== Boolean(b.badge)) return a.badge ? -1 : 1;
-            return (b.trips || 0) - (a.trips || 0);
-          })
-          .map(function (v) { return String(v.id); });
-        renderAutoQueue();
-      });
-    }
-    var aqClear = document.getElementById("adm-aq-clear");
-    if (aqClear) {
-      aqClear.addEventListener("click", function () {
-        state.autoQueue = [];
-        renderAutoQueue();
-      });
-    }
-    var aqSaveBtn = document.getElementById("adm-aq-save-btn");
-    if (aqSaveBtn) {
-      aqSaveBtn.addEventListener("click", async function () {
-        var client = sb();
-        if (!client) return toast("Supabase client not ready", true);
-        var payloadVal = buildAutoAssignPayload(state.autoAssign);
-        aqSaveBtn.disabled = true;
-        aqSaveBtn.textContent = "Saving...";
-        var res = await client.from("app_settings")
-          .update({ val: payloadVal, updated_at: new Date().toISOString() })
-          .eq("key", "auto_assign")
-          .select();
-        aqSaveBtn.disabled = false;
-        aqSaveBtn.textContent = "Save Queue & Push Live \u2192";
-        var stEl = document.getElementById("adm-aq-status");
-        if (res.error || !res.data || !res.data.length) {
-          if (stEl) stEl.textContent = "Save failed — check Admin login / Supabase connection";
-          return toast("Queue save failed: " + ((res.error && res.error.message) || "Admin login required"), true);
-        }
-        if (stEl) stEl.textContent = "Saved live ✓ (" + payloadVal.queue.length + " drivers in Sr. No. queue)";
-        renderAutoQueue();
-        toast("Auto-Assign Sr. No. Queue saved live ✓");
+        saveAutoQueueToSupabase(
+          state.autoFallback ? "Fallback ON (baaki ON-Duty drivers)" : "Fallback OFF (sirf numbered drivers)",
+          prevState
+        );
       });
     }
     var aqCopySql = document.getElementById("adm-aq-copy-sql");
@@ -1754,6 +1711,30 @@
         } else {
           toast("SQL saved in security/supabase-rls-and-proxy.md", false);
         }
+      });
+    }
+    var vListEl = document.getElementById("adm-vehicles-list");
+    if (vListEl) {
+      vListEl.addEventListener("keydown", function (ev) {
+        if (ev.key !== "Enter") return;
+        var inp = ev.target && ev.target.closest ? ev.target.closest("[data-v-auto-sr]") : null;
+        if (!inp) return;
+        ev.preventDefault();
+        inp.blur();
+        applyDriverAutoSr(inp.getAttribute("data-v-auto-sr"), inp.value);
+      });
+      vListEl.addEventListener("change", function (ev) {
+        var inp = ev.target && ev.target.closest ? ev.target.closest("[data-v-auto-sr]") : null;
+        if (!inp) return;
+        applyDriverAutoSr(inp.getAttribute("data-v-auto-sr"), inp.value);
+      });
+      vListEl.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("[data-v-auto-save]") : null;
+        if (!btn) return;
+        var vid = btn.getAttribute("data-v-auto-save");
+        var inp = vListEl.querySelector('[data-v-auto-sr="' + vid + '"]');
+        if (!inp) return;
+        applyDriverAutoSr(vid, inp.value);
       });
     }
 
@@ -2313,6 +2294,7 @@
         var v = state.vehicles.find(function (x) { return String(x.id) === String(vTog); });
         if (v) v.available = nextAvail;
         renderStats();
+        renderAutoBar();
         renderVehicles();
         return toast("Driver status updated");
       }
@@ -2408,7 +2390,12 @@
           }
         }
         state.vehicles = state.vehicles.filter(function (x) { return String(x.id) !== String(vDel); });
+        if (state.autoQueue.indexOf(String(vDel)) !== -1) {
+          state.autoQueue = state.autoQueue.filter(function (id) { return id !== String(vDel); });
+          saveAutoQueueToSupabase("", null);
+        }
         renderStats();
+        renderAutoBar();
         return renderVehicles();
       }
 

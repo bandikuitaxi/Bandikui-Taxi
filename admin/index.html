@@ -1038,18 +1038,11 @@
           <section id="pane-vehicles" class="adm-pane" style="display:none;">
             <div class="adm-sec-head" style="margin-bottom:10px;">
               <div>
-                <h2>Drivers, KYC &amp; Auto Queue</h2>
+                <h2>Drivers, KYC &amp; Auto-Assign</h2>
                 <div id="adm-sb-auth-pill" style="font-size:11.5px;font-weight:700;color:#64748b;margin-top:3px;">Checking document security session...</div>
               </div>
             </div>
 
-            <!-- Clean 2-Sub-Tab Switcher (keeps bottom nav at 4 icons!) -->
-            <div class="adm-subtabs" style="grid-template-columns:repeat(2,minmax(0,1fr));" role="tablist" aria-label="Drivers and auto-assign sections">
-              <button type="button" class="adm-subtab active" data-v-subtab="fleet" role="tab" aria-selected="true">All Drivers</button>
-              <button type="button" class="adm-subtab" data-v-subtab="queue" role="tab" aria-selected="false">Auto Queue</button>
-            </div>
-
-            <div class="adm-subpane active" data-v-subpane="fleet">
             <div class="adm-toolbar">
               <div class="adm-search-wrap">
                 <i data-lucide="search"></i>
@@ -1083,48 +1076,27 @@
               </form>
             </details>
 
-            <div id="adm-vehicles-list" class="adm-grid-cards"></div>
-            </div>
-
-            <!-- SUB-TAB 2: AUTO-ASSIGN PRIORITY SERIAL NUMBER QUEUE -->
-            <div class="adm-subpane" data-v-subpane="queue">
-              <div class="adm-ov-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-                  <div>
-                    <h3 style="font-size:15.5px;font-weight:800;color:#0f172a;margin:0 0 2px;">Auto-Assign Sr. No. Queue</h3>
-                    <p style="font-size:12px;color:#64748b;margin:0;line-height:1.45;">Drivers ko <strong>Sr. No. 1, 2, 3&hellip;</strong> dein. Booking isi sequence me milegi; cancel ya offline hone par agle Sr. No. wale ko auto-allot ho jayegi.</p>
-                  </div>
-                  <button type="button" id="adm-aq-toggle-btn" class="adm-btn-sm" style="border-radius:9999px;font-weight:800;padding:8px 14px;">Auto-Assign: OFF</button>
-                </div>
-
-                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:9px 11px;margin-bottom:10px;cursor:pointer;">
-                  <input type="checkbox" id="adm-aq-fallback" checked style="width:17px;height:17px;accent-color:#16a34a;flex-shrink:0;" />
-                  <span>Queue ke saare driver offline/reject hon to baaki ON-Duty drivers ko allot karein</span>
+            <div id="adm-aq-bar" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:9px 12px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 12px -6px rgba(15,23,42,0.08);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div id="adm-aq-preview" style="font-size:12px;font-weight:700;color:#334155;line-height:1.35;flex:1;min-width:150px;">Auto-Assign: OFF (Manual)</div>
+                <button type="button" id="adm-aq-toggle-btn" class="adm-btn-sm" style="border-radius:9999px;font-weight:800;padding:6px 12px;flex-shrink:0;">Auto-Assign: OFF</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:5px;border-top:1px solid #f1f5f9;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;">
+                  <input type="checkbox" id="adm-aq-fallback" checked style="width:15px;height:15px;accent-color:#16a34a;flex-shrink:0;" />
+                  <span>Offline/reject par baaki ON-Duty drivers ko</span>
                 </label>
-
-                <div id="adm-aq-preview" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:11px;padding:9px 12px;font-size:12px;color:#1e3a8a;font-weight:700;line-height:1.45;margin-bottom:12px;">
-                  Next booking preview loading...
-                </div>
-
-                <div id="adm-aq-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
-
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                  <button type="button" id="adm-aq-save-btn" class="adm-btn-sm adm-btn-volt" style="flex:1;padding:11px 16px;font-size:13px;">Save Queue &amp; Push Live &rarr;</button>
-                  <button type="button" id="adm-aq-auto-num" class="adm-btn-sm" style="padding:11px 13px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Auto 1,2,3</button>
-                  <button type="button" id="adm-aq-clear" class="adm-btn-sm" style="padding:11px 13px;background:#fff;border:1px solid #cbd5e1;color:#334155;">Clear All</button>
-                </div>
-                <span id="adm-aq-status" style="display:block;font-size:11.5px;color:#64748b;font-weight:600;margin-top:7px;"></span>
-
-                <details style="margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
-                  <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#0f172a;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                    <span>One-Time Supabase SQL Setup (Server-Side Queue &amp; Auto-Reassign)</span>
-                    <span style="font-size:11px;font-weight:700;color:#64748b;">Copy &darr;</span>
-                  </summary>
-                  <p style="font-size:11.5px;color:#475569;margin:7px 0 8px;line-height:1.45;">Backend me automatic sequence + reject/offline fallback enable karne ke liye ye SQL ek baar <strong>Supabase &rarr; SQL Editor</strong> me paste karke <strong>Run</strong> karein.</p>
-                  <button type="button" id="adm-aq-copy-sql" class="adm-btn-sm adm-btn-cobalt" style="padding:8px 14px;">Copy Supabase SQL</button>
+                <details style="font-size:11px;">
+                  <summary style="cursor:pointer;font-weight:800;color:#2563eb;list-style:none;">Backend SQL (1-time) &darr;</summary>
+                  <div style="margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    <button type="button" id="adm-aq-copy-sql" class="adm-btn-sm adm-btn-cobalt" style="padding:5px 11px;font-size:11px;">Copy SQL</button>
+                    <span style="color:#64748b;font-weight:600;">Supabase SQL Editor me 1 baar Run karein</span>
+                  </div>
                 </details>
               </div>
             </div>
+
+            <div id="adm-vehicles-list" class="adm-grid-cards"></div>
           </section>
 
           <section id="pane-places" class="adm-pane" style="display:none;">
@@ -1499,7 +1471,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=19.1"></script>
+  <script src="../assets/js/admin.js?v=19.2"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
