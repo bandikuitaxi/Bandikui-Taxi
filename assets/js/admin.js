@@ -198,7 +198,7 @@
   }
 
   function isDriverQueueEligible(v) {
-    var meta = parseDriverMeta(v);
+    var meta = parseReqMeta(v);
     return Boolean(v && v.available && meta.duty !== "off" && String(v.phone || "").replace(/\D/g, "").slice(-10).length === 10);
   }
 
@@ -246,7 +246,7 @@
       var idStr = String(v.id);
       var qIdx = cleanQ.indexOf(idStr);
       var srVal = qIdx !== -1 ? String(qIdx + 1) : "";
-      var meta = parseDriverMeta(v);
+      var meta = parseReqMeta(v);
       var isOffDuty = meta.duty === "off";
       var isOnline = Boolean(v.available);
       var stBadge = isOnline && !isOffDuty
