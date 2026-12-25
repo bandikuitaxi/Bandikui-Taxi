@@ -2563,7 +2563,28 @@
     var isStandalonePwa = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
     var supInstallBtn = document.getElementById("drv-support-install");
     if (supInstallBtn && isStandalonePwa) supInstallBtn.style.display = "none";
-    var installBtns = ["drv-install-btn", "drv-gate-install", "drv-support-install"]
+
+    var installFirstCard = document.getElementById("drv-install-first-card");
+    var loginFormCard = document.getElementById("drv-login-form");
+    var ifStatus = document.getElementById("drv-if-status");
+    var showWebLoginBtn = document.getElementById("drv-show-web-login");
+    var wantsInstallFirst = false;
+    try {
+      wantsInstallFirst = new URLSearchParams(window.location.search).get("install") === "1";
+    } catch (e) {}
+
+    if (wantsInstallFirst && !isStandalonePwa && installFirstCard && loginFormCard) {
+      installFirstCard.style.display = "block";
+      loginFormCard.style.display = "none";
+    }
+    if (showWebLoginBtn && installFirstCard && loginFormCard) {
+      showWebLoginBtn.addEventListener("click", function () {
+        installFirstCard.style.display = "none";
+        loginFormCard.style.display = "block";
+      });
+    }
+
+    var installBtns = ["drv-install-btn", "drv-gate-install", "drv-support-install", "drv-if-install-btn"]
       .map(function (id) { return document.getElementById(id); })
       .filter(Boolean);
 
@@ -2571,18 +2592,58 @@
       ev.preventDefault();
       deferredPrompt = ev;
       installBtns.forEach(function (b) { b.style.display = "inline-flex"; });
+      if (ifStatus && wantsInstallFirst && !isStandalonePwa) {
+        ifStatus.style.display = "block";
+        ifStatus.textContent = "Ready! Neeche 'Install BT Driver App' dabate hi direct install popup khulega.";
+      }
+    });
+
+    window.addEventListener("appinstalled", function () {
+      deferredPrompt = null;
+      installBtns.forEach(function (x) {
+        if (x.id === "drv-if-install-btn") x.style.display = "none";
+        else if (x.id !== "drv-support-install") x.style.display = "none";
+      });
+      if (ifStatus) {
+        ifStatus.style.display = "block";
+        ifStatus.style.background = "#dcfce7";
+        ifStatus.style.color = "#15803d";
+        ifStatus.textContent = "BT Driver install ho gaya! Ab phone ki Home Screen se 'BT Driver' app khol kar login karein ✓";
+      }
+      toast("BT Driver App installed! Home Screen se app kholein ✓");
     });
 
     installBtns.forEach(function (b) {
       b.addEventListener("click", async function () {
         if (!deferredPrompt) {
-          toast("Chrome menu (⋮) -> Tap 'Add to Home screen / Install App'");
+          var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+          var msg = isIos
+            ? "Safari me Share icon -> 'Add to Home Screen' tap karein."
+            : "Chrome menu (⋮) -> 'Install app' / 'Add to Home screen' tap karein. (App pehle se install ho sakta hai — Home Screen check karein.)";
+          if (ifStatus && b.id === "drv-if-install-btn") {
+            ifStatus.style.display = "block";
+            ifStatus.style.background = "#fffbeb";
+            ifStatus.style.color = "#92400e";
+            ifStatus.style.borderColor = "#fcd34d";
+            ifStatus.textContent = msg;
+          } else {
+            toast(msg);
+          }
           return;
         }
         deferredPrompt.prompt();
-        try { await deferredPrompt.userChoice; } catch (err) {}
+        var choice = null;
+        try { choice = await deferredPrompt.userChoice; } catch (err) {}
         deferredPrompt = null;
-        installBtns.forEach(function (x) { if (x.id !== "drv-support-install") x.style.display = "none"; });
+        if (choice && choice.outcome === "accepted") {
+          if (ifStatus) {
+            ifStatus.style.display = "block";
+            ifStatus.style.background = "#dcfce7";
+            ifStatus.style.color = "#15803d";
+            ifStatus.textContent = "Installing BT Driver... 2 second me Home Screen se 'BT Driver' app khol kar login karein ✓";
+          }
+          installBtns.forEach(function (x) { if (x.id !== "drv-support-install") x.style.display = "none"; });
+        }
       });
     });
 

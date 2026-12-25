@@ -4470,7 +4470,7 @@
           elPhoneAlert.style.color = "#166534";
           elPhoneAlert.innerHTML =
             '&#10003; Your profile is already <strong>Approved</strong>. ' +
-            '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener" style="color:#0f172a;text-decoration:underline;margin-left:4px;font-weight:800;">Open Driver App &rarr;</a>';
+            '<a href="' + ROOT + 'driver/?install=1&phone=' + encodeURIComponent(phone10) + '" style="color:#0f172a;text-decoration:underline;margin-left:4px;font-weight:800;">Install BT Driver App &rarr;</a>';
         } else if (m.st === "rejected") {
           elPhoneAlert.style.display = "block";
           elPhoneAlert.style.background = "#fef2f2";
@@ -4605,9 +4605,9 @@
               : '') +
             (st === "approved"
               ? '<div style="background:#f0fdf4;border:1.5px solid #86efac;color:#0f172a;border-radius:14px;padding:14px;margin-bottom:12px;">' +
-                  '<div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:4px;">Driver App Ready &#10003;</div>' +
-                  '<div style="font-size:12.5px;color:#166534;line-height:1.5;margin-bottom:10px;">Manage your assigned rides, profile, and Duty status inside the Driver App:</div>' +
-                  '<a href="' + ROOT + 'driver/?phone=' + encodeURIComponent(phone10) + '" target="_blank" rel="noopener noreferrer" class="bc-btn bc-btn-wa" style="width:100%;justify-content:center;padding:11px 16px;border-radius:9999px;font-size:13.5px;font-weight:800;">Open Driver App &rarr;</a>' +
+                  '<div style="font-size:14px;font-weight:800;color:#15803d;margin-bottom:4px;">BT Driver App Ready &#10003;</div>' +
+                  '<div style="font-size:12.5px;color:#166534;line-height:1.5;margin-bottom:10px;">Pehle <strong>BT Driver App</strong> install karein, phir <strong>app ke andar</strong> login karein (browser par nahi):</div>' +
+                  '<a href="' + ROOT + 'driver/?install=1&phone=' + encodeURIComponent(phone10) + '" class="bc-btn bc-btn-wa" style="width:100%;justify-content:center;padding:12px 16px;border-radius:9999px;font-size:14px;font-weight:800;">Install BT Driver App &rarr;</a>' +
                 '</div>'
               : '') +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +

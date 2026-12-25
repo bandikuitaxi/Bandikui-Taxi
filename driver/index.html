@@ -1049,6 +1049,24 @@
 </head>
 <body>
   <div id="drv-gate" class="drv-gate">
+    <div id="drv-install-first-card" class="drv-gate-card" style="display:none;text-align:center;">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;">
+        <img src="../assets/img/icon-192.png" alt="BT Driver Icon" style="width:58px;height:58px;border-radius:15px;box-shadow:0 8px 20px -8px rgba(15,23,42,0.35);" />
+      </div>
+      <div style="display:inline-block;font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#15803d;background:#dcfce7;border:1px solid #86efac;padding:4px 10px;border-radius:9999px;margin-bottom:8px;">Driver Approved &#10003;</div>
+      <h1 style="font-size:21px;font-weight:800;color:#0f172a;margin:0 0 6px;line-height:1.25;">Install BT Driver App</h1>
+      <p style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.55;">Pehle <strong>BT Driver App</strong> install karein, phir <strong>app ke andar</strong> login karein (web browser par nahi).</p>
+      <div style="text-align:left;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px 12px;font-size:12.5px;color:#1e293b;line-height:1.6;margin-bottom:14px;">
+        <div><strong>1.</strong> Neeche <b>Install BT Driver App</b> dabayein</div>
+        <div><strong>2.</strong> Popup me <b>Install</b> confirm karein</div>
+        <div><strong>3.</strong> Home Screen se <b>BT Driver</b> khol kar login karein</div>
+      </div>
+      <button type="button" id="drv-if-install-btn" class="drv-btn drv-btn-volt" style="width:100%;padding:13px;font-size:15px;font-weight:800;justify-content:center;">Install BT Driver App &rarr;</button>
+      <div id="drv-if-status" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;line-height:1.5;background:#f0fdf4;color:#166534;border:1px solid #86efac;"></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+        <button type="button" id="drv-show-web-login" style="border:0;background:transparent;color:#64748b;font-family:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;">Already installed? / Browser me login karein</button>
+      </div>
+    </div>
     <form class="drv-gate-card" id="drv-login-form">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
         <img src="../assets/img/logo.svg" alt="Bandikui Taxi Logo" class="drv-brand-logo" />
@@ -1223,7 +1241,7 @@
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="./driver.js?v=6.0"></script>
+  <script src="./driver.js?v=6.1"></script>
   <script>window.addEventListener("DOMContentLoaded", function () { if (window.lucide) lucide.createIcons(); });</script>
 </body>
 </html>

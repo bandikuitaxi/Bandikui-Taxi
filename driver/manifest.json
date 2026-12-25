@@ -1,10 +1,10 @@
 {
-  "id": "/Bandikui-Taxi/driver/",
+  "id": "./",
   "name": "BT Driver",
   "short_name": "BT Driver",
   "description": "Bandikui Taxi Driver Partner App — Live Bookings, Duty On/Off & Profile.",
-  "start_url": "/Bandikui-Taxi/driver/",
-  "scope": "/Bandikui-Taxi/driver/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#f8fafc",
@@ -13,19 +13,19 @@
   "categories": ["business", "navigation"],
   "icons": [
     {
-      "src": "/Bandikui-Taxi/assets/img/icon-192.png",
+      "src": "../assets/img/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Bandikui-Taxi/assets/img/icon-512.png",
+      "src": "../assets/img/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/Bandikui-Taxi/assets/img/icon-512.png",
+      "src": "../assets/img/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
