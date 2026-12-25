@@ -336,6 +336,86 @@
     route_overrides: {}
   };
   var staticRouteNames = [];
+  var staticRouteMeta = {};
+  var ROUTE_OVERRIDE_ALIASES = {
+    "dausa": ["dausa", "dausa city", "dausa city district hq"],
+    "mehndipur balaji temple": ["mehndipur balaji temple", "mehndipur balaji", "balaji", "balaji darshan", "shri mehndipur balaji"],
+    "abhaneri chand baori": ["abhaneri chand baori", "abhaneri", "abhaneri chand baori harshat mata", "chand baori"],
+    "harshat mata temple abhaneri": ["harshat mata temple abhaneri", "harshat mata temple", "harshat mata"],
+    "bhangarh fort": ["bhangarh fort", "bhangarh"],
+    "narayani mata temple": ["narayani mata temple", "narayani mata temple alwar", "narayani mata"],
+    "sariska tiger reserve": ["sariska tiger reserve", "sariska", "sariska tiger reserve pandupol"],
+    "pandupol hanuman ji temple": ["pandupol hanuman ji temple", "pandupol hanuman temple", "pandupol"],
+    "jaipur city airport jai": ["jaipur city airport jai", "jaipur city airport", "jaipur", "jaipur airport", "jaipur airport jai"],
+    "ranthambore national park": ["ranthambore national park", "ranthambore"],
+    "agra taj mahal": ["agra taj mahal", "agra taj mahal fatehpur sikri", "agra", "taj mahal"],
+    "khatu shyam ji temple": ["khatu shyam ji temple", "khatu shyam ji", "khatu shyam", "khatu"],
+    "salasar balaji temple": ["salasar balaji temple", "salasar balaji", "salasar"],
+    "ajmer sharif pushkar temple": ["ajmer sharif pushkar temple", "ajmer sharif pushkar", "ajmer pushkar", "ajmer", "pushkar"],
+    "delhi igi airport t3": ["delhi igi airport t3", "delhi ncr igi airport del", "delhi airport", "delhi igi airport", "igi airport", "delhi"]
+  };
+  var ROUTE_ALIAS_TO_CANON = (function () {
+    var m = {};
+    Object.keys(ROUTE_OVERRIDE_ALIASES).forEach(function (c) {
+      ROUTE_OVERRIDE_ALIASES[c].forEach(function (a) { m[a] = c; });
+    });
+    return m;
+  })();
+  function findOvEntry(ovMap, routeName) {
+    if (!ovMap || !routeName) return null;
+    var k = normKey(routeName);
+    if (!k) return null;
+    if (ovMap[k]) return { key: k, ov: ovMap[k] };
+    var canon = ROUTE_ALIAS_TO_CANON[k];
+    if (canon) {
+      var list = ROUTE_OVERRIDE_ALIASES[canon] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (ovMap[list[i]]) return { key: list[i], ov: ovMap[list[i]] };
+      }
+    }
+    return null;
+  }
+  function resolveRouteMeta(routeName) {
+    var k = normKey(routeName);
+    if (!k) return null;
+    if (staticRouteMeta[k]) return staticRouteMeta[k];
+    var canon = ROUTE_ALIAS_TO_CANON[k];
+    if (canon && staticRouteMeta[canon]) return staticRouteMeta[canon];
+    var pl = state.places.find(function (p) { return p && normKey(p.name) === k; });
+    if (pl && Number(pl.km) > 0) return { name: pl.name, km: Number(pl.km), dur: pl.duration || "" };
+    if (canon) {
+      var list = ROUTE_OVERRIDE_ALIASES[canon] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (staticRouteMeta[list[i]]) return staticRouteMeta[list[i]];
+      }
+    }
+    return null;
+  }
+  function updateOvLivePreview() {
+    var box = document.getElementById("adm-ov-live-preview");
+    if (!box) return;
+    var nm = ((document.getElementById("adm-ov-name") || {}).value || "").trim();
+    if (!nm) { box.style.display = "none"; return; }
+    var cfg = loadFareConfig();
+    var meta = resolveRouteMeta(nm);
+    var km = meta ? meta.km : 0;
+    var fOw = km > 0 ? fmtAdminRange(km, true, Object.assign({}, cfg, { route_overrides: {} }), 1, "") : "—";
+    var fRt = km > 0 ? fmtAdminRange(km, false, Object.assign({}, cfg, { route_overrides: {} }), 1, "") : "—";
+    var owMin = Math.round(Number((document.getElementById("adm-ov-ow-min") || {}).value) || 0);
+    var owMax = Math.round(Number((document.getElementById("adm-ov-ow-max") || {}).value) || 0) || owMin;
+    var rtMin = Math.round(Number((document.getElementById("adm-ov-rt-min") || {}).value) || 0);
+    var rtMax = Math.round(Number((document.getElementById("adm-ov-rt-max") || {}).value) || 0) || rtMin;
+    var fmtPair = function (lo, hi, fallback) {
+      if (lo >= 50) return "\u20B9" + lo.toLocaleString("en-IN") + (hi > lo ? " \u2013 \u20B9" + hi.toLocaleString("en-IN") : "");
+      return "Auto (" + fallback + ")";
+    };
+    box.style.display = "block";
+    box.innerHTML =
+      '<strong>' + esc(nm) + '</strong>' + (km > 0 ? (' (' + km + ' km)') : ' (custom distance)') + '<br/>' +
+      'Formula (Base): 1-Way <b>' + fOw + '</b> &bull; RT <b>' + fRt + '</b><br/>' +
+      'After Save: 1-Way <b style="color:#15803d;">' + fmtPair(owMin, owMax, fOw) + '</b> &bull; RT <b style="color:#15803d;">' + fmtPair(rtMin, rtMax, fRt) + '</b>' +
+      '<div style="font-size:10.5px;color:#475569;margin-top:2px;">Sedan/SUV/Tempo scale automatically with your multipliers.</div>';
+  }
   function normKey(str) {
     return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
@@ -416,7 +496,8 @@
     return clean;
   }
   function fmtAdminRange(km, isOneWay, cfg, mult, routeName) {
-    var ov = routeName && cfg.route_overrides ? cfg.route_overrides[normKey(routeName)] : null;
+    var hit = (routeName && cfg.route_overrides) ? findOvEntry(cfg.route_overrides, routeName) : null;
+    var ov = hit ? hit.ov : null;
     var lo = 0, hi = 0;
     if (ov && isOneWay && (ov.ow_min > 0 || ov.ow_max > 0)) {
       lo = ov.ow_min || ov.ow_max;
@@ -1957,6 +2038,7 @@
         f("adm-ov-ow-max", curOv.ow_max || "");
         f("adm-ov-rt-min", curOv.rt_min || "");
         f("adm-ov-rt-max", curOv.rt_max || "");
+        updateOvLivePreview();
         var nmEl = document.getElementById("adm-ov-name");
         if (nmEl) { nmEl.scrollIntoView({ behavior: "smooth", block: "center" }); nmEl.focus(); }
         return;
@@ -2330,9 +2412,36 @@
     fetch("../routes-list.json?v=12.3").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
       if (Array.isArray(arr)) {
         staticRouteNames = arr.map(function (x) { return x && x.name ? String(x.name) : ""; }).filter(Boolean);
+        arr.forEach(function (x) {
+          if (x && x.name && Number(x.km) > 0) {
+            staticRouteMeta[normKey(x.name)] = { name: String(x.name), km: Number(x.km), dur: String(x.time || "") };
+          }
+        });
         populateRoutesDatalist();
+        updateOvLivePreview();
       }
     }).catch(function () {});
+    ["adm-ov-name", "adm-ov-ow-min", "adm-ov-ow-max", "adm-ov-rt-min", "adm-ov-rt-max"].forEach(function (fid) {
+      var el = document.getElementById(fid);
+      if (el) el.addEventListener("input", updateOvLivePreview);
+    });
+    document.querySelectorAll("[data-ov-pick]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var nm = chip.getAttribute("data-ov-pick") || "";
+        var cur = findOvEntry(loadFareConfig().route_overrides || {}, nm);
+        var setVal = function (id, val) { var el = document.getElementById(id); if (el) el.value = val === undefined || val === null ? "" : String(val); };
+        setVal("adm-ov-name", (cur && cur.ov.label) || nm);
+        setVal("adm-ov-cat", cur ? (cur.ov.cat || "") : "");
+        setVal("adm-ov-dur", cur ? (cur.ov.dur || "") : "");
+        setVal("adm-ov-ow-min", cur && cur.ov.ow_min ? cur.ov.ow_min : "");
+        setVal("adm-ov-ow-max", cur && cur.ov.ow_max && cur.ov.ow_max !== cur.ov.ow_min ? cur.ov.ow_max : "");
+        setVal("adm-ov-rt-min", cur && cur.ov.rt_min ? cur.ov.rt_min : "");
+        setVal("adm-ov-rt-max", cur && cur.ov.rt_max && cur.ov.rt_max !== cur.ov.rt_min ? cur.ov.rt_max : "");
+        updateOvLivePreview();
+        var owEl = document.getElementById("adm-ov-ow-min");
+        if (owEl) owEl.focus();
+      });
+    });
     ["adm-fare-min", "adm-fare-max", "adm-fare-buf", "adm-fare-floor", "adm-cm-other", "adm-cm-hatchback", "adm-cm-sedan", "adm-cm-suv", "adm-cm-tempo"].forEach(function (fid) {
       var el = document.getElementById(fid);
       if (el) el.addEventListener("input", function () { updateFarePreview(); });
@@ -2385,7 +2494,7 @@
         ev.preventDefault();
         var nm = (document.getElementById("adm-ov-name") || {}).value || "";
         nm = nm.trim();
-        var k = normKey(nm);
+        var k = ROUTE_ALIAS_TO_CANON[normKey(nm)] || normKey(nm);
         if (!nm || !k) return toast("Enter a route / destination name", true);
         var cleanOv = sanitizeOverrideObj({
           label: nm,
@@ -2399,21 +2508,29 @@
         if (!cleanOv) return toast("Enter category, travel time, or at least one fare override (\u20B950+)", true);
         var cfgOv = loadFareConfig();
         if (!cfgOv.route_overrides) cfgOv.route_overrides = {};
+        // Remove any old alias duplicate key under the same canonical group
+        var grp = ROUTE_ALIAS_TO_CANON[k];
+        if (grp && ROUTE_OVERRIDE_ALIASES[grp]) {
+          ROUTE_OVERRIDE_ALIASES[grp].forEach(function (aliasK) {
+            if (aliasK !== k && cfgOv.route_overrides[aliasK]) delete cfgOv.route_overrides[aliasK];
+          });
+        }
         cfgOv.route_overrides[k] = cleanOv;
         var savedOv = saveFareConfig(cfgOv);
         var btnOv = document.getElementById("adm-ov-save");
-        if (btnOv) { btnOv.disabled = true; btnOv.textContent = "Saving..."; }
+        if (btnOv) { btnOv.disabled = true; btnOv.textContent = "Pushing Live..."; }
         var okOv = await syncFareConfigToSupabase(savedOv);
-        if (btnOv) { btnOv.disabled = false; btnOv.textContent = "Save Override & Push Live \u2192"; }
+        if (btnOv) { btnOv.disabled = false; btnOv.textContent = "Save & Push Live Everywhere \u2192"; }
         renderOverridesList();
         renderPlaces();
         updateFarePreview(savedOv);
         ovForm.reset();
-        toast(okOv ? ("Override live for " + nm + " \u2713") : "Saved locally \u2014 check Supabase login", !okOv);
+        updateOvLivePreview();
+        toast(okOv ? ("Custom fare live across site for " + nm + " \u2713") : "Saved locally \u2014 check Supabase login", !okOv);
       });
     }
     if (ovClearBtn && ovForm) {
-      ovClearBtn.addEventListener("click", function () { ovForm.reset(); });
+      ovClearBtn.addEventListener("click", function () { ovForm.reset(); updateOvLivePreview(); });
     }
 
     var pinModal = document.getElementById("adm-pin-modal");

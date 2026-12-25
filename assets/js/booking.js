@@ -1397,6 +1397,7 @@
 
   window.addEventListener("bc:fare-config", function () {
     updateStep1Fare();
+    if (state.curStep === 2) renderVehicleGrid();
     if (state.curStep === 3) renderDriverList();
   });
 

@@ -1,4 +1,4 @@
-const ADMIN_CACHE = "bt-admin-v26";
+const ADMIN_CACHE = "bt-admin-v27";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);

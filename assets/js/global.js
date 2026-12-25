@@ -154,12 +154,46 @@
     return (isFinite(d) && d > 0) ? d : 1;
   }
 
+  var ROUTE_OVERRIDE_ALIASES = {
+    "dausa": ["dausa", "dausa city", "dausa city district hq"],
+    "mehndipur balaji temple": ["mehndipur balaji temple", "mehndipur balaji", "balaji", "balaji darshan", "shri mehndipur balaji"],
+    "abhaneri chand baori": ["abhaneri chand baori", "abhaneri", "abhaneri chand baori harshat mata", "chand baori"],
+    "harshat mata temple abhaneri": ["harshat mata temple abhaneri", "harshat mata temple", "harshat mata"],
+    "bhangarh fort": ["bhangarh fort", "bhangarh"],
+    "narayani mata temple": ["narayani mata temple", "narayani mata temple alwar", "narayani mata"],
+    "sariska tiger reserve": ["sariska tiger reserve", "sariska", "sariska tiger reserve pandupol"],
+    "pandupol hanuman ji temple": ["pandupol hanuman ji temple", "pandupol hanuman temple", "pandupol"],
+    "jaipur city airport jai": ["jaipur city airport jai", "jaipur city airport", "jaipur", "jaipur airport", "jaipur airport jai"],
+    "ranthambore national park": ["ranthambore national park", "ranthambore"],
+    "agra taj mahal": ["agra taj mahal", "agra taj mahal fatehpur sikri", "agra", "taj mahal"],
+    "khatu shyam ji temple": ["khatu shyam ji temple", "khatu shyam ji", "khatu shyam", "khatu"],
+    "salasar balaji temple": ["salasar balaji temple", "salasar balaji", "salasar"],
+    "ajmer sharif pushkar temple": ["ajmer sharif pushkar temple", "ajmer sharif pushkar", "ajmer pushkar", "ajmer", "pushkar"],
+    "delhi igi airport t3": ["delhi igi airport t3", "delhi ncr igi airport del", "delhi airport", "delhi igi airport", "igi airport", "delhi"]
+  };
+  var ROUTE_ALIAS_TO_GROUP = (function () {
+    var m = {};
+    Object.keys(ROUTE_OVERRIDE_ALIASES).forEach(function (canon) {
+      ROUTE_OVERRIDE_ALIASES[canon].forEach(function (a) { m[a] = canon; });
+    });
+    return m;
+  })();
+
   function getRouteOverride(routeName) {
     if (!routeName) return null;
     var map = FARE_CFG && FARE_CFG.route_overrides;
     if (!map || typeof map !== "object") return null;
     var k = normText(routeName);
-    return (k && map[k]) ? map[k] : null;
+    if (!k) return null;
+    if (map[k]) return map[k];
+    var group = ROUTE_ALIAS_TO_GROUP[k];
+    if (group) {
+      var list = ROUTE_OVERRIDE_ALIASES[group] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (map[list[i]]) return map[list[i]];
+      }
+    }
+    return null;
   }
 
   function onFareConfigChange(fn) {
@@ -5072,7 +5106,7 @@
 
   function syncPublicFareConfig(force) {
     if (!window.BC_SB) return;
-    if (!force && fareConfigSyncedAt && Date.now() - fareConfigSyncedAt < 30000) return;
+    if (!force && fareConfigSyncedAt && Date.now() - fareConfigSyncedAt < 10000) return;
     fareConfigSyncedAt = Date.now();
     window.BC_SB.from("app_settings").select("val").eq("key", "fare_config").then(function (res) {
       if (res && !res.error && Array.isArray(res.data) && res.data[0] && res.data[0].val) {
@@ -5083,6 +5117,21 @@
       }
     }).catch(function () {});
   }
+
+  window.addEventListener("storage", function (ev) {
+    if (ev && ev.key === FARE_CFG_STORAGE_KEY && ev.newValue) {
+      try {
+        FARE_CFG = sanitizeFareCfg(JSON.parse(ev.newValue));
+        notifyFareConfigListeners();
+      } catch (e) {}
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) syncPublicFareConfig(false);
+  });
+  window.addEventListener("focus", function () {
+    syncPublicFareConfig(false);
+  });
 
   function syncPublicCeoProfile() {
     try {
