@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../assets/css/global.css?v=19.8" />
+  <link rel="stylesheet" href="../assets/css/global.css?v=19.12" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   
 </head>
@@ -302,9 +302,9 @@
     <div class="bc-wizard-body">
       <h2 style="font-size:22px;margin-bottom:6px;">Track Live Booking Status</h2>
       <p style="font-size:14px;color:#64748b;margin-bottom:16px;">Enter the 10-digit WhatsApp/mobile number used during booking to check live Pending / Confirmed status or lock in your agreed fare.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
-        <input class="bc-soft-input" id="bk-track-phone" type="tel" maxlength="13" placeholder="10-digit mobile number" style="flex:1;min-width:200px;" />
-        <button class="bc-btn bc-btn-ink" id="bk-track-btn" type="button" style="border-radius:9999px;padding:13px 24px;">Check Status</button>
+      <div class="bc-track-bar">
+        <input class="bc-soft-input" id="bk-track-phone" type="tel" maxlength="13" placeholder="10-digit mobile number" />
+        <button class="bc-btn bc-btn-ink bc-track-btn" id="bk-track-btn" type="button">Check Status</button>
       </div>
       <div id="bk-track-results"></div>
     </div>
@@ -390,6 +390,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=20.8"></script>
-<script defer src="../assets/js/booking.js?v=19.2"></script>
+<script defer src="../assets/js/booking.js?v=19.3"></script>
 </body>
 </html>
