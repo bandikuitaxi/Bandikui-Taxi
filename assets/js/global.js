@@ -766,7 +766,7 @@
         '</div>';
       html += stops.map(function (s, i) {
         var metaTxt = isCustom
-          ? (s.custom ? "Quote" : (s.km + " km \u2022 " + formatFareRange(s.range)))
+          ? (s.custom ? "Quote" : (s.km + " km"))
           : (s.km > 0 ? (s.km + " km") : "Stop");
         return (
           '<div class="bc-pmap-vrow' + (s.custom ? ' is-custom' : '') + '">' +
@@ -824,24 +824,21 @@
         });
         var knownStops = resolvedStops.filter(function (s) { return !s.custom; });
         var hasUnknown = resolvedStops.some(function (s) { return s.custom; });
-        var sumMin = 0, sumMax = 0, sumKm = 0;
+        var sumKm = 0;
         knownStops.forEach(function (s) {
-          sumMin += s.range.min;
-          sumMax += s.range.max;
           sumKm += s.km;
         });
-        var retBuf = Number((getFareConfig() || {}).return_buf || 100);
-        var comboMin = knownStops.length ? (sumMin + retBuf) : 0;
-        var comboMax = knownStops.length ? (sumMax + retBuf) : 0;
+        var estRoundKm = sumKm > 0 ? Math.round(sumKm * 2) : 0;
+        var comboRange = estRoundKm > 0 ? calcFareRange(0, "sameday", estRoundKm, 1) : { min: 0, max: 0 };
         var comboLabel = !knownStops.length
           ? "Ask Quote"
           : (hasUnknown
-              ? (formatFareRange({ min: comboMin, max: comboMax }) + "+")
-              : formatFareRange({ min: comboMin, max: comboMax }));
+              ? (formatFareRange(comboRange) + "+")
+              : formatFareRange(comboRange));
 
         if (kindEl) kindEl.textContent = "Custom Package";
         titleEl.textContent = "Custom " + resolvedStops.length + "-Stop Trip";
-        metaEl.textContent = (sumKm > 0 ? ("~" + (sumKm * 2) + " km est. round") : "Custom distance") + " \u2022 Bandikui return";
+        metaEl.textContent = (estRoundKm > 0 ? ("~" + estRoundKm + " km est. round") : "Custom distance") + " \u2022 Bandikui return";
         fareEl.textContent = comboLabel;
         listEl.innerHTML = buildVerticalStopRows(resolvedStops, true);
         if (basisEl) {
@@ -857,7 +854,7 @@
           }
         }
         var destParam = "Custom: " + resolvedStops.map(function (s) { return s.name; }).join(" + ");
-        var passPkgKm = (!hasUnknown && sumKm > 0) ? Math.round(sumKm * 2) : 0;
+        var passPkgKm = (!hasUnknown && estRoundKm > 0) ? estRoundKm : 0;
         bookEl.href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(destParam) + (passPkgKm > 0 ? "&pkgKm=" + passPkgKm : "") + "&trip=sameday";
         if (bookTxt) bookTxt.textContent = hasUnknown ? "Book & Get Quote \u2192" : "Book Custom Package \u2192";
         cardEl.style.display = "block";
