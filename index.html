@@ -27,7 +27,7 @@
   <link rel="dns-prefetch" href="https://nzoylzpbmrskhmrkgwxp.supabase.co" />
   <link rel="preload" as="image" href="assets/img/hero-taxi.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=19.10" />
+  <link rel="stylesheet" href="assets/css/global.css?v=19.11" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {
@@ -355,16 +355,18 @@
       </div>
     </div>
 
-    <!-- Darshan Packages + Custom Package Builder + Live Dynamic Route Map -->
+    <!-- Darshan Packages + Custom Package Builder + On-Demand Route & Fare Card -->
     <div id="bc-pane-packages" style="display:none;">
       <div class="bc-cards-2" id="bc-packages-grid"></div>
+
+      <div class="bc-cp-or" role="separator"><span>OR</span></div>
 
       <!-- Custom Multi-Stop Package Builder -->
       <div class="bc-cp-card" id="bc-custom-pkg-box">
         <div class="bc-cp-head">
           <div>
             <h3>Make Your Custom Package</h3>
-            <p>Apne pasand ke 2–4 stops jodein (jaise <strong>Abhaneri + Kolwa</strong>) &mdash; route map &amp; estimated fare turant banega.</p>
+            <p>Pick 2–4 stops (e.g. <strong>Abhaneri + Kolwa</strong>) to see route &amp; estimated fare.</p>
           </div>
           <span class="bc-cp-badge">2–4 Stops</span>
         </div>
@@ -372,16 +374,21 @@
         <div class="bc-cp-actions">
           <button type="button" class="bc-cp-btn-sec" id="bc-cp-add-btn">+ Add Stop</button>
           <button type="button" class="bc-cp-btn-sec" id="bc-cp-clear-btn">Clear</button>
+          <button type="button" class="bc-btn bc-btn-volt bc-cp-show-btn" id="bc-cp-show-btn">See Route &amp; Fare &rarr;</button>
         </div>
+        <div id="bc-cp-err" style="display:none;margin-top:8px;font-size:12px;font-weight:700;color:#b91c1c;"></div>
       </div>
 
-      <!-- Live Dynamic Interactive Route Map (Synced with selected package or custom stops) -->
-      <div class="bc-pmap-card" id="bc-pkg-map-card" aria-live="polite">
+      <!-- On-Demand Vertical Route Map & Fare Card (Hidden until user selects a package or clicks See Route & Fare) -->
+      <div class="bc-pmap-card" id="bc-pkg-map-card" style="display:none;" aria-live="polite">
+        <div class="bc-pmap-top">
+          <span class="bc-eyebrow" id="bc-pmap-kind" style="margin:0;">Ready Package</span>
+          <button type="button" class="bc-pmap-close" id="bc-pmap-close" aria-label="Hide route card">&times;</button>
+        </div>
         <div class="bc-pmap-head">
           <div style="min-width:0;flex:1;">
-            <span class="bc-eyebrow" id="bc-pmap-kind" style="margin-bottom:6px;">Ready Package</span>
-            <h3 id="bc-pmap-title">Select a Package or Add Stops</h3>
-            <p id="bc-pmap-meta">Bandikui Hub se aapka round-trip route map yahan dikhega.</p>
+            <h3 id="bc-pmap-title">Package Route</h3>
+            <p id="bc-pmap-meta">Bandikui round-trip route</p>
           </div>
           <div class="bc-pmap-farebox">
             <small>Est. Package Fare</small>
@@ -389,8 +396,7 @@
           </div>
         </div>
 
-        <div class="bc-pmap-canvas" id="bc-pmap-svg-wrap"></div>
-        <div class="bc-pmap-timeline" id="bc-pmap-stops-list"></div>
+        <div class="bc-pmap-vlist" id="bc-pmap-stops-list"></div>
         <div class="bc-pmap-basis" id="bc-pmap-basis" style="display:none;"></div>
 
         <div class="bc-fare-disclaimer bc-pmap-disclaimer">
@@ -776,6 +782,6 @@
 <script defer src="assets/js/data.js?v=12.5"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="assets/js/supabase-client.js?v=12.3"></script>
-<script defer src="assets/js/global.js?v=20.8"></script>
+<script defer src="assets/js/global.js?v=20.9"></script>
 </body>
 </html>

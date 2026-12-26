@@ -726,8 +726,8 @@
     var pkgGrid = document.getElementById("bc-packages-grid");
     var ROOT = getSiteRoot();
 
-    var activePkgMode = "ready"; // "ready" | "custom"
-    var selectedPkgIdx = 0;
+    var activePkgMode = "none"; // "none" | "ready" | "custom"
+    var selectedPkgIdx = -1;
     var customStops = ["", ""];
     var allComboPlaces = (DATA.destinations || []).slice();
 
@@ -751,57 +751,47 @@
     function parsePackageStops(routeText) {
       var raw = String(routeText || "").replace(/7$/, "");
       var parts = raw.split(/\s*(?:→|->|,|\+)\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
-      var stops = parts.filter(function (s) {
+      return parts.filter(function (s) {
         var low = normText(s);
         return low && low !== "bandikui" && low !== "bandikui station" && low !== "bandikui hub";
       });
-      return stops;
     }
 
-    function renderDynamicPkgSvg(stops) {
-      var wrap = document.getElementById("bc-pmap-svg-wrap");
-      if (!wrap) return;
-      var totalPts = stops.length + 2; // Hub + stops + Return Hub
-      var W = 600, H = 74, padX = 36;
-      var pts = [];
-      for (var i = 0; i < totalPts; i++) {
-        var x = totalPts > 1 ? Math.round(padX + ((W - padX * 2) * i) / (totalPts - 1)) : W / 2;
-        var y = (i === 0 || i === totalPts - 1) ? 46 : (i % 2 === 1 ? 24 : 50);
-        pts.push({ x: x, y: y });
-      }
-      var d = "M" + pts[0].x + " " + pts[0].y;
-      for (var j = 1; j < pts.length; j++) {
-        var mx = Math.round((pts[j - 1].x + pts[j].x) / 2);
-        d += " C " + mx + " " + pts[j - 1].y + ", " + mx + " " + pts[j].y + ", " + pts[j].x + " " + pts[j].y;
-      }
-      var nodesSvg = pts.map(function (pt, idx) {
-        if (idx === 0 || idx === pts.length - 1) {
-          return (
-            '<circle class="bc-svg-ping" cx="' + pt.x + '" cy="' + pt.y + '" r="10" fill="#16a34a" opacity="0.28" />' +
-            '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="8" fill="#16a34a" stroke="#ffffff" stroke-width="2.5" />' +
-            '<text x="' + pt.x + '" y="' + (pt.y + 3.5) + '" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-size="9" font-weight="800">H</text>'
-          );
-        }
-        var isUnknown = stops[idx - 1] && stops[idx - 1].custom;
-        var fill = isUnknown ? "#f59e0b" : "#0f172a";
-        var txtFill = isUnknown ? "#0f172a" : "#facc15";
+    function buildVerticalStopRows(stops, isCustom) {
+      var html =
+        '<div class="bc-pmap-vrow is-hub">' +
+          '<span class="bc-pmap-vdot">&#9679;</span>' +
+          '<span class="bc-pmap-vname">Bandikui Hub</span>' +
+          '<span class="bc-pmap-vmeta">Start</span>' +
+        '</div>';
+      html += stops.map(function (s, i) {
+        var metaTxt = isCustom
+          ? (s.custom ? "Quote" : (s.km + " km \u2022 " + formatFareRange(s.range)))
+          : (s.km > 0 ? (s.km + " km") : "Stop");
         return (
-          '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="11" fill="' + fill + '" stroke="#ffffff" stroke-width="2.5" />' +
-          '<text x="' + pt.x + '" y="' + (pt.y + 4) + '" text-anchor="middle" fill="' + txtFill + '" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="800">' + idx + '</text>'
+          '<div class="bc-pmap-vrow' + (s.custom ? ' is-custom' : '') + '">' +
+            '<span class="bc-pmap-vdot">' + (i + 1) + '</span>' +
+            '<span class="bc-pmap-vname">' + escapeHtml(s.name) + '</span>' +
+            '<span class="bc-pmap-vmeta">' + escapeHtml(metaTxt) + '</span>' +
+          '</div>'
         );
       }).join("");
-      wrap.innerHTML =
-        '<svg class="bc-pmap-svg" viewBox="0 0 ' + W + ' ' + H + '" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dynamic round-trip route map">' +
-          '<defs><linearGradient id="bcDynPkgGrad" x1="0" y1="0" x2="' + W + '" y2="0" gradientUnits="userSpaceOnUse">' +
-            '<stop offset="0%" stop-color="#16a34a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#16a34a"/>' +
-          '</linearGradient></defs>' +
-          '<path d="' + d + '" stroke="#cbd5e1" stroke-width="4.5" stroke-linecap="round" />' +
-          '<path d="' + d + '" stroke="url(#bcDynPkgGrad)" stroke-width="4.5" stroke-linecap="round" />' +
-          nodesSvg +
-        '</svg>';
+      html +=
+        '<div class="bc-pmap-vrow is-hub">' +
+          '<span class="bc-pmap-vdot">&#9679;</span>' +
+          '<span class="bc-pmap-vname">Bandikui</span>' +
+          '<span class="bc-pmap-vmeta">Return</span>' +
+        '</div>';
+      return html;
     }
 
-    function updatePackageMapCard() {
+    function hidePackageMapCard() {
+      var card = document.getElementById("bc-pkg-map-card");
+      if (card) card.style.display = "none";
+    }
+
+    function updatePackageMapCard(shouldReveal) {
+      var cardEl = document.getElementById("bc-pkg-map-card");
       var kindEl = document.getElementById("bc-pmap-kind");
       var titleEl = document.getElementById("bc-pmap-title");
       var metaEl = document.getElementById("bc-pmap-meta");
@@ -810,10 +800,19 @@
       var basisEl = document.getElementById("bc-pmap-basis");
       var bookEl = document.getElementById("bc-pmap-book");
       var bookTxt = document.getElementById("bc-pmap-book-txt");
-      if (!titleEl || !listEl || !bookEl) return;
+      if (!cardEl || !titleEl || !listEl || !bookEl) return;
+
+      if (activePkgMode === "none") {
+        cardEl.style.display = "none";
+        return;
+      }
 
       var filledCustom = customStops.map(function (s) { return String(s || "").trim(); }).filter(Boolean);
-      if (activePkgMode === "custom" && filledCustom.length > 0) {
+      if (activePkgMode === "custom") {
+        if (!filledCustom.length) {
+          cardEl.style.display = "none";
+          return;
+        }
         var resolvedStops = filledCustom.map(function (rawName) {
           var m = matchPlace(allComboPlaces, rawName);
           if (m && Number(m.km) > 0) {
@@ -841,32 +840,30 @@
               : formatFareRange({ min: comboMin, max: comboMax }));
 
         if (kindEl) kindEl.textContent = "Custom Package";
-        titleEl.textContent = resolvedStops.map(function (s) { return s.name; }).join(" + ");
-        metaEl.textContent = (sumKm > 0 ? ("~" + (sumKm * 2) + " km est. round") : "Custom distance") + " • " + resolvedStops.length + " stop" + (resolvedStops.length > 1 ? "s" : "") + " • Bandikui return";
+        titleEl.textContent = "Custom " + resolvedStops.length + "-Stop Trip";
+        metaEl.textContent = (sumKm > 0 ? ("~" + (sumKm * 2) + " km est. round") : "Custom distance") + " \u2022 Bandikui return";
         fareEl.textContent = comboLabel;
-        renderDynamicPkgSvg(resolvedStops);
-        listEl.innerHTML =
-          '<span class="bc-pmap-node is-hub">Bandikui Hub</span><span class="bc-pmap-arrow">&rarr;</span>' +
-          resolvedStops.map(function (s, i) {
-            var sub = s.custom ? "Custom • Quote" : (s.km + " km • " + formatFareRange(s.range));
-            return '<span class="bc-pmap-node' + (s.custom ? ' is-custom' : '') + '"><strong>' + (i + 1) + '.</strong> ' + escapeHtml(s.name) + ' <small>(' + escapeHtml(sub) + ')</small></span><span class="bc-pmap-arrow">&rarr;</span>';
-          }).join("") +
-          '<span class="bc-pmap-node is-hub">Bandikui</span>';
+        listEl.innerHTML = buildVerticalStopRows(resolvedStops, true);
         if (basisEl) {
           basisEl.style.display = "block";
           basisEl.textContent = knownStops.length
-            ? ("Fare list breakdown: " + knownStops.map(function (s) { return s.name + " " + formatFareRange(s.range); }).join(" + ") + " + \u20B9" + retBuf + " return" + (hasUnknown ? " (+ custom stop quote)" : ""))
-            : "Ye gaav/stop abhi fare list me nahi hai — driver Call/WhatsApp par seedha exact fare batayega.";
+            ? ("Includes \u20B9" + retBuf + " return buffer" + (hasUnknown ? " • Custom stop fare quoted by driver." : "."))
+            : "Unlisted stop — driver Call/WhatsApp par exact fare batayega.";
         }
         var destParam = "Custom: " + resolvedStops.map(function (s) { return s.name; }).join(" + ");
         var passPkgKm = (!hasUnknown && sumKm > 0) ? Math.round(sumKm * 2) : 0;
         bookEl.href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(destParam) + (passPkgKm > 0 ? "&pkgKm=" + passPkgKm : "") + "&trip=sameday";
-        if (bookTxt) bookTxt.textContent = hasUnknown ? "Book & Get Custom Quote \u2192" : "Book Custom Package \u2192";
+        if (bookTxt) bookTxt.textContent = hasUnknown ? "Book & Get Quote \u2192" : "Book Custom Package \u2192";
+        cardEl.style.display = "block";
+        if (shouldReveal) cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
 
-      var pkg = activePkgList[selectedPkgIdx] || activePkgList[0];
-      if (!pkg) return;
+      var pkg = activePkgList[selectedPkgIdx];
+      if (!pkg) {
+        cardEl.style.display = "none";
+        return;
+      }
       var pRouteText = String(pkg.route || "").replace(/7$/, "");
       var rawStopNames = parsePackageStops(pRouteText);
       var pkgStops = rawStopNames.map(function (nm) {
@@ -876,28 +873,24 @@
       });
       if (!pkgStops.length) pkgStops = [{ name: pkg.name, km: 0, custom: false }];
       var pRange = calcFareRange(0, "sameday", pkg.km || 70, 1);
-      if (kindEl) kindEl.textContent = pkg.popular ? "Popular Ready Package" : "Ready Package";
+      if (kindEl) kindEl.textContent = pkg.popular ? "Popular Package" : "Ready Package";
       titleEl.textContent = pkg.name;
-      metaEl.textContent = (pkg.km || 0) + " km round • " + (pkg.hours || "Same-day") + " • Bandikui return";
+      metaEl.textContent = (pkg.km || 0) + " km round \u2022 " + (pkg.hours || "Same-day") + " \u2022 Bandikui return";
       fareEl.textContent = formatFareRange(pRange) || "Ask Quote";
-      renderDynamicPkgSvg(pkgStops);
-      listEl.innerHTML =
-        '<span class="bc-pmap-node is-hub">Bandikui Hub</span><span class="bc-pmap-arrow">&rarr;</span>' +
-        pkgStops.map(function (s, i) {
-          return '<span class="bc-pmap-node"><strong>' + (i + 1) + '.</strong> ' + escapeHtml(s.name) + (s.km > 0 ? ' <small>(' + s.km + ' km)</small>' : '') + '</span><span class="bc-pmap-arrow">&rarr;</span>';
-        }).join("") +
-        '<span class="bc-pmap-node is-hub">Bandikui</span>';
+      listEl.innerHTML = buildVerticalStopRows(pkgStops, false);
       if (basisEl) {
         basisEl.style.display = "none";
         basisEl.textContent = "";
       }
       bookEl.href = ROOT + "p/book-taxi.html?dest=" + encodeURIComponent(pkg.name) + "&pkgKm=" + encodeURIComponent(pkg.km || 0) + "&trip=sameday";
       if (bookTxt) bookTxt.textContent = "Book This Package \u2192";
+      cardEl.style.display = "block";
+      if (shouldReveal) cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function renderPackages(list) {
       if (!pkgGrid) return;
-      if (selectedPkgIdx >= list.length) selectedPkgIdx = 0;
+      if (selectedPkgIdx >= list.length) selectedPkgIdx = -1;
       pkgGrid.innerHTML = list.map(function (p, idx) {
         var routeText = String(p.route || "").replace(/7$/, "");
         var estRange = calcFareRange(0, "sameday", p.km || 70, 1);
@@ -912,7 +905,7 @@
                 '<div class="bc-route-meta">' + escapeHtml(routeText) + ' &bull; ' + escapeHtml(p.km) + ' km &bull; ' + escapeHtml(p.hours) + '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="bc-route-price"><strong>' + escapeHtml(estLabel) + '</strong><span>' + (isSel ? 'On Map &#10003;' : 'View Map &darr;') + '</span></div>' +
+            '<div class="bc-route-price"><strong>' + escapeHtml(estLabel) + '</strong><span>' + (isSel ? 'Shown &#10003;' : 'See Route &rarr;') + '</span></div>' +
           '</button>'
         );
       }).join("");
@@ -920,20 +913,23 @@
         btn.addEventListener("click", function () {
           selectedPkgIdx = Number(btn.getAttribute("data-pkg-idx")) || 0;
           activePkgMode = "ready";
+          var cpErr = document.getElementById("bc-cp-err");
+          if (cpErr) cpErr.style.display = "none";
           renderPackages(activePkgList);
-          updatePackageMapCard();
-          var mc = document.getElementById("bc-pkg-map-card");
-          if (mc && window.innerWidth <= 768) mc.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          updatePackageMapCard(true);
         });
       });
       if (typeof lucide !== "undefined") lucide.createIcons();
       if (window.BC_ANIM_REFRESH) window.BC_ANIM_REFRESH();
-      updatePackageMapCard();
+      if (activePkgMode !== "none") updatePackageMapCard(false);
     }
 
     var cpStopsBox = document.getElementById("bc-cp-stops");
     var cpAddBtn = document.getElementById("bc-cp-add-btn");
     var cpClearBtn = document.getElementById("bc-cp-clear-btn");
+    var cpShowBtn = document.getElementById("bc-cp-show-btn");
+    var cpCloseBtn = document.getElementById("bc-pmap-close");
+    var cpErrEl = document.getElementById("bc-cp-err");
 
     function renderCustomStopInputs() {
       if (!cpStopsBox) return;
@@ -984,8 +980,7 @@
               customStops[idx] = chosen;
               sugg.innerHTML = "";
               sugg.classList.remove("show");
-              activePkgMode = "custom";
-              renderPackages(activePkgList);
+              if (cpErrEl) cpErrEl.style.display = "none";
             });
           });
           if (html) sugg.classList.add("show");
@@ -994,21 +989,8 @@
         inp.addEventListener("focus", renderStopSugg);
         inp.addEventListener("input", function () {
           customStops[idx] = inp.value;
+          if (cpErrEl) cpErrEl.style.display = "none";
           renderStopSugg();
-          if (customStops.some(function (s) { return String(s || "").trim().length > 0; })) {
-            activePkgMode = "custom";
-          } else {
-            activePkgMode = "ready";
-          }
-          if (pkgGrid) {
-            pkgGrid.querySelectorAll("[data-pkg-idx]").forEach(function (card, ci) {
-              var on = activePkgMode === "ready" && ci === selectedPkgIdx;
-              card.classList.toggle("is-selected", on);
-              var sp = card.querySelector(".bc-route-price span");
-              if (sp) sp.textContent = on ? "On Map \u2713" : "View Map \u2193";
-            });
-          }
-          updatePackageMapCard();
         });
       });
 
@@ -1017,9 +999,11 @@
           var dIdx = Number(btn.getAttribute("data-cp-del"));
           if (customStops.length > 2) {
             customStops.splice(dIdx, 1);
-            if (!customStops.some(function (s) { return String(s || "").trim().length > 0; })) activePkgMode = "ready";
             renderCustomStopInputs();
-            renderPackages(activePkgList);
+            if (activePkgMode === "custom") {
+              if (customStops.some(function (s) { return String(s || "").trim(); })) updatePackageMapCard(false);
+              else { activePkgMode = "none"; hidePackageMapCard(); }
+            }
           }
         });
       });
@@ -1035,7 +1019,7 @@
       fetch(ROOT + "routes-list.json?v=12.3").then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) {
         if (Array.isArray(arr) && arr.length) {
           mergeComboPlaces(arr);
-          updatePackageMapCard();
+          if (activePkgMode !== "none") updatePackageMapCard(false);
         }
       }).catch(function () {});
     }
@@ -1046,11 +1030,39 @@
         renderCustomStopInputs();
       });
     }
+    if (cpShowBtn) {
+      cpShowBtn.addEventListener("click", function () {
+        var filled = customStops.map(function (s) { return String(s || "").trim(); }).filter(Boolean);
+        if (!filled.length) {
+          if (cpErrEl) {
+            cpErrEl.textContent = "Please enter at least 1–2 stops first (e.g. Abhaneri + Kolwa).";
+            cpErrEl.style.display = "block";
+          }
+          return;
+        }
+        if (cpErrEl) cpErrEl.style.display = "none";
+        activePkgMode = "custom";
+        selectedPkgIdx = -1;
+        renderPackages(activePkgList);
+        updatePackageMapCard(true);
+      });
+    }
     if (cpClearBtn) {
       cpClearBtn.addEventListener("click", function () {
         customStops = ["", ""];
-        activePkgMode = "ready";
+        activePkgMode = "none";
+        selectedPkgIdx = -1;
+        if (cpErrEl) cpErrEl.style.display = "none";
         renderCustomStopInputs();
+        hidePackageMapCard();
+        renderPackages(activePkgList);
+      });
+    }
+    if (cpCloseBtn) {
+      cpCloseBtn.addEventListener("click", function () {
+        activePkgMode = "none";
+        selectedPkgIdx = -1;
+        hidePackageMapCard();
         renderPackages(activePkgList);
       });
     }
