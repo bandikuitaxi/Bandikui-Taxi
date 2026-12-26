@@ -13,7 +13,7 @@
     rideMode: "instant",
     tripType: "oneway",
     taxiFilter: "other",
-    availFilter: "all",
+    availFilter: "now",
     preferredDriverId: 0,
     ac: false,
     destKm: 0,
@@ -780,8 +780,7 @@
             '</div>' +
           '</div>' +
           '<div class="bc-dactions">' +
-            '<button type="button" class="bc-btn bc-btn-wa" data-pick-driver="' + esc(v.id) + '" style="padding:12px;border-radius:9999px;">Confirm ' + esc(v.driver.split(" ")[0]) + '</button>' +
-            '<button type="button" class="bc-btn bc-btn-outline" data-pick-driver="' + esc(v.id) + '" style="padding:12px;border-radius:9999px;">Details</button>' +
+            '<button type="button" class="bc-btn bc-btn-wa" data-pick-driver="' + esc(v.id) + '" style="width:100%;justify-content:center;padding:12px 16px;border-radius:9999px;">Confirm ' + esc(v.driver.split(" ")[0]) + ' &rarr;</button>' +
           '</div>' +
         '</div>'
       );
@@ -812,7 +811,10 @@
     var step3Note = (km > 0 || state.pkgKm > 0)
       ? '<div class="bc-fare-disclaimer" style="margin-top:4px;"><p><strong>Estimated Fare Only:</strong> Indicative range, not final. Actual fare varies slightly by toll tax, parking, waiting, halts &amp; route. Confirm final fare with your driver on Call or WhatsApp before trip start.</p><p><strong>नोट:</strong> अंतिम किराया ट्रिप शुरू होने से पहले ड्राइवर से कॉल या व्हाट्सएप पर तय कर लें।</p></div>'
       : '';
-    elDriverGrid.innerHTML = (cardsHtml || '<div style="padding:18px;text-align:center;color:#475569;background:#f8fafc;border-radius:14px;">No exact filter match—use Instant Dispatch below or click Back to pick All Vehicles.</div>') + dispatchCard + step3Note;
+    var emptyMsg = state.availFilter === "now"
+      ? 'No drivers online right now &mdash; tap <strong>All</strong> above to schedule any driver, or use Instant Dispatch below.'
+      : 'No exact filter match &mdash; tap <strong>All</strong> above or use Instant Dispatch below.';
+    elDriverGrid.innerHTML = (cardsHtml || '<div style="padding:16px;text-align:center;font-size:13px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;">' + emptyMsg + '</div>') + dispatchCard + step3Note;
 
     elDriverGrid.querySelectorAll("[data-pick-driver]").forEach(function (btn) {
       btn.addEventListener("click", function () {
