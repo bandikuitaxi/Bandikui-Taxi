@@ -845,10 +845,16 @@
         fareEl.textContent = comboLabel;
         listEl.innerHTML = buildVerticalStopRows(resolvedStops, true);
         if (basisEl) {
-          basisEl.style.display = "block";
-          basisEl.textContent = knownStops.length
-            ? ("Includes \u20B9" + retBuf + " return buffer" + (hasUnknown ? " • Custom stop fare quoted by driver." : "."))
-            : "Unlisted stop — driver Call/WhatsApp par exact fare batayega.";
+          if (!knownStops.length) {
+            basisEl.style.display = "block";
+            basisEl.textContent = "Unlisted stop — driver Call/WhatsApp par exact fare batayega.";
+          } else if (hasUnknown) {
+            basisEl.style.display = "block";
+            basisEl.textContent = "Custom stop fare quoted by driver.";
+          } else {
+            basisEl.style.display = "none";
+            basisEl.textContent = "";
+          }
         }
         var destParam = "Custom: " + resolvedStops.map(function (s) { return s.name; }).join(" + ");
         var passPkgKm = (!hasUnknown && sumKm > 0) ? Math.round(sumKm * 2) : 0;
