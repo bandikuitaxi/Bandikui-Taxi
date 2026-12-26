@@ -1,4 +1,4 @@
-const ADMIN_CACHE = "bt-admin-v39";
+const ADMIN_CACHE = "bt-admin-v40";
 
 function cleanRedirected(res) {
   if (!res || !res.redirected) return Promise.resolve(res);
@@ -13,7 +13,7 @@ const ADMIN_ASSETS = [
   "./index.html",
   "./manifest.json",
   "../assets/js/supabase-client.js",
-  "../assets/js/admin.js?v=19.6",
+  "../assets/js/admin.js?v=19.7",
   "../assets/img/logo.svg",
   "../assets/img/icon-192.png",
   "../assets/img/icon-512.png"

@@ -1298,22 +1298,21 @@
               <details class="adm-accordion" id="adm-gh-cfg-box" style="margin-bottom:12px;">
                 <summary>
                   <span style="display:inline-flex;align-items:center;gap:7px;">
-                    <span>GitHub Publish Setup</span>
-                    <span id="adm-gh-pill" style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">Not Set</span>
+                    <span>Publish Setup</span>
+                    <span id="adm-gh-pill" style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">Checking...</span>
                   </span>
                   <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
                 </summary>
                 <div class="adm-form-box" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <div id="adm-cf-mode-note" style="font-size:12px;color:#334155;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 10px;line-height:1.5;display:none;"></div>
                   <p style="margin:0;font-size:12px;color:#475569;line-height:1.45;">
-                    Images &amp; route pages seedha <strong>GitHub <code>assets/img/</code> + <code>routes/*.html</code></strong> me save hote hain (<strong>&#8377;0 unlimited bandwidth</strong>, zero Supabase storage used, fresh WhatsApp preview). Token sirf <strong>aapke phone</strong> me save hota hai.
+                    <strong>Best (Cloudflare — Zero setup per phone):</strong> Cloudflare Pages &rarr; <code>bandikui-taxi</code> &rarr; <strong>Settings &rarr; Variables and Secrets</strong> me <strong>Secret</strong> add karein: Name <code>GITHUB_TOKEN</code>, Value = Fine-grained GitHub token (<code>Contents: Read &amp; write</code> on <code>bandikuitaxi/Bandikui-Taxi</code>) &rarr; <strong>Redeploy</strong>.
                   </p>
                   <div style="font-size:11.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;line-height:1.5;">
-                    1. GitHub &rarr; Settings &rarr; Developer settings &rarr; <strong>Fine-grained tokens</strong><br />
-                    2. Repo: <strong><code>bandikuitaxi/Bandikui-Taxi</code></strong> &bull; Permission: <strong>Contents (Read &amp; Write)</strong><br />
-                    3. Token paste karke <strong>Save &amp; Test</strong> dabayein.
+                    <strong>Optional Fallback (agar GitHub Pages link use karein):</strong> Token neeche paste karke <strong>Save &amp; Test</strong> dabayein (sirf is phone me save hoga).
                   </div>
                   <div style="display:flex;gap:7px;flex-wrap:wrap;">
-                    <input id="adm-gh-token-inp" type="password" placeholder="github_pat_... ya ghp_..." autocomplete="off" style="flex:1;min-width:190px;padding:9px 11px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:13px;" />
+                    <input id="adm-gh-token-inp" type="password" placeholder="github_pat_... (optional fallback)" autocomplete="off" style="flex:1;min-width:190px;padding:9px 11px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:13px;" />
                     <button type="button" id="adm-gh-save-btn" class="adm-btn-sm adm-btn-volt" style="padding:9px 13px;">Save &amp; Test</button>
                     <button type="button" id="adm-gh-clear-btn" class="adm-btn-sm adm-btn-del" style="padding:9px 11px;">Clear</button>
                   </div>
@@ -1574,7 +1573,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/js/supabase-client.js?v=12.3"></script>
-  <script src="../assets/js/admin.js?v=19.6"></script>
+  <script src="../assets/js/admin.js?v=19.7"></script>
   <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
