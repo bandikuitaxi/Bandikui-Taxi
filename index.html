@@ -27,7 +27,7 @@
   <link rel="dns-prefetch" href="https://nzoylzpbmrskhmrkgwxp.supabase.co" />
   <link rel="preload" as="image" href="assets/img/hero-taxi.jpg" fetchpriority="high" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/global.css?v=19.9" />
+  <link rel="stylesheet" href="assets/css/global.css?v=19.10" />
   <script defer src="https://unpkg.com/lucide@latest"></script>
   <script type="application/ld+json">
   {
@@ -290,9 +290,15 @@
       <span class="bc-eyebrow">Tap Any Route to Auto-Fill</span>
       <h2 class="bc-shiny-text">Explore Bandikui's Top Destinations</h2>
       <p>Pick a popular destination, tap a darshan package, or build your own multi-stop custom package with live route map &amp; estimated fare.</p>
-      <div class="bc-explore-tabs">
-        <button type="button" class="bc-explore-tab active" data-explore="routes">Popular Destinations</button>
-        <button type="button" class="bc-explore-tab" data-explore="packages">Darshan &amp; Custom Packages</button>
+      <div class="bc-explore-tabs" role="tablist" aria-label="Explore destinations and packages">
+        <button type="button" class="bc-explore-tab active" data-explore="routes" role="tab" aria-selected="true">
+          <i data-lucide="map-pin" style="width:15px;height:15px;flex-shrink:0;"></i>
+          <span>Popular Places</span>
+        </button>
+        <button type="button" class="bc-explore-tab" data-explore="packages" role="tab" aria-selected="false">
+          <i data-lucide="compass" style="width:15px;height:15px;flex-shrink:0;"></i>
+          <span>Packages &amp; Custom</span>
+        </button>
       </div>
     </div>
 
