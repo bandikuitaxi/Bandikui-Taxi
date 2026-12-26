@@ -1125,34 +1125,8 @@ main, .bc-section { max-width: 100%; min-width: 0; }
   margin-bottom: 12px;
 }
 
-/* Home Quick Book balanced flush chip grids (zero orphan trailing space) */
-.bc-qb-chips-pickup {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0 0 6px;
-}
-.bc-qb-chips-dest {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0 0 4px;
-}
-.bc-qb-chips-pickup .bc-preset-pill,
-.bc-qb-chips-dest .bc-loc-tag {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  text-align: center;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
+.bc-route-inputs .bc-input {
   text-overflow: ellipsis;
-  padding: 6px 8px;
-}
-@media (min-width: 641px) {
-  .bc-qb-chips-pickup { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bc-qb-chips-dest { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .bc-loc-tag {
