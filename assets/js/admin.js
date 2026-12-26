@@ -2963,8 +2963,6 @@
     (function initRoutePagesCms() {
       var GH_OWNER = "bandikuitaxi";
       var GH_REPO = "Bandikui-Taxi";
-      var GH_BRANCH = "main";
-      var GH_TOKEN_KEY = "bt_gh_token_v1";
       var BASE_SITE_URL = "https://bandikuitaxi.github.io/Bandikui-Taxi";
       var LIVE_CSS_VER = "19.8";
       var LIVE_DATA_VER = "12.5";
@@ -2979,9 +2977,6 @@
       var rpSearchTerm = "";
       var cfMode = "checking"; // "checking" | "ready" | "needs_secret" | "unavailable"
 
-      function getGhToken() {
-        try { return String(localStorage.getItem(GH_TOKEN_KEY) || "").trim(); } catch (e) { return ""; }
-      }
       async function getSbJwt() {
         var client = sb();
         if (!client || !client.auth || !client.auth.getSession) return "";
@@ -3002,16 +2997,11 @@
           var d = await r.json().catch(function () { return null; });
           if (r.ok && d && d.configured === true) {
             cfMode = "ready";
-            renderGhPill(d.error || "");
+            renderGhPill();
             return true;
           }
-          if (d && d.configured === false) {
-            cfMode = "needs_secret";
-            renderGhPill(d.error || "");
-            return false;
-          }
           cfMode = "needs_secret";
-          renderGhPill((d && d.error) || ("HTTP " + r.status));
+          renderGhPill();
           return false;
         } catch (e) {
           cfMode = "unavailable";
@@ -3034,18 +3024,6 @@
           return { ok: false, err: "Network error" };
         }
       }
-      function utf8ToB64(str) {
-        var bytes = new TextEncoder().encode(String(str || ""));
-        var bin = "";
-        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin);
-      }
-      function b64ToUtf8(b64) {
-        var bin = atob(String(b64 || "").replace(/\s/g, ""));
-        var bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder("utf-8").decode(bytes);
-      }
       function slugifyRoute(s) {
         return String(s || "").toLowerCase().trim()
           .replace(/&/g, " and ")
@@ -3059,78 +3037,22 @@
         if (lo === hi) return "\u20B9" + hi.toLocaleString("en-IN");
         return "\u20B9" + lo.toLocaleString("en-IN") + " \u2013 \u20B9" + hi.toLocaleString("en-IN");
       }
-      function renderGhPill(detailMsg) {
+      function renderGhPill() {
         var pill = document.getElementById("adm-gh-pill");
-        var tokInp = document.getElementById("adm-gh-token-inp");
-        var noteEl = document.getElementById("adm-cf-mode-note");
-        var hasTok = Boolean(getGhToken());
-        if (pill) {
-          if (cfMode === "ready") {
-            pill.textContent = "Cloudflare Ready \u2713";
-            pill.style.background = "#dcfce7"; pill.style.color = "#166534"; pill.style.borderColor = "#86efac";
-          } else if (cfMode === "needs_secret") {
-            pill.textContent = "Add GITHUB_TOKEN";
-            pill.style.background = "#fef3c7"; pill.style.color = "#92400e"; pill.style.borderColor = "#fcd34d";
-          } else if (hasTok) {
-            pill.textContent = "Token Ready \u2713";
-            pill.style.background = "#dcfce7"; pill.style.color = "#166534"; pill.style.borderColor = "#86efac";
-          } else if (cfMode === "checking") {
-            pill.textContent = "Checking...";
-            pill.style.background = "#f1f5f9"; pill.style.color = "#475569"; pill.style.borderColor = "#cbd5e1";
-          } else {
-            pill.textContent = "Not Set";
-            pill.style.background = "#fef3c7"; pill.style.color = "#92400e"; pill.style.borderColor = "#fcd34d";
-          }
+        if (!pill) return;
+        if (cfMode === "ready") {
+          pill.textContent = "Cloudflare Ready \u2713";
+          pill.style.background = "#dcfce7"; pill.style.color = "#166534"; pill.style.borderColor = "#86efac";
+        } else if (cfMode === "needs_secret") {
+          pill.textContent = "Secret Missing";
+          pill.style.background = "#fef3c7"; pill.style.color = "#92400e"; pill.style.borderColor = "#fcd34d";
+        } else if (cfMode === "checking") {
+          pill.textContent = "Checking...";
+          pill.style.background = "#f1f5f9"; pill.style.color = "#475569"; pill.style.borderColor = "#cbd5e1";
+        } else {
+          pill.textContent = "Use Cloudflare Admin";
+          pill.style.background = "#fee2e2"; pill.style.color = "#b91c1c"; pill.style.borderColor = "#fca5a5";
         }
-        if (noteEl) {
-          if (cfMode === "ready") {
-            noteEl.style.display = "block";
-            noteEl.style.background = "#f0fdf4"; noteEl.style.borderColor = "#bbf7d0"; noteEl.style.color = "#166534";
-            noteEl.innerHTML = "<strong>Cloudflare Auto-Publish ON &#10003;</strong> &mdash; Kisi bhi phone me bina token paste kiye seedha Admin login se 1 atomic commit me live publish hoga!";
-          } else if (cfMode === "needs_secret") {
-            noteEl.style.display = "block";
-            noteEl.style.background = "#fffbeb"; noteEl.style.borderColor = "#fde68a"; noteEl.style.color = "#92400e";
-            noteEl.textContent = "Cloudflare endpoint live hai — " + (detailMsg || "bas Cloudflare Settings me GITHUB_TOKEN Secret add karein.");
-          } else {
-            noteEl.style.display = "none";
-          }
-        }
-        if (tokInp && hasTok && !tokInp.value) tokInp.placeholder = "Fallback token saved on this device";
-      }
-      async function ghGetFile(path) {
-        var tok = getGhToken();
-        if (!tok) return { ok: false, status: 0, err: "GitHub token not set" };
-        var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(GH_BRANCH);
-        var r = await fetch(url, {
-          headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" },
-          cache: "no-store"
-        });
-        if (r.status === 404) return { ok: true, missing: true, sha: null, content: "" };
-        if (!r.ok) {
-          var em = "HTTP " + r.status;
-          try { var j = await r.json(); if (j && j.message) em = j.message; } catch (e) {}
-          return { ok: false, status: r.status, err: em };
-        }
-        var data = await r.json();
-        return { ok: true, missing: false, sha: data.sha || null, b64: data.content || "", text: data.content ? b64ToUtf8(data.content) : "" };
-      }
-      async function ghPutFile(path, b64Content, message, existingSha) {
-        var tok = getGhToken();
-        if (!tok) return { ok: false, err: "GitHub token not set" };
-        var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
-        var body = { message: message, content: String(b64Content).replace(/\s/g, ""), branch: GH_BRANCH };
-        if (existingSha) body.sha = existingSha;
-        var r = await fetch(url, {
-          method: "PUT",
-          headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        if (!r.ok) {
-          var em = "HTTP " + r.status;
-          try { var j = await r.json(); if (j && j.message) em = j.message; } catch (e) {}
-          return { ok: false, err: em };
-        }
-        return { ok: true, data: await r.json() };
       }
       function parseRouteHtmlMeta(html) {
         var out = { heroDesc: "", pickup: DEFAULT_PICKUP_LINE, guideTitle: "", guideBody: "" };
@@ -3383,15 +3305,6 @@
               return;
             }
           }
-          if (getGhToken()) {
-            var gh = await ghGetFile("routes-list.json");
-            if (gh.ok && !gh.missing && gh.text) {
-              rpCatalog = JSON.parse(gh.text);
-              rpLoaded = true;
-              renderRoutePagesList();
-              return;
-            }
-          }
           var r = await fetch("../routes-list.json?t=" + Date.now(), { cache: "no-store" });
           if (r.ok) {
             rpCatalog = await r.json();
@@ -3448,10 +3361,6 @@
               var cfH = await cfReadFile("routes/bandikui-to-" + routeObj.slug + "-taxi.html");
               if (cfH.ok && !cfH.missing) htmlTxt = cfH.text;
             }
-            if (!htmlTxt && getGhToken()) {
-              var ghH = await ghGetFile("routes/bandikui-to-" + routeObj.slug + "-taxi.html");
-              if (ghH.ok && !ghH.missing) htmlTxt = ghH.text;
-            }
             if (!htmlTxt) {
               var fr = await fetch("../routes/bandikui-to-" + encodeURIComponent(routeObj.slug) + "-taxi.html?t=" + Date.now(), { cache: "no-store" });
               if (fr.ok) htmlTxt = await fr.text();
@@ -3476,44 +3385,6 @@
         if (!rpLoaded) loadRoutesCatalog();
         else renderRoutePagesList();
       };
-
-      var ghSaveBtn = document.getElementById("adm-gh-save-btn");
-      var ghClearBtn = document.getElementById("adm-gh-clear-btn");
-      var ghStatus = document.getElementById("adm-gh-status");
-      if (ghSaveBtn) {
-        ghSaveBtn.addEventListener("click", async function () {
-          var inp = document.getElementById("adm-gh-token-inp");
-          var tok = String((inp && inp.value) || getGhToken()).trim();
-          if (!tok) return toast("GitHub token paste karein!", true);
-          try { localStorage.setItem(GH_TOKEN_KEY, tok); } catch (e) {}
-          if (ghStatus) ghStatus.textContent = "Testing connection...";
-          ghSaveBtn.disabled = true;
-          try {
-            var test = await ghGetFile("routes-list.json");
-            if (!test.ok) {
-              if (ghStatus) ghStatus.textContent = "Failed: " + test.err;
-              return toast("Token check failed: " + test.err, true);
-            }
-            if (inp) inp.value = "";
-            if (ghStatus) ghStatus.textContent = "Connected to " + GH_OWNER + "/" + GH_REPO + " \u2713";
-            renderGhPill();
-            if (test.text) { rpCatalog = JSON.parse(test.text); rpLoaded = true; renderRoutePagesList(); }
-            toast("GitHub Publish ready \u2713");
-          } finally {
-            ghSaveBtn.disabled = false;
-          }
-        });
-      }
-      if (ghClearBtn) {
-        ghClearBtn.addEventListener("click", function () {
-          try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {}
-          var inp = document.getElementById("adm-gh-token-inp");
-          if (inp) inp.value = "";
-          if (ghStatus) ghStatus.textContent = "Token removed from this device.";
-          renderGhPill();
-          toast("GitHub token cleared");
-        });
-      }
 
       var rpSearch = document.getElementById("adm-rp-search");
       if (rpSearch) rpSearch.addEventListener("input", function () { rpSearchTerm = rpSearch.value; renderRoutePagesList(); });
@@ -3603,13 +3474,13 @@
           ev.preventDefault();
           var stEl = document.getElementById("adm-rp-status");
           var pubBtn = document.getElementById("adm-rp-publish-btn");
-          if (cfMode !== "ready" && !getGhToken()) {
-            await checkCfStatus();
-          }
-          if (cfMode !== "ready" && !getGhToken()) {
-            var cfgBox = document.getElementById("adm-gh-cfg-box");
-            if (cfgBox) { cfgBox.open = true; cfgBox.scrollIntoView({ behavior: "smooth", block: "start" }); }
-            return toast(cfMode === "needs_secret" ? "Cloudflare me GITHUB_TOKEN Secret add karein (ya niche fallback token dalein)!" : "Pehle Publish Setup me token save karein!", true);
+          if (cfMode !== "ready") await checkCfStatus();
+          if (cfMode !== "ready") {
+            var errNote = cfMode === "needs_secret"
+              ? "Cloudflare Settings me GITHUB_TOKEN Secret add karein."
+              : "Publish karne ke liye BT Admin bandikui-taxi.pages.dev/admin/ se kholein.";
+            if (stEl) stEl.textContent = errNote;
+            return toast(errNote, true);
           }
           var name = (document.getElementById("adm-rp-name").value || "").trim();
           var slug = slugifyRoute(rpEditingSlug || document.getElementById("adm-rp-slug").value || name);
@@ -3633,70 +3504,29 @@
               keywords: keywords, heroDesc: heroDesc, pickup: pickup, guideTitle: guideTitle, guideBody: guideBody
             });
             var entry = { name: name, slug: slug, km: km, time: time, cat: cat, img: finalImg, keywords: keywords };
-            var freshList = null;
-
-            if (cfMode === "ready") {
-              if (stEl) stEl.textContent = "Publishing atomically via Cloudflare Pages...";
-              var jwtPub = await getSbJwt();
-              if (!jwtPub) throw new Error("Admin session expired — please re-login");
-              var cfRes = await fetch("../api/publish-route", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: "Bearer " + jwtPub
-                },
-                body: JSON.stringify({
-                  slug: slug,
-                  isNew: isNew,
-                  routeEntry: entry,
-                  html: pageHtml,
-                  image: rpPendingImg ? { b64: rpPendingImg.b64, ext: rpPendingImg.ext } : null
-                })
-              });
-              var cfData = await cfRes.json().catch(function () { return null; });
-              if (!cfRes.ok || !cfData || !cfData.ok) {
-                throw new Error((cfData && cfData.error) || ("Cloudflare publish failed (HTTP " + cfRes.status + ")"));
-              }
-              freshList = cfData.routesList || rpCatalog;
-              finalImg = cfData.img || finalImg;
-            } else {
-              if (rpPendingImg) {
-                if (stEl) stEl.textContent = "1/4 Uploading thumbnail assets/img/" + finalImg + "...";
-                var existingImg = await ghGetFile("assets/img/" + finalImg);
-                if (!existingImg.ok) throw new Error("Image check failed: " + existingImg.err);
-                var upImg = await ghPutFile("assets/img/" + finalImg, rpPendingImg.b64, "route-cms: update thumbnail for " + name, existingImg.sha);
-                if (!upImg.ok) throw new Error("Image upload failed: " + upImg.err);
-              }
-
-              if (stEl) stEl.textContent = "2/4 Updating routes-list.json...";
-              var rlFile = await ghGetFile("routes-list.json");
-              if (!rlFile.ok || rlFile.missing) throw new Error("routes-list.json read failed: " + (rlFile.err || "missing"));
-              freshList = JSON.parse(rlFile.text);
-              var eIdx = freshList.findIndex(function (x) { return x && x.slug === slug; });
-              if (eIdx !== -1) freshList[eIdx] = entry;
-              else freshList.push(entry);
-              var putList = await ghPutFile("routes-list.json", utf8ToB64(JSON.stringify(freshList, null, 2) + "\n"), "route-cms: " + (isNew ? "add " : "update ") + name + " in routes-list.json", rlFile.sha);
-              if (!putList.ok) throw new Error("routes-list.json save failed: " + putList.err);
-
-              if (stEl) stEl.textContent = "3/4 Publishing " + pagePath + "...";
-              var existingPage = await ghGetFile(pagePath);
-              if (!existingPage.ok) throw new Error("Route page check failed: " + existingPage.err);
-              var putPage = await ghPutFile(pagePath, utf8ToB64(pageHtml), "route-cms: publish " + name + " page", existingPage.sha);
-              if (!putPage.ok) throw new Error("Route page publish failed: " + putPage.err);
-
-              if (isNew) {
-                if (stEl) stEl.textContent = "4/4 Adding URL to sitemap.xml...";
-                var smFile = await ghGetFile("sitemap.xml");
-                if (smFile.ok && !smFile.missing) {
-                  var locUrl = BASE_SITE_URL + "/" + pagePath;
-                  if (smFile.text.indexOf(locUrl) === -1) {
-                    var today = new Date().toISOString().slice(0, 10);
-                    var newSm = smFile.text.replace("</urlset>", "  <url><loc>" + locUrl + "</loc><lastmod>" + today + "</lastmod><changefreq>weekly</changefreq></url>\n</urlset>");
-                    await ghPutFile("sitemap.xml", utf8ToB64(newSm), "route-cms: add " + slug + " to sitemap.xml", smFile.sha);
-                  }
-                }
-              }
+            if (stEl) stEl.textContent = "Publishing live via Cloudflare...";
+            var jwtPub = await getSbJwt();
+            if (!jwtPub) throw new Error("Admin session expired — please re-login");
+            var cfRes = await fetch("../api/publish-route", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + jwtPub
+              },
+              body: JSON.stringify({
+                slug: slug,
+                isNew: isNew,
+                routeEntry: entry,
+                html: pageHtml,
+                image: rpPendingImg ? { b64: rpPendingImg.b64, ext: rpPendingImg.ext } : null
+              })
+            });
+            var cfData = await cfRes.json().catch(function () { return null; });
+            if (!cfRes.ok || !cfData || !cfData.ok) {
+              throw new Error((cfData && cfData.error) || ("Cloudflare publish failed (HTTP " + cfRes.status + ")"));
             }
+            var freshList = cfData.routesList || rpCatalog;
+            finalImg = cfData.img || finalImg;
 
             rpCatalog = freshList;
             rpEditingSlug = slug;
