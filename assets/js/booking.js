@@ -184,8 +184,14 @@
     return null;
   }
 
+  function isMultiStopDest(val) {
+    var s = String(val || "").trim();
+    return /^custom\s*:/i.test(s) || /\s(?:\+|->|\u2192)\s/.test(s);
+  }
+
   function resolveDestinationKm(val) {
     if (state.pkgKm > 0) return state.pkgKm;
+    if (isMultiStopDest(val)) return 0;
     var match = findPlaceMatch(val);
     var baseKm = match ? (match.km || 0) : 0;
     var rName = match ? match.name : val;
@@ -1303,10 +1309,15 @@
     var pTrain = params.get("train");
     if (pTrain && elTrain) elTrain.value = pTrain.trim().slice(0, 60);
     if (pDest) {
-      var cleaned = pDest.replace(/^Bandikui to\s+/i, "").trim().slice(0, 120);
-      var match = findPlaceMatch(cleaned);
-      elDest.value = match ? match.name : cleaned;
-      state.destKm = state.pkgKm > 0 ? state.pkgKm : ((match && match.km) || pPkgKm || 0);
+      var cleaned = pDest.replace(/^Bandikui to\s+/i, "").trim().slice(0, 180);
+      if (isMultiStopDest(cleaned)) {
+        elDest.value = cleaned;
+        state.destKm = state.pkgKm > 0 ? state.pkgKm : (pPkgKm || 0);
+      } else {
+        var match = findPlaceMatch(cleaned);
+        elDest.value = (match && state.pkgKm === 0) ? match.name : (match && norm(match.name) === norm(cleaned) ? match.name : cleaned);
+        state.destKm = state.pkgKm > 0 ? state.pkgKm : ((match && match.km) || pPkgKm || 0);
+      }
     }
     var pDriverId = parseInt(params.get("driverId") || "0", 10) || 0;
     if (pDriverId > 0) state.preferredDriverId = pDriverId;
@@ -1386,10 +1397,13 @@
           ? window.BC_UTIL.mergePlaces(DATA.destinations, res[1].data)
           : DATA.destinations.slice();
         if (pDest) {
-          var liveMatch = findPlaceMatch(pDest.replace(/^Bandikui to\s+/i, "").trim());
-          if (liveMatch && state.pkgKm === 0) {
-            elDest.value = liveMatch.name;
-            state.destKm = liveMatch.km || state.destKm;
+          var liveClean = pDest.replace(/^Bandikui to\s+/i, "").trim();
+          if (!isMultiStopDest(liveClean) && state.pkgKm === 0) {
+            var liveMatch = findPlaceMatch(liveClean);
+            if (liveMatch) {
+              elDest.value = liveMatch.name;
+              state.destKm = liveMatch.km || state.destKm;
+            }
           }
         }
         syncActiveLocationTags();
