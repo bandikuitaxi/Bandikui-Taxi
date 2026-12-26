@@ -153,7 +153,7 @@
           <div class="bc-form-group">
             <label for="qc-taxi">Select Ride</label>
             <select class="bc-select" id="qc-taxi">
-              <option value="other" selected>Maruti Eeco / Van (7–8 Seat)</option>
+              <option value="other" selected>Maruti Eeco / Van (7–8 Seat) &bull; Recommended</option>
               <option value="hatchback">Hatchback (4 Seat)</option>
               <option value="sedan">Sedan (4 Seat)</option>
               <option value="suv">Ertiga / Innova (7 Seat)</option>
@@ -162,14 +162,14 @@
           </div>
           <div class="bc-form-group">
             <label for="qc-trip">Trip &amp; AC</label>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div style="display:grid;grid-template-columns:1.6fr 0.9fr;gap:6px;">
               <select class="bc-select" id="qc-trip" style="padding:11px 6px;">
-                <option value="round" selected>Return</option>
-                <option value="oneway">1-Way</option>
+                <option value="oneway" selected>1-Way (Only Drop)</option>
+                <option value="round">Return (Go + Back)</option>
               </select>
               <select class="bc-select" id="qc-ac" style="padding:11px 6px;">
-                <option value="ac" selected>AC</option>
-                <option value="nonac">Non-AC</option>
+                <option value="nonac" selected>Non-AC</option>
+                <option value="ac">AC</option>
               </select>
             </div>
           </div>
@@ -687,7 +687,7 @@
     <form class="bc-modal-body" id="qc-wa-modal-form">
       <div class="bc-fare-pill-bar" style="margin-bottom:8px;">
         <div>
-          <small id="qc-m-taxi">Maruti Eeco / Van (AC)</small>
+          <small id="qc-m-taxi">Maruti Eeco / Van (Non-AC)</small>
           <span style="font-size:12px;color:#475569;" id="qc-m-meta">Fill quick trip details so driver can confirm right away</span>
         </div>
         <strong id="qc-m-fare">₹--</strong>

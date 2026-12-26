@@ -164,13 +164,13 @@
       <div class="bc-form-group" style="margin-bottom:14px;">
         <label class="bc-soft-label" for="bk-trip-sel"><i data-lucide="repeat" style="width:15px;height:15px;"></i> Trip Plan</label>
         <select class="bc-soft-select" id="bk-trip-sel">
-          <option value="sameday" selected>Same-Day Return (Go + Wait + Return)</option>
-          <option value="oneway">One-Way Drop (Drop Only &mdash; No Return)</option>
+          <option value="oneway" selected>One-Way Drop (Only Drop &mdash; No Return)</option>
+          <option value="sameday">Same-Day Return (Go + Wait + Return)</option>
           <option value="multiday">Multi-Day Tour (Stay &amp; Return Later)</option>
         </select>
         <div class="bc-trip-hint" id="bk-trip-hint">
-          <strong>Same-Day Return (Round Trip):</strong> Taxi takes you, waits at parking, and drops you back the same day.
-          <span>उसी दिन जाना + पार्किंग में इंतज़ार + वापस छोड़ना।</span>
+          <strong>One-Way Drop (Only Drop):</strong> Taxi drops you at your destination &mdash; no return journey.
+          <span>सिर्फ़ छोड़ने की ट्रिप &mdash; वापसी नहीं।</span>
         </div>
       </div>
 
@@ -218,13 +218,13 @@
       <div style="border-top:1px solid var(--line);padding-top:18px;margin-bottom:18px;">
         <div class="bc-soft-label" style="margin-bottom:10px;">AC Preference</div>
         <div class="bc-choice-grid">
-          <button type="button" class="bc-choice-card selected" data-ac-pref="ac">
-            <div class="bc-choice-ico"><i data-lucide="snowflake" style="width:19px;height:19px;"></i></div>
-            <div><strong>With AC</strong><span>Cool highway comfort</span></div>
-          </button>
-          <button type="button" class="bc-choice-card" data-ac-pref="nonac">
+          <button type="button" class="bc-choice-card selected" data-ac-pref="nonac">
             <div class="bc-choice-ico"><i data-lucide="wind" style="width:19px;height:19px;"></i></div>
             <div><strong>Non-AC</strong><span>Economical standard rate</span></div>
+          </button>
+          <button type="button" class="bc-choice-card" data-ac-pref="ac">
+            <div class="bc-choice-ico"><i data-lucide="snowflake" style="width:19px;height:19px;"></i></div>
+            <div><strong>With AC</strong><span>Cool highway comfort</span></div>
           </button>
         </div>
       </div>
@@ -390,6 +390,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script defer src="../assets/js/supabase-client.js?v=12.3"></script>
 <script defer src="../assets/js/global.js?v=20.8"></script>
-<script defer src="../assets/js/booking.js?v=19.0"></script>
+<script defer src="../assets/js/booking.js?v=19.1"></script>
 </body>
 </html>

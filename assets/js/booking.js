@@ -11,11 +11,11 @@
   var state = {
     curStep: 1,
     rideMode: "instant",
-    tripType: "sameday",
-    taxiFilter: "all",
+    tripType: "oneway",
+    taxiFilter: "other",
     availFilter: "all",
     preferredDriverId: 0,
-    ac: true,
+    ac: false,
     destKm: 0,
     pkgKm: 0,
     places: DATA.destinations.slice(),
@@ -629,7 +629,7 @@
     if (elPaxHint) {
       if (pax >= 9) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Tempo Traveller";
       else if (pax >= 5) elPaxHint.textContent = "Recommended for " + paxInfo.label + ": Maruti Eeco / Van or Family SUV";
-      else elPaxHint.textContent = "Maruti Eeco #1 popular pick • Showing all inspected taxis for " + paxInfo.label;
+      else elPaxHint.textContent = "Maruti Eeco Recommended pick • Showing all inspected taxis for " + paxInfo.label;
     }
 
     var totalOnline = state.vehicles.filter(function (v) { return v.available; }).length;
@@ -638,7 +638,7 @@
       var matching = state.vehicles.filter(function (v) { return mapVehicleToClass(v) === f.id; });
       var onlineCount = matching.filter(function (v) { return v.available; }).length;
       var badge = idx === 0
-        ? (onlineCount > 0 ? "#1 Popular • " + onlineCount + " Online" : "#1 Popular Pick")
+        ? (onlineCount > 0 ? "Recommended • " + onlineCount + " Online" : "Recommended")
         : (f.id === recId && pax >= 5 ? "Best Fit" : (matching.length ? onlineCount + " Online" : "Ready Now"));
       return (
         '<button type="button" class="bc-vcard ' + sel + '" data-vclass="' + esc(f.id) + '">' +
