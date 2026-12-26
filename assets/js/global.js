@@ -225,7 +225,7 @@
     } catch (e) {}
   }
 
-  function calcFareRange(oneWayKm, tripType, pkgKm, mult, routeName) {
+  function calcFareRange(oneWayKm, tripType, pkgKm, mult, routeName, withAc) {
     var pk = Number(pkgKm) || 0;
     var km = pk <= 0 ? resolveRouteKm(routeName, oneWayKm) : (Number(oneWayKm) || 0);
     var m = Number(mult) > 0 ? Number(mult) : 1;
@@ -254,6 +254,10 @@
     if (m !== 1) {
       minBase = Math.round((minBase * m) / 50) * 50;
       maxBase = Math.round((maxBase * m) / 50) * 50;
+    }
+    if (withAc && maxBase > 0) {
+      minBase += 100;
+      maxBase += 100;
     }
     if (maxBase < minBase) maxBase = minBase;
     return { min: minBase, max: maxBase };
@@ -1106,7 +1110,7 @@
 
       var isRound = tripSel.value === "round";
       var effKm = resolveRouteKm(destObj.name, destObj.km || 35);
-      var estRange = calcFareRange(effKm, isRound ? "sameday" : "oneway", 0, getTaxiMult(taxiObj.id), destObj.name);
+      var estRange = calcFareRange(effKm, isRound ? "sameday" : "oneway", 0, getTaxiMult(taxiObj.id), destObj.name, isAc);
       var estText = formatFareRange(estRange);
       fareOut.textContent = estText;
       metaOut.textContent = effKm + " km route • " + (isRound ? "Round Trip" : "One-Way Drop") + " • " + taxiObj.shortName + " (" + (isAc ? "AC" : "Non-AC") + ")";

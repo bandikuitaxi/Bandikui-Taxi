@@ -371,13 +371,15 @@
     return DATA.fleet.find(function (f) { return f.id === fid; }) || DATA.fleet[0];
   }
 
-  function computeTripFareRange(oneWayKm, tripType, pkgKm) {
+  function computeTripFareRange(oneWayKm, tripType, pkgKm, withAcOpt) {
+    var useAc = (typeof withAcOpt === "boolean") ? withAcOpt : !!state.ac;
+    var acAdd = useAc ? 100 : 0;
     if (window.BC_UTIL && window.BC_UTIL.calcFareRange) {
       var rName = (elDest && elDest.value) ? elDest.value.trim() : "";
       var taxiMult = (state.taxiFilter && state.taxiFilter !== "all" && window.BC_UTIL.getTaxiMult)
         ? window.BC_UTIL.getTaxiMult(state.taxiFilter)
         : 1;
-      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, taxiMult, rName);
+      return window.BC_UTIL.calcFareRange(oneWayKm, tripType, pkgKm, taxiMult, rName, useAc);
     }
     var cfg = { min_rate: 35, max_rate: 40, return_buf: 100, min_fare: 400 };
     try {
@@ -390,8 +392,8 @@
       }
     } catch (e) {}
     if ((Number(pkgKm) || 0) > 0) {
-      var pLo = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.min_rate / 2))) + cfg.return_buf;
-      var pHi = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.max_rate / 2))) + cfg.return_buf;
+      var pLo = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.min_rate / 2))) + cfg.return_buf + acAdd;
+      var pHi = Math.max(cfg.min_fare, Math.round(pkgKm * (cfg.max_rate / 2))) + cfg.return_buf + acAdd;
       return { min: pLo, max: Math.max(pLo, pHi) };
     }
     var k = Number(oneWayKm) || 0;
@@ -399,11 +401,11 @@
     var loRt = Math.max(cfg.min_fare, Math.round(k * cfg.min_rate)) + cfg.return_buf;
     var hiRt = Math.max(cfg.min_fare, Math.round(k * cfg.max_rate)) + cfg.return_buf;
     if (tripType === "oneway") {
-      var lo = Math.max(cfg.min_fare, loRt - cfg.return_buf);
-      var hi = Math.max(cfg.min_fare, hiRt - cfg.return_buf);
+      var lo = Math.max(cfg.min_fare, loRt - cfg.return_buf) + acAdd;
+      var hi = Math.max(cfg.min_fare, hiRt - cfg.return_buf) + acAdd;
       return { min: lo, max: Math.max(lo, hi) };
     }
-    return { min: loRt, max: Math.max(loRt, hiRt) };
+    return { min: loRt + acAdd, max: Math.max(loRt, hiRt) + acAdd };
   }
 
   function formatFareRangeText(range) {
@@ -730,7 +732,7 @@
 
     var cardsHtml = list.map(function (v) {
       var usingAc = state.ac && v.has_ac && v.ac_km > 0;
-      var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
+      var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm, usingAc) : { min: 0, max: 0 };
       var estLabel = estRange.max > 0 ? formatFareRangeText(estRange) : "Ask Quote";
       var initial = (v.driver || "D").charAt(0).toUpperCase();
       var bg = AVATAR_COLORS[(v.driver || "D").charCodeAt(0) % AVATAR_COLORS.length];
@@ -830,7 +832,7 @@
     var pickup = elPickup.value.trim();
     var dest = elDest.value.trim();
     var km = resolveDestinationKm(dest);
-    var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm) : { min: 0, max: 0 };
+    var estRange = (km > 0 || state.pkgKm > 0) ? computeTripFareRange(km, state.tripType, state.pkgKm, usingAc) : { min: 0, max: 0 };
     var estFare = estRange.max;
     var estFareText = estFare > 0 ? formatFareRangeText(estRange) : "";
 
